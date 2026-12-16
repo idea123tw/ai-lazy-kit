@@ -33,6 +33,7 @@ import muse_upload
 import notebooklm_worker
 import runner
 import services
+import speakers
 import transcript
 from services import Result, gemini, muse, notebooklm
 from services.muse import Muse, own_files, reply_text
@@ -716,14 +717,44 @@ class TranscribePartsTest(unittest.TestCase):
         events = [json.loads(line) for line in out.getvalue().splitlines()]
         self.assertEqual([e for e in events if "done" in e], [{"done": 1, "files": []}])
 
-    def test_a_note_goes_to_gemini_first(self):
-        """NotebookLM 不看另外的要求：有寫要求就先用 Gemini"""
+    def test_a_note_goes_to_gemini_first_only_without_labels(self):
+        """NotebookLM 轉成文字時不看另外的要求：要標說話的人就照樣先用它（標的時候看要求）；--no-speakers 才先用 Gemini"""
         self.assertEqual([s.key for s in services.transcribers()], ["notebooklm", "gemini", "muse"])
         self.assertEqual([s.key for s in services.transcribers(True)], ["gemini", "notebooklm", "muse"])
         with mock.patch.object(transcript, "split_audio", return_value=(60.0, [], "")), \
                 mock.patch.object(kit, "_make", return_value=0) as make:
             self.assertEqual(kit.cmd_transcribe([str(self.audio), "說話的是王經理"]), 0)
-        self.assertEqual([c[0][0] for c in make.call_args_list], ["gemini"])
+            self.assertEqual(kit.cmd_transcribe(["--no-speakers", str(self.audio), "說話的是王經理"]), 0)
+        self.assertEqual([c[0][0] for c in make.call_args_list], ["notebooklm", "gemini"])
+        self.assertEqual(make.call_args_list[1][0][1], ["說話的是王經理"])  # --no-speakers 不會被當成要求
+
+    def test_labels_the_transcript_after_it_is_made(self):
+        out = self.audio.with_suffix(".txt")
+
+        def made(via, prompts, got=None, **kw):
+            out.write_text("第一句。\n第二句。\n", encoding="utf-8")
+            got.append(out)
+            return 0
+        events = io.StringIO()
+        with mock.patch.object(transcript, "split_audio", return_value=(60.0, [], "")), \
+                mock.patch.object(kit, "_make", side_effect=made), mock.patch.object(kit, "EVENTS", events), \
+                mock.patch.object(kit, "_label", return_value=True) as label:
+            self.assertEqual(kit.cmd_transcribe([str(self.audio), "王經理"]), 0)
+            label.assert_called_once_with(out, "王經理")
+            label.reset_mock()
+            self.assertEqual(kit.cmd_transcribe(["--no-speakers", str(self.audio)]), 0)
+            label.assert_not_called()
+        done = [json.loads(x) for x in events.getvalue().splitlines() if '"done"' in x]
+        self.assertEqual(done[0], {"done": 0, "files": [str(out)]})
+
+    def test_needs_labels(self):
+        path = self.audio.with_suffix(".txt")
+        path.write_text("第一句。\n第二句。\n", encoding="utf-8")
+        self.assertTrue(kit._needs_labels(path))
+        path.write_text("王經理：第一句。\n陳小姐：第二句。\n", encoding="utf-8")
+        self.assertFalse(kit._needs_labels(path))
+        path.write_text("只有一句。\n", encoding="utf-8")
+        self.assertFalse(kit._needs_labels(path))
 
     def test_cannot_split_falls_back_to_the_whole_recording(self):
         with mock.patch.object(transcript, "split_audio", return_value=(None, [], "找不到 uv")), \
@@ -754,11 +785,11 @@ class NotebookLMTest(Base):
     def run_it(self, *results, cookies=({"name": "__Secure-1PSID"},)):
         results = list(results)
 
-        def fake(svc, audio, out, login, label, say, upgrade=False):
+        def fake(svc, args, login, label, say, limit=None):
             self.assertNotIn("週會", login)
             r = results.pop(0)
             if r.get("ok"):
-                out.write_text("好，我們開始。\n", encoding="utf-8")
+                Path(args[1]).write_text("好，我們開始。\n", encoding="utf-8")
             return r
         with mock.patch.object(notebooklm, "read_cookie_list", return_value=list(cookies)), \
                 mock.patch.object(notebooklm.NotebookLM, "_run", fake):
@@ -797,6 +828,124 @@ class NotebookLMTest(Base):
         self.assertEqual(notebooklm_worker.tidy("Hello there.  How are you?"), "Hello there.\nHow are you?")
         self.assertEqual(notebooklm_worker.tidy("안녕 하세요.  네 맞아요"), "안녕 하세요.\n네 맞아요")
         self.assertEqual(notebooklm_worker.tidy("  "), "")
+
+
+MEETING = """好，我們開始。
+上次說的報表做好了嗎？ 做好了，我給你看。
+這一頁是主管看的。
+那員工看得到嗎？ 看不到。
+"""
+
+
+class SpeakersTextTest(unittest.TestCase):
+    """speakers.py：切短句、寫回名字（字一個都不改）、改名字、改錯字"""
+
+    def test_pieces_split_sentences_inside_a_line(self):
+        lines = speakers.parse(MEETING)
+        self.assertFalse(speakers.labelled(lines))
+        self.assertEqual([p for _, p in speakers.pieces(lines)],
+                         ["好，我們開始。", "上次說的報表做好了嗎？", "做好了，我給你看。", "這一頁是主管看的。", "那員工看得到嗎？", "看不到。"])
+
+    def test_write_plain_keeps_every_word(self):
+        lines = speakers.parse(MEETING)
+        out = speakers.write_plain(lines, ["A", "A", "B", "B", "A", None], {"A": "王經理", "B": ""})
+        self.assertEqual(out.splitlines()[2:], ["王經理：好，我們開始。上次說的報表做好了嗎？", "說話者 1：做好了，我給你看。這一頁是主管看的。",
+                                               "王經理：那員工看得到嗎？", "不確定：看不到。"])
+        said = "".join(line.split("：", 1)[1] for line in out.splitlines()[2:])
+        self.assertEqual(said.replace(" ", ""), MEETING.replace("\n", "").replace(" ", ""))
+
+    def test_parse_finds_names_and_keeps_line_numbers(self):
+        text = "──── 00:00:00 ～ 00:20:00 ────\n[00:00:05] 說話者 1：好。\n說話者 2：對。\n\n（這一段沒轉出來）\nJohn Smith：OK."
+        lines = speakers.parse(text)
+        self.assertEqual([line.who for line in lines], ["", "說話者 1", "說話者 2", "", "", "John Smith"])
+        self.assertEqual([line.kind for line in lines], ["divider", "speech", "speech", "blank", "aside", "speech"])
+        self.assertEqual(speakers.parts_of(lines), 1)
+
+    def test_a_few_colons_are_not_speakers(self):
+        lines = speakers.parse("時間是 10:30 開始。\n這個很好。\n那個也是。\n對。")
+        self.assertFalse(speakers.labelled(lines))
+
+    def test_groups_from_every_part_become_one_person(self):
+        text = ("──── 00:00:00 ～ 00:20:00 ────\n說話者 1：好。\n說話者 2：對。\n"
+                "──── 00:20:00 ～ 00:40:00 ────\n說話者 1：嗯。\n說話者 2：是。\n")
+        lines = speakers.parse(text)
+        self.assertEqual(speakers.parts_of(lines), 2)
+        self.assertEqual(speakers.groups(lines), [(1, "說話者 1"), (1, "說話者 2"), (2, "說話者 1"), (2, "說話者 2")])
+        out = speakers.write_groups(lines, ["A", "B", "B", "A"], {"A": "王經理", "B": "陳小姐"})
+        self.assertIn("王經理：好。\n陳小姐：對。\n──── 00:20:00 ～ 00:40:00 ────\n陳小姐：嗯。\n王經理：是。", out)
+
+    def test_rename_all_line_and_part(self):
+        text = "──── a ────\n說話者 1：好。\n說話者 2：對。\n──── b ────\n說話者 1：嗯。"
+        self.assertEqual(speakers.rename(text, "說話者 1", "王經理")[1], 2)
+        new, n = speakers.rename(text, "說話者 1", "王經理", "line", 4)
+        self.assertEqual((n, new.splitlines()[1], new.splitlines()[4]), (1, "說話者 1：好。", "王經理：嗯。"))
+        new, n = speakers.rename(text, "說話者 1", "王經理", "part", 1)
+        self.assertEqual((n, new.splitlines()[4]), (1, "說話者 1：嗯。"))
+        self.assertEqual(speakers.rename(text, "說話者 2", "王經理", "line", 1)[1], 0)  # 那一行不是他說的
+        self.assertEqual(speakers.rename(text, "說話者 1", "：（）")[1], 0)          # 名字只剩不能用的字
+
+    def test_replace(self):
+        self.assertEqual(speakers.replace("信意經理說，信意", "信意", "信義"), ("信義經理說，信義", 2))
+        self.assertEqual(speakers.replace("abc", "x", "y")[1], 0)
+
+
+class SpeakersWorkerTest(unittest.TestCase):
+    """notebooklm_worker.py：讀懂它回的「有哪些人」「哪幾句是誰」"""
+
+    def test_roster(self):
+        got = notebooklm_worker.parse_roster("**A|林經理|客戶的人資**\nB|?|工程師 [1]\nC｜王經理（客戶）｜一直在問\n說明文字")
+        self.assertEqual(got, {"A": {"name": "林經理", "about": "客戶的人資"}, "B": {"name": "", "about": "工程師"},
+                               "C": {"name": "王經理", "about": "一直在問"}})
+
+    def test_ranges(self):
+        got = notebooklm_worker.parse_ranges("1-3:A\n4：B\n5 ～ 6 : 講者C\n7-9:Z\n10-12:A", {"A", "B", "C"}, 11)
+        self.assertEqual(got, {1: "A", 2: "A", 3: "A", 4: "B", 5: "C", 6: "C"})
+        self.assertEqual(notebooklm_worker.spans_of([1, 2, 3, 7, 9, 10]), [(1, 3), (7, 7), (9, 10)])
+
+
+class SpeakersServiceTest(NotebookLMTest):
+    """標說話的人：換帳號、寫回同一個檔"""
+
+    def label(self, *results, text=MEETING):
+        path = self.out / "週會.txt"
+        path.write_text(text, encoding="utf-8-sig")
+        results = list(results)
+
+        def fake(svc, args, login, label, say, limit=None):
+            self.assertEqual(args[0], "--speakers")
+            r = results.pop(0)
+            if r.get("ok"):
+                job = Path(args[1])
+                data = json.loads(job.read_text(encoding="utf-8"))
+                data.update(roster={"A": {"name": "王經理"}, "B": {"name": ""}},
+                            who=["A", "A", "B", "B", "A", "B"][:len(data["lines"])] if "groups" not in data else ["A", "B", "B", "A"])
+                job.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            return r
+        with mock.patch.object(notebooklm, "read_cookie_list", return_value=[{"name": "__Secure-1PSID"}]), \
+                mock.patch.object(notebooklm.NotebookLM, "_run", fake):
+            code, _ = runner.make(services.get("notebooklm"), "", say=self.lines.append, job="speakers", files=[path], out_dir=self.out)
+        return code, path.read_text(encoding="utf-8-sig")
+
+    def test_labels_are_written_back(self):
+        code, text = self.label({"ok": True})
+        self.assertEqual(code, 0)
+        self.assertIn("王經理：好，我們開始。上次說的報表做好了嗎？", text)
+        self.assertTrue(any("說話的人：王經理" in line for line in self.lines))
+
+    def test_limit_moves_on_and_unclear_stops(self):
+        self.assertEqual(self.label({"error": "limit"}, {"ok": True})[0], 0)
+        self.assertEqual(self.label({"error": "unclear"})[0], 1)
+
+    def test_gemini_parts_are_joined(self):
+        text = ("──── 00:00:00 ～ 00:20:00 ────\n說話者 1：好。\n說話者 2：對。\n"
+                "──── 00:20:00 ～ 00:40:00 ────\n說話者 1：嗯。\n說話者 2：是。\n")
+        code, out = self.label({"ok": True}, text=text)
+        self.assertEqual(code, 0)
+        self.assertIn(speakers.NOTE_GROUPS, out)
+        self.assertIn("說話者 1：嗯。\n王經理：是。", out)  # 第 2 段的說話者 1 是 B（沒有名字的那位）
+
+    def test_too_short(self):
+        self.assertEqual(self.label(text="好。\n")[0], 1)
 
 
 class HistoryTest(unittest.TestCase):

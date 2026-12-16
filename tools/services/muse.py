@@ -94,11 +94,20 @@ def use_command(cmd: list[str], timeout: float, uploader: list[str] | None = Non
         _override = None
 
 
-def find_muse_cli() -> str:
-    found = shutil.which("muse-cli") or str(Path.home() / ".local" / "bin" / "muse-cli.exe")
-    if not Path(found).exists():
-        raise SystemExit("找不到 muse-cli：請跟 AI 說「幫我設定」（或執行 tools/kit.ps1 setup）")
-    return found
+# 用 muse-cli 自己那個 Python 環境跑它（python -m muse_cli），不用 muse-cli.exe：那是安裝時在每台電腦現場產生的小程式，
+# 防毒軟體沒看過就先擋（PC-cillin「可疑檔案已封鎖」）。-I：不讓目前資料夾的檔案蓋掉它的套件；-X utf8：中文不亂碼（-I 會忽略 PYTHONIOENCODING）
+MODULE_ARGS = ["-I", "-X", "utf8", "-m", "muse_cli"]
+
+
+def find_muse_cli() -> list[str]:
+    """跑 muse-cli 的指令（後面接 muse-cli 的參數）"""
+    try:
+        return [muse_python(), *MODULE_ARGS]
+    except SystemExit:
+        exe = shutil.which("muse-cli") or str(Path.home() / ".local" / "bin" / "muse-cli.exe")  # 找不到環境：舊的裝法
+        if Path(exe).exists():
+            return [exe]
+        raise
 
 
 def muse_python() -> str:
@@ -171,7 +180,7 @@ def muse_session(account: int = 1):
     （畫圖時「傳訊息」和「讀對話紀錄」只要開一次專用 Chrome）。
     給的是 run(args, capture=False, echo=True) -> (結束代碼, 輸出)：capture 時把輸出收起來一起回傳（echo 時也照樣印出來）。
     upload=True 時改跑 muse_upload.py（附檔案）；on_line 給的話，輸出一行一行交給它（一定會收起來回傳）"""
-    command, timeout = (_override["cmd"], _override["timeout"]) if _override else ([find_muse_cli()], None)
+    command, timeout = (_override["cmd"], _override["timeout"]) if _override else (find_muse_cli(), None)
     try:
         cookies = read_cookies("https://muse.ai/", lambda d: d in ("muse.ai", ".muse.ai"), account)
     except LoginError as e:

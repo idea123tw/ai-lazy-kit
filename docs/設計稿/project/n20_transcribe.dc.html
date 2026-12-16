@@ -253,6 +253,8 @@
   .langs .cur::after { content: "✓"; margin-left: auto; }
   .window.ja { font-family: "Yu Gothic UI", "Meiryo UI", "Meiryo", sans-serif; }
   .window.en { font-family: "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+  .box { width: 20px; height: 20px; border-radius: 5px; background: var(--teal); color: #fff; display: grid; place-items: center; font-size: 14px; flex: none; }
 </style>
 </helmet>
 <div class="sheet" style="width:3460px">
@@ -270,6 +272,7 @@
         <div class="pick"><div class="mic">🎙</div><div class="what"><div class="fname muted">還沒選錄音</div>
           <div class="sub">m4a、mp3、wav… 都可以，最多 500 MB</div></div><button class="btn">選錄音檔…</button></div>
         <div class="row" style="margin-top:14px;flex-wrap:nowrap"><span class="label">另外的要求</span><input class="input note-in"  placeholder="可以不寫。例如：說話的是王經理和陳小姐"></div>
+        <div class="check-row" style="margin-top:12px"><span class="box">✓</span>標出說話的人（多等幾分鐘）</div>
         <div class="row" style="margin-top:10px"><span class="label">用哪個</span><span class="select">自動（先用 NotebookLM）</span><span class="grow"></span><button class="btn primary big">開始轉逐字稿</button></div>
         <div class="hint" style="margin-top:10px">ⓘ 錄音會上傳到你自己的 Google（NotebookLM、Gemini）或 Muse 帳號。逐字稿存在錄音旁邊（同名的 .txt）。</div>
       </div>
@@ -311,6 +314,7 @@
         <div class="pick has"><div class="mic">🎙</div><div class="what"><div class="fname">週會-1215.m4a</div>
           <div class="sub">D:\會議錄音 · 86 MB · 3 小時 11 分 · 大約要等 7 到 13 分鐘</div></div><span class="btn ghost small">換一個</span></div>
         <div class="row" style="margin-top:14px;flex-wrap:nowrap"><span class="label">另外的要求</span><input class="input note-in" value="說話的是王經理和陳小姐" placeholder="可以不寫。例如：說話的是王經理和陳小姐"></div>
+        <div class="check-row" style="margin-top:12px"><span class="box">✓</span>標出說話的人（多等幾分鐘）</div>
         <div class="row" style="margin-top:10px"><span class="label">用哪個</span><span class="select">自動（先用 NotebookLM）</span><span class="grow"></span><button class="btn primary big">開始轉逐字稿</button></div>
         <div class="hint" style="margin-top:10px">ⓘ 錄音會上傳到你自己的 Google（NotebookLM、Gemini）或 Muse 帳號。逐字稿存在錄音旁邊（同名的 .txt）。</div>
       </div>
@@ -354,6 +358,7 @@
         <div class="pick"><div class="mic">🎙</div><div class="what"><div class="fname muted">還沒選錄音</div>
           <div class="sub">m4a、mp3、wav… 都可以，最多 500 MB</div></div><button class="btn">選錄音檔…</button></div>
         <div class="row" style="margin-top:14px;flex-wrap:nowrap"><span class="label">另外的要求</span><input class="input note-in"  placeholder="可以不寫。例如：說話的是王經理和陳小姐"></div>
+        <div class="check-row" style="margin-top:12px"><span class="box">✓</span>標出說話的人（多等幾分鐘）</div>
         <div class="row" style="margin-top:10px"><span class="label">用哪個</span><span class="select">自動（先用 NotebookLM）</span><span class="grow"></span><button class="btn primary big">開始轉逐字稿</button></div>
         <div class="hint" style="margin-top:10px">ⓘ 錄音會上傳到你自己的 Google（NotebookLM、Gemini）或 Muse 帳號。逐字稿存在錄音旁邊（同名的 .txt）。</div>
       </div>
@@ -396,14 +401,15 @@
 <li>「選錄音檔…」跳出 <b>Windows 自己的選檔案視窗</b>（拿得到完整路徑，逐字稿才能存在錄音旁邊，跟 <code>kit transcribe</code> 一樣）。選檔案的視窗開著時，這一格寫「在跳出來的視窗選錄音檔…」；它開在後面的話，帶到最前面。</li>
 <li>選好了：檔名、資料夾、大小；長度在背景讀（讀到之前寫「長度讀取中…」），讀到了「用哪個」旁邊寫大約要等多久（25 分鐘以內：一兩分鐘；更長：看用哪個，NotebookLM 一小時 1 到 2.5 分鐘，Gemini 照 <code>transcript.wait_minutes</code>）。「換一個」再開一次選檔案的視窗。</li>
 <li>還沒選錄音就按「開始轉逐字稿」：上面出現提示「先選要轉的錄音檔」和「選錄音檔…」按鈕（跟畫圖沒寫描述一樣）。</li>
-<li>「另外的要求」可以不寫（<code>kit transcribe</code> 的第二個參數）。「用哪個」：自動（先用 NotebookLM）、NotebookLM（最快，不分說話的人）、Gemini（會分說話的人）、Muse（只能轉幾分鐘內的短錄音）。選了 NotebookLM，「另外的要求」就不能寫（它不看要求）；自動而且有寫要求，會先用 Gemini。</li>
+<li>「另外的要求」可以不寫（<code>kit transcribe</code> 的第二個參數）。「用哪個」：自動（先用 NotebookLM）、NotebookLM（最快，說話的人用猜的）、Gemini（長的錄音切段轉）、Muse（只能轉幾分鐘內的短錄音）。</li>
+<li>「標出說話的人（多等幾分鐘）」預設打勾（#1）：轉好再請 NotebookLM 看文字猜每一句是誰說的；取消打勾＝<code>kit transcribe --no-speakers</code>。打勾時「另外的要求」一定可以寫（標的時候會參考，例如說話的是誰）；沒打勾又選了 NotebookLM，「另外的要求」就不能寫（它轉成文字時不看要求），自動而且有寫要求會先用 Gemini。</li>
 <li>最近的逐字稿：視窗和 <code>kit transcribe</code>（AI 轉的、MCP 轉的）都記在 <code>%USERPROFILE%\.ai-image-kit\transcripts.json</code>，最多 8 個，檔案不在了就不列。點一下那一行放大預覽（第三張），可以打開、複製全部文字、打開資料夾；Esc、點旁邊暗的地方關掉。</li>
 <li>還沒有逐字稿：Muse 畫的插圖（小機器人戴耳機寫字）。</li>
 <li>右邊帳號卡片照舊：NotebookLM 跟 Gemini 共用同一個 Google 登入，不多一格（看不到它還剩多少）。選了 Gemini 而每個帳號都用完了：上面出現「每個帳號的 Gemini 都用完了」（跟畫圖一樣）。</li>
 </ul></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3460,"height":1103}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3460,"height":1130}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

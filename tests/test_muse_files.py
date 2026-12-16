@@ -180,5 +180,21 @@ class DrawTest(Base):
         self.assertEqual(self.left_in_img(), ["clip.mp4"])
 
 
+class FindMuseCliTest(unittest.TestCase):
+    """用 muse-cli 自己的 Python 跑它，不用 muse-cli.exe（防毒軟體常把那個 exe 擋掉）"""
+
+    def test_runs_the_module_with_its_own_python(self):
+        with mock.patch.object(muse, "muse_python", return_value=r"C:\uv\tools\muse-cli\Scripts\python.exe"):
+            self.assertEqual(muse.find_muse_cli(),
+                             [r"C:\uv\tools\muse-cli\Scripts\python.exe", "-I", "-X", "utf8", "-m", "muse_cli"])
+
+    def test_no_environment_and_no_exe_says_run_setup(self):
+        with mock.patch.object(muse, "muse_python", side_effect=SystemExit("找不到 muse-cli")), \
+                mock.patch.object(muse.shutil, "which", return_value=None), \
+                mock.patch.object(muse.Path, "home", return_value=Path(tempfile.gettempdir()) / "no-such-home"):
+            with self.assertRaises(SystemExit):
+                muse.find_muse_cli()
+
+
 if __name__ == "__main__":
     unittest.main()

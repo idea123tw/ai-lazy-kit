@@ -43,13 +43,16 @@ IMAGE_TYPES = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg",
 WORDS = {"draw": {"doing": "還在畫", "made": "畫好了", "fail": "沒有畫出來", "out": "畫出來", "what": "圖"},
          "video": {"doing": "影片還在做", "made": "影片做好了", "fail": "沒有做出影片", "out": "做出影片", "what": "影片"},
          "transcribe": {"doing": "還在轉逐字稿", "made": "逐字稿好了", "fail": "沒有轉出逐字稿", "out": "轉出逐字稿",
-                        "what": "逐字稿"}}
+                        "what": "逐字稿"},
+         "speakers": {"doing": "還在標說話的人", "made": "標好說話的人了", "fail": "沒有標出說話的人", "out": "標出說話的人",
+                      "what": "說話的人"}}
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".ogg", ".oga", ".opus", ".flac", ".wma", ".amr", ".webm", ".mp4", ".mov")
 
 INSTRUCTIONS = (
     "AI 懶人包：用使用者自己的 Muse、Gemini 帳號畫圖、做影片（不用 API 金鑰），有好幾個帳號時會自己輪流用、用完換下一個。\n"
     "- 畫圖用 draw_image（20～60 秒），做影片用 make_video（1～3 分鐘），錄音轉逐字稿用 transcribe_audio"
-    "（先用 NotebookLM 整個錄音一次轉，一小時的錄音大約一兩分鐘；要分說話的人就指定 gemini：長的錄音切成 20 分鐘一段轉，一小時大約 2 到 5 分鐘）。開始前先跟使用者說大約要等多久。\n"
+    "（先用 NotebookLM 整個錄音一次轉，一小時的錄音大約一兩分鐘，轉好再請它看文字猜每一句是誰說的，2 小時的會議多 6 分鐘左右；"
+    "說話的人可能標錯）。開始前先跟使用者說大約要等多久。已經有的逐字稿要標說話的人：label_speakers。\n"
     "- 參考圖：draw_image 給 reference_images（圖檔的絕對路徑），會照著參考圖畫。\n"
     "- 同一個描述要好幾張：draw_image 給 count（最多 10），會分給不同帳號同時畫。不要同時呼叫好幾次 draw_image，"
     "同一個帳號一次只畫一張，只會排隊。\n"
@@ -87,19 +90,31 @@ TOOLS = [
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}},
     {"name": "transcribe_audio", "title": "錄音轉逐字稿",
      "description": ("把一個錄音檔（m4a、mp3、wav…，最多 500 MB）轉成逐字稿，存成錄音旁邊同名的 .txt。"
-                     "NotebookLM 最快、從頭到尾都有，但不分說話的人；Gemini 會分說話的人，長的錄音切成 20 分鐘一段轉。"
+                     "NotebookLM 最快、從頭到尾都有，轉好再請它看文字猜每一句是誰說的（speakers，預設要）；"
+                     "Gemini 聽聲音分說話的人，長的錄音切成 20 分鐘一段轉，再把每一段的說話者對起來。"
                      "錄音越長要等越久；最多等 25 秒，還沒好會回工作編號，再用 check_job 查。"),
      "inputSchema": {"type": "object", "properties": {
          "audio_path": {"type": "string", "description": "錄音檔的絕對路徑"},
          "note": {"type": "string", "maxLength": MAX_PROMPT,
-                  "description": "另外的要求（例如說話的人是誰、專有名詞怎麼寫），沒有就不用給；有給的話 auto 會先用 Gemini（NotebookLM 不看要求）"},
+                  "description": "另外的要求（例如說話的人是誰、專有名詞怎麼寫），沒有就不用給。說話的人是誰會給 NotebookLM 猜名字參考；"
+                                 "speakers 是 false 又有給的話，auto 會先用 Gemini（NotebookLM 轉文字時不看要求）"},
+         "speakers": {"type": "boolean", "default": True,
+                      "description": "轉好之後標出每一句是誰說的（看文字猜的，可能標錯；2 小時的會議多 6 分鐘左右）"},
          "service": {**_SERVICE, "enum": ["auto", *MAKERS["transcribe"]],
                      "description": "auto＝先用 NotebookLM，不行再換 Gemini，最後才是 Muse（只能轉幾分鐘內的短錄音）；或指定一個"},
          "save_dir": {"type": "string", "description": "再複製一份逐字稿到這個資料夾（絕對路徑）；沒給就只存在錄音旁邊"}},
          "required": ["audio_path"], "additionalProperties": False},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}},
+    {"name": "label_speakers", "title": "標出逐字稿裡是誰說的",
+     "description": ("請 NotebookLM 看逐字稿的文字，猜每一句是誰說的，直接寫回同一個 .txt（字不改，只在前面加名字；標過的會重新猜）。"
+                     "2 小時的會議大約 6 分鐘；最多等 25 秒，還沒好會回工作編號，再用 check_job 查。"),
+     "inputSchema": {"type": "object", "properties": {
+         "transcript_path": {"type": "string", "description": "逐字稿（.txt）的絕對路徑"},
+         "note": {"type": "string", "maxLength": MAX_PROMPT, "description": "說話的人是誰（例如：說話的是王經理和陳小姐），沒有就不用給"}},
+         "required": ["transcript_path"], "additionalProperties": False},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}},
     {"name": "check_job", "title": "查畫好了沒",
-     "description": "查 draw_image／make_video／transcribe_audio 回的工作：做好了回檔案，還在做就最多再等 25 秒。",
+     "description": "查 draw_image／make_video／transcribe_audio／label_speakers 回的工作：做好了回檔案，還在做就最多再等 25 秒。",
      "inputSchema": {"type": "object", "properties": {
          "job": {"type": "string", "description": "工作編號（例如 draw-1）"},
          "preview": {"type": "boolean", "default": False, "description": "true＝結果裡附上圖片本身"}},
@@ -157,11 +172,12 @@ class Job:
         self.on_line = None     # 有新進度時呼叫（送 progress 用）
         self.files_in: list[Path] = []  # 參考圖（draw）或錄音（transcribe）
         self.after: list[str] = []      # 做好了以後的提醒（例如逐字稿可能不完整）
+        self.label = True               # 逐字稿：轉好之後標出說話的人
 
 
 JOBS: dict[str, Job] = {}
 _jobs_lock = threading.Lock()
-_count = {"draw": 0, "video": 0, "transcribe": 0}
+_count = {"draw": 0, "video": 0, "transcribe": 0, "speakers": 0}
 
 
 def may_use(service: str) -> bool:
@@ -177,9 +193,9 @@ def _event(job: Job, event: dict) -> None:
     if "say" in event:
         for part in str(event["say"]).split("\n"):
             text = part.strip()
-            if not text or text in ("畫好了：", "影片做好了：", "逐字稿好了：") or (Path(text).is_absolute() and Path(text).exists()):
+            if not text or text in ("畫好了：", "影片做好了：", "逐字稿好了：", "標好說話的人了：") or (Path(text).is_absolute() and Path(text).exists()):
                 continue
-            if any(w in text for w in ("可能少了後面", "逐字稿少了", "說話者的編號")):  # 逐字稿可能不完整：做好了也要告訴 AI
+            if any(w in text for w in ("可能少了後面", "逐字稿少了", "說話者的編號", "說話的人：", "說話的人沒有標出來")):  # 逐字稿可能不完整：做好了也要告訴 AI
                 job.after.append(text[:300])
             job.lines.append(text[:300])
             if job.on_line:
@@ -227,7 +243,8 @@ def _copy_out(job: Job) -> None:
 def run_job(job: Job) -> None:
     try:
         order = ([job.service] if job.service != "auto" else
-                 [s.key for s in transcribers(bool(job.sent))] if job.kind == "transcribe" else MAKERS[job.kind])
+                 [s.key for s in transcribers(bool(job.sent) and not job.label)] if job.kind == "transcribe" else
+                 ["notebooklm"] if job.kind == "speakers" else MAKERS[job.kind])
         for i, via in enumerate(order):
             need = job.count - job.made
             if need <= 0:
@@ -248,8 +265,13 @@ def run_job(job: Job) -> None:
                     _event(job, event)
                 done["seen"] = done["seen"] or "done" in event
 
+            if job.kind == "speakers":
+                code = stream_kit(["speakers", str(job.files_in[0]), *([job.sent] if job.sent else [])], on_event, job.tail.append)
+                if (code is None or not done["seen"]) and not job.final:
+                    job.final = "crash"
+                break
             if job.kind == "transcribe":
-                args = [str(job.files_in[0]), *([job.sent] if job.sent else [])]
+                args = [*([] if job.label else ["--no-speakers"]), str(job.files_in[0]), *([job.sent] if job.sent else [])]
             else:
                 count = ["--count", str(need)] if need > 1 else []
                 images = [w for f in job.files_in for w in ("--image", str(f))]
@@ -303,6 +325,24 @@ def start_transcribe(args: dict) -> Job | str:
         _count["transcribe"] += 1
         job = Job(f"transcribe-{_count['transcribe']}", "transcribe", note, None, service, save_dir)
         job.sent, job.files_in = note, audio
+        job.label = args.get("speakers") is not False
+        JOBS[job.id] = job
+    threading.Thread(target=run_job, args=(job,), daemon=True).start()
+    return job
+
+
+def start_label(args: dict) -> Job | str:
+    path = _paths(str(args.get("transcript_path") or ""), (".txt",), "逐字稿", 1) if args.get("transcript_path") else \
+        "transcript_path 是空的：要給逐字稿（.txt）的絕對路徑"
+    if isinstance(path, str):
+        return path
+    note = " ".join(str(args.get("note") or "").split())
+    if len(note) > MAX_PROMPT:
+        return f"note 太長了：最多 {MAX_PROMPT} 個字"
+    with _jobs_lock:
+        _count["speakers"] += 1
+        job = Job(f"speakers-{_count['speakers']}", "speakers", note, None, "auto", None)
+        job.sent, job.files_in = note, path
         JOBS[job.id] = job
     threading.Thread(target=run_job, args=(job,), daemon=True).start()
     return job
@@ -393,6 +433,7 @@ def job_result(job: Job, preview: bool) -> dict:
         "crash": "程式沒有跑完。",
     }.get(job.final, f"每個帳號都試過了，都沒有給{w['what']}：" + (
         "可能是額度用完了，或錄音太長、格式不支援。" if job.kind == "transcribe" else
+        "可能是額度用完了，或逐字稿太短、只有一個人說話。" if job.kind == "speakers" else
         "可能是額度用完了，或描述被拒絕（真實的人、品牌商標）。"))
     data.update(status="failed", reason=job.final or "failed")
     lines = [f"{w['fail']}：{reason}"]
@@ -448,9 +489,11 @@ def account_list() -> dict:
 # ---------- 協定 ----------
 
 def call_tool(name: str, args: dict, progress) -> dict:
-    if name in ("draw_image", "make_video", "transcribe_audio"):
+    if name in ("draw_image", "make_video", "transcribe_audio", "label_speakers"):
         if name == "transcribe_audio":
             job = start_transcribe(args)
+        elif name == "label_speakers":
+            job = start_label(args)
         else:
             job = start_job("draw" if name == "draw_image" else "video", args)
         if isinstance(job, str):

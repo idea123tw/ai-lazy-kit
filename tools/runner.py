@@ -5,7 +5,8 @@ step 是給程式看的進度（視窗程式用來標出正在用哪個帳號、
   step("start", n)、step("ok"／"limit"／"fail"／"skip", n)：用第 n 個帳號開始做、做的結果
   step("failed")：每個帳號都試過了；step("none")：沒有可以用的帳號；step("disabled")：每個帳號都停用了；
   step("unsupported")：這個服務不能做這件事
-job 是要做的事：draw（畫圖）、video（做影片）、transcribe（逐字稿，#23：files 是錄音、prompt 是另外的要求）。
+job 是要做的事：draw（畫圖）、video（做影片）、transcribe（逐字稿，#23：files 是錄音、prompt 是另外的要求）、
+speakers（標出逐字稿裡是誰說的：files 是逐字稿、prompt 是另外的說明）。
 畫圖時 files 是參考圖（#24），沒有就是 None。
 一次畫好幾張（make_many）時，跟某一張有關的 step 多一個 item（第幾張，從 1 算）：step("start", n, 2)；
   step("ok", n, 2, files=[檔案])：第 2 張畫好了（已經搬進 img）；
@@ -24,7 +25,7 @@ from pathlib import Path
 from accounts import (account_groups, accounts, disabled, enabled_accounts, last_usage_try, load_state,
                       login_hint, mark_spent, mark_used, note_usage_failed, profile, record_login, save_usage)
 from locks import file_lock
-from services import SERVICES, NotLoggedIn, NotReady, Result, Service, transcribers
+from services import ALL, SERVICES, NotLoggedIn, NotReady, Result, Service, transcribers
 from services.base import move_into
 import updater
 
@@ -115,7 +116,8 @@ def _give_up(svc: Service, job: str, tried: bool, say, step) -> None:
         say("\n" + svc.no_account_text())
     else:
         step("failed")
-        text = {"video": "all_failed_video_text", "transcribe": "all_failed_transcript_text"}.get(job, "all_failed_text")
+        text = {"video": "all_failed_video_text", "transcribe": "all_failed_transcript_text",
+                "speakers": "all_failed_speakers_text"}.get(job, "all_failed_text")
         say("\n" + getattr(svc, text)())
 
 
@@ -125,6 +127,8 @@ def _unsupported(svc: Service, job: str, say, step) -> bool:
         say(f"{svc.name} 不能做影片（可以做影片的：{'、'.join(s.name for s in SERVICES if s.makes_video)}）")
     elif job == "transcribe" and not svc.makes_transcript:
         say(f"{svc.name} 不能轉逐字稿（可以的：{'、'.join(s.name for s in transcribers())}）")
+    elif job == "speakers" and not svc.makes_speakers:
+        say(f"{svc.name} 不能標出說話的人（可以的：{'、'.join(s.name for s in ALL if s.makes_speakers)}）")
     elif job == "draw" and not getattr(svc, "makes_image", True):
         say(f"{svc.name} 不能畫圖（可以畫圖的：{'、'.join(s.name for s in SERVICES)}）")
     else:
@@ -139,6 +143,8 @@ def _do(svc: Service, job: str, n: int, prompt: str, out_dir: Path, say, files: 
         return svc.video(n, prompt, out_dir, say)
     if job == "transcribe":
         return svc.transcribe(n, files[0], prompt, out_dir, say)
+    if job == "speakers":
+        return svc.speakers(n, files[0], prompt, say)
     if files:
         return svc.draw(n, prompt, out_dir, say, images=files)
     return svc.draw(n, prompt, out_dir, say)
@@ -148,11 +154,13 @@ def _again_args(svc: Service, job: str, prompts: list[str], files: list[Path] | 
     """用新版重跑同一個指令（updater.rerun）的參數"""
     if job == "transcribe":
         return [job, "--via", svc.key, str(files[0]), *[p for p in prompts[:1] if p]]
+    if job == "speakers":
+        return [job, str(files[0]), *[p for p in prompts[:1] if p]]
     images = [w for f in files or [] for w in ("--image", str(f))]
     return [job, "--via", svc.key, *images, *[w for p in prompts for w in ("--and", p)][1:]]
 
 
-DONE_TEXT = {"draw": "畫好了：", "video": "影片做好了：", "transcribe": "逐字稿好了："}
+DONE_TEXT = {"draw": "畫好了：", "video": "影片做好了：", "transcribe": "逐字稿好了：", "speakers": "標好說話的人了："}
 
 
 def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool = True,
@@ -186,6 +194,12 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
         tried = True
         # 逐字稿做好了、但要提醒（寫了很多次還沒寫完）：給程式看的進度也標出來（視窗用）
         step(result.status, n, **({"incomplete": True} if job == "transcribe" and result.status == "ok" and result.message else {}))
+        if job == "speakers" and result.status == "ok":  # 寫回同一個檔案，不用說檔名
+            mark_used(svc.key, n)
+            record_login(login_key(svc), n, True)
+            if announce and result.message:
+                say(result.message)
+            return 0, result.files
         if result.status == "ok":
             mark_used(svc.key, n, spent_key)
             if login_key(svc) != svc.key:
@@ -213,7 +227,7 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
             say("用新版再做一次…")
             if not tool.restart:
                 return make(svc, prompt, say, out_dir, retry=False, job=job, step=step, files=files, announce=announce)
-            if out_dir == IMG or job == "transcribe":  # 新版的 Python 套件要重開程式才會載入：用新版重跑一次同一個指令
+            if out_dir == IMG or job in ("transcribe", "speakers"):  # 新版的 Python 套件要重開程式才會載入：用新版重跑一次同一個指令
                 before = set(out_dir.iterdir())
                 code = updater.rerun(_again_args(svc, job, [prompt], files))
                 return code, sorted(set(out_dir.iterdir()) - before)
@@ -246,7 +260,7 @@ def make_many(svc: Service, prompts: list[str], say=print, out_dir: Path = IMG, 
     - 一個帳號沒給圖（例如描述被拒絕）：那一張換別的帳號畫，這個帳號照樣畫別張。
     - 每張畫在自己的暫存資料夾（img 裡的 .drawing-…），畫好才搬進 img：同時畫的檔案不會被算到別張去。
     回傳 (結束代碼, 新檔案)：0＝全部畫好、2＝畫好一部分、1＝一張都沒有。只有一張就跟 make 一樣。"""
-    if len(prompts) == 1 or job == "transcribe":
+    if len(prompts) == 1 or job in ("transcribe", "speakers"):
         return make(svc, prompts[0], say, out_dir, retry, job, step, files)
     video = job == "video"
     if _unsupported(svc, job, say, step):

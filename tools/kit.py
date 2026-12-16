@@ -12,6 +12,11 @@
   uv run tools/kit.py transcribe [--via 服務] "錄音檔" [另外的要求]   錄音轉逐字稿，存成錄音旁邊同名的 .txt
                                                  （沒寫 --via 就先用 NotebookLM 整個錄音一次轉；不行再換 Gemini：長的切成 20 分鐘一段；
                                                   最後才是 Muse：只能轉很短的。有寫另外的要求就先用 Gemini：NotebookLM 不看要求）
+                                                 （NotebookLM 轉的會再請它猜每一句是誰說的；Gemini 一段一段轉的，請它把每一段的說話者對起來。
+                                                  不要的話加 --no-speakers）
+  uv run tools/kit.py speakers "逐字稿.txt" [另外的說明]   標出逐字稿裡是誰說的（寫回同一個檔；標過的會重新猜）
+  uv run tools/kit.py speakers "逐字稿.txt" --rename "說話者 1" "王經理" [--line 第幾行]   改說話的人的名字（改成已經有的名字＝合在一起）
+  uv run tools/kit.py fix "逐字稿.txt" "錯的字" "對的字"   把整份逐字稿裡的錯字換掉（同音字寫錯的）
   uv run tools/kit.py check                      每個帳號、每個服務有沒有登入
   uv run tools/kit.py login [N|new]              打開第 N 個帳號（new＝新增一個）的專用 Chrome 視窗讓使用者登入
   uv run tools/kit.py accounts [add|name|disable|enable|remove] …   帳號管理（kit accounts help 看說明）
@@ -28,7 +33,9 @@
 其他輸出（muse-cli 的回覆這些）改印到 stderr。一次畫好幾張時，跟某一張有關的 step 多一個 "item"（第幾張，從 1 算；種類見 runner.py）。
 逐字稿（#25）另外有：{"stage": "split"}（先看錄音多長、要不要切）、
 {"parts": [{"start": 秒, "length": 秒}, …], "duration": 秒}（長錄音切成幾段；之後每一段的 step 都帶 "item"＝第幾段）、
-{"part_done": 第幾段, "ok": true/false}、{"saved": 逐字稿的路徑}（長錄音每轉好一段就先存一次）。
+{"part_done": 第幾段, "ok": true/false}、{"saved": 逐字稿的路徑}（長錄音每轉好一段就先存一次）、
+{"stage": "speakers"}（轉好了，接著標說話的人）、{"spk": 做到第幾批, "of": 共幾批}、{"speakers": "ok"／"failed", "names": [名字]}。
+kit speakers 也送 {"spk"…}、{"speakers"…}，最後 {"done": 結束代碼, "files": [逐字稿]}。
 """
 import json
 import os
@@ -40,13 +47,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import runner  # noqa: E402
+import speakers  # noqa: E402
 import status  # noqa: E402
 import transcript  # noqa: E402
 import updater  # noqa: E402
 from accounts import (MAX_ACCOUNTS, accounts, disabled, display, last_login, load_state, login_hint,  # noqa: E402
                       next_free, profile, remove_account, set_disabled, set_name)
 from chrome_login import LoginError, open_window  # noqa: E402
-from services import SERVICES, get, transcribers  # noqa: E402
+from services import SERVICES, get, labellers, transcribers  # noqa: E402
 
 
 EVENTS = None  # 視窗程式要的進度輸出（AI_KIT_EVENTS=1 時是原本的 stdout）
@@ -62,7 +70,7 @@ def emit(**event) -> None:
 
 
 def _make(via: str, prompts: list[str], job: str = "draw", files: list[Path] | None = None,
-          out_dir: Path = runner.IMG, last: bool = True, got: list | None = None) -> int:
+          out_dir: Path = runner.IMG, last: bool = True, got: list | None = None, announce_done: bool = True) -> int:
     """畫一張（make）或好幾張（make_many）。結束代碼：0＝都做好了、2＝做好一部分、1＝都沒有。
     files：參考圖（draw）或錄音（transcribe）。last＝False：沒做出來的話還會換別的服務再試（先不送 done）。
     got：給一個 list 的話，做好的檔案加進去"""
@@ -80,7 +88,7 @@ def _make(via: str, prompts: list[str], job: str = "draw", files: list[Path] | N
                                   out_dir=out_dir)
     if got is not None:
         got += made
-    if last or code == 0:
+    if (last or code == 0) and (announce_done or code != 0):  # 還要標說話的人：標好才送 done
         emit(done=code, files=[str(p) for p in made])
     return code
 
@@ -173,10 +181,12 @@ def cmd_video(args: list[str]) -> int:
 
 
 def parse_transcribe(args: list[str]) -> tuple[str | None, str | None, str]:
-    """kit transcribe [--via 服務] "錄音檔" [另外的要求] → (服務（沒寫是 None）, 錄音檔, 另外的要求)"""
+    """kit transcribe [--via 服務] [--no-speakers] "錄音檔" [另外的要求] → (服務（沒寫是 None）, 錄音檔, 另外的要求)"""
     via, words, i = None, [], 0
     while i < len(args):
-        if args[i] == "--via" and i + 1 < len(args):
+        if args[i] == "--no-speakers":
+            i += 1
+        elif args[i] == "--via" and i + 1 < len(args):
             via, i = args[i + 1], i + 2
         elif args[i].startswith("--via="):
             via, i = args[i].split("=", 1)[1], i + 1
@@ -199,6 +209,7 @@ def _writable(folder: Path) -> bool:
 def cmd_transcribe(args: list[str]) -> int:
     """錄音轉逐字稿（#23）。存在錄音旁邊（那裡不能寫就存在 img）。沒寫 --via：每個能轉的服務照順序試，轉出來就停"""
     via, raw, note = parse_transcribe(args)
+    label = "--no-speakers" not in args
     if not raw:
         sys.exit('要說哪個錄音檔：kit transcribe "錄音檔"（可以在後面加另外的要求，例如「說話的是王經理和陳小姐」）')
     audio = Path(raw.strip('"')).expanduser()
@@ -216,7 +227,7 @@ def cmd_transcribe(args: list[str]) -> int:
         sys.stdout.reconfigure(line_buffering=True)
     except (AttributeError, ValueError):
         pass
-    order = [get(via)] if via else transcribers(bool(note))
+    order = [get(via)] if via else transcribers(bool(note) and not label)  # 標說話的人時，另外的要求給 NotebookLM 參考
     out_dir = audio.parent if _writable(audio.parent) else runner.IMG
     work = Path(tempfile.mkdtemp(prefix="ai-kit-split-"))
     split, duration, parts = False, None, []
@@ -234,22 +245,30 @@ def cmd_transcribe(args: list[str]) -> int:
             if parts and not (svc.transcribe_long or svc.transcribe_whole):
                 continue  # Muse 聽不了 20 分鐘一段的
             if note and not svc.transcribe_note:
-                _say(f"（{svc.name} 只把聲音轉成文字，不會照另外的要求做）")
+                _say(f"（{svc.name} 轉成文字時不看另外的要求" + ("；標說話的人時會參考）" if label else "）"))
             if tried:
                 _say(f"\n改用 {svc.name} 再轉一次…")
             tried += 1
             if parts and not svc.transcribe_whole:
-                code = _transcribe_parts(audio, duration, parts, note, [svc], out_dir, last=False)
+                code = _transcribe_parts(audio, duration, parts, note, [svc], out_dir, last=False, label=label)
                 if code != 1:  # 轉好了（或少了幾段）：已經存好、記好了
                     return code
                 continue
-            code = _make(svc.key, [note], job="transcribe", files=[audio], out_dir=out_dir, last=False, got=made)
+            code = _make(svc.key, [note], job="transcribe", files=[audio], out_dir=out_dir, last=False, got=made,
+                         announce_done=not label)
             if code == 0:
                 break
     finally:
         shutil.rmtree(work, ignore_errors=True)
     for path in made:  # 視窗的「最近的逐字稿」
         transcript.remember(path, audio)
+    if code == 0 and made and label:
+        for path in made:
+            if _needs_labels(path):
+                _label(path, note)
+                transcript.remember(path, audio)
+        if EVENTS is not None:
+            emit(done=0, files=[str(p) for p in made])
     if code == 1 and EVENTS is not None:
         emit(done=1, files=[])
     return code
@@ -263,7 +282,7 @@ def _say(msg: str) -> None:
 
 
 def _transcribe_parts(audio: Path, duration: float | None, parts: list, note: str, services: list, out_dir: Path,
-                      last: bool = True) -> int:
+                      last: bool = True, label: bool = False) -> int:
     """很長的錄音切成好幾段（transcript.split_audio），一段一段轉（每一段照樣換帳號、換服務），再接成一份逐字稿。
     每轉好一段就先存一次（中途斷掉也留得下轉好的部分）。last＝False：一段都沒有的話還會換別的服務（先不送 done）。結束代碼：0＝每一段都轉好了、2＝少了幾段、1＝一段都沒有"""
     total = len(parts)
@@ -317,11 +336,114 @@ def _transcribe_parts(audio: Path, duration: float | None, parts: list, note: st
         spans = "、".join(f"第 {i} 段（{transcript.hms(parts[i - 1].start)}～{transcript.hms(parts[i - 1].end)}）"
                          for i in missing)
         _say(f"{spans}沒轉出來，逐字稿裡標了「{transcript.NOT_DONE}」：逐字稿少了這幾段，可以等一下再轉一次整個錄音。")
-    _say("（每一段前面標了它在錄音裡的時間；說話者的編號是一段一段編的，不同段的「說話者 1」不一定是同一個人）")
+    if not (label and _needs_labels(path) and _label(path, note)):
+        _say("（每一段前面標了它在錄音裡的時間；說話者的編號是一段一段編的，不同段的「說話者 1」不一定是同一個人）")
+    transcript.remember(path, audio, parts=total, missing=missing, pending=0)
     code = 2 if missing else 0
     if EVENTS is not None:
         emit(done=code, files=[str(path)])
     return code
+
+
+def _needs_labels(path: Path) -> bool:
+    """逐字稿要不要再標說話的人：沒有標的（NotebookLM），或一段一段編號、還沒對起來的（Gemini 的長錄音）"""
+    try:
+        text = speakers.read(path)
+    except (OSError, UnicodeDecodeError):
+        return False
+    lines = speakers.parse(text)
+    if not speakers.labelled(lines):
+        return sum(line.kind == "speech" for line in lines) >= 2
+    return speakers.parts_of(lines) > 1 and speakers.NOTE_GROUPS not in text
+
+
+def _label(path: Path, note: str = "") -> bool:
+    """標出 path 裡是誰說的（每個能標的服務、每個帳號照順序試）。標好了回 True；沒標出來，逐字稿照原樣留著"""
+    if EVENTS is not None:
+        emit(saved=str(path))  # 逐字稿已經存好了：標的時候按停止，留下沒有名字的
+        emit(stage="speakers")
+    _say("\n接著標出每一句是誰說的（看文字猜的，可能會標錯；不要的話下次加 --no-speakers）…")
+    code = 1
+    for svc in labellers():
+        quiet = svc.progress
+        svc.progress = (lambda k, of: emit(spk=k, of=of)) if EVENTS is not None else (lambda k, of: print(f"  {k}/{of}", flush=True))
+
+        def step(kind: str, n: int | None = None, item: int | None = None, svc=svc, **extra) -> None:
+            if EVENTS is not None and kind in ("start", "ok", "fail", "limit", "skip"):
+                emit(spk_step=kind, account=n, via=svc.key)
+        try:
+            code, _ = runner.make(svc, note, say=_say, job="speakers", step=step, files=[path], out_dir=path.parent)
+        finally:
+            svc.progress = quiet
+        if code == 0:
+            break
+    names = [p["name"] for p in speakers.people(speakers.parse(speakers.read(path)))] if code == 0 else []
+    if EVENTS is not None:
+        emit(speakers="ok" if code == 0 else "failed", names=names)
+    if code:
+        _say("說話的人沒有標出來，逐字稿照原樣留著：可以晚一點再試一次（kit speakers \"逐字稿\"）")
+    return code == 0
+
+
+def _transcript_arg(raw: str | None) -> Path:
+    if not raw:
+        sys.exit('要說哪一份逐字稿：kit speakers "逐字稿.txt"')
+    path = Path(raw.strip('"')).expanduser()
+    if not path.is_file() or path.suffix.lower() != ".txt":
+        sys.exit(f"找不到逐字稿（要是 .txt）：{raw}")
+    return path.resolve()
+
+
+def cmd_speakers(args: list[str]) -> int:
+    """標出逐字稿裡是誰說的；--rename 舊名字 新名字 [--line 第幾行]：改名字"""
+    if "--rename" in args:
+        i = args.index("--rename")
+        rest = args[:i] + args[i + 3:]
+        if len(args) < i + 3:
+            sys.exit('要寫舊的和新的名字：kit speakers "逐字稿.txt" --rename "說話者 1" "王經理"')
+        old, new = args[i + 1], args[i + 2]
+        at = None
+        if "--line" in rest:
+            j = rest.index("--line")
+            try:
+                at = int(rest[j + 1]) - 1
+            except (IndexError, ValueError):
+                sys.exit("--line 後面要寫第幾行（從 1 算）")
+            rest = rest[:j] + rest[j + 2:]
+        path = _transcript_arg(rest[0] if rest else None)
+        text, count = speakers.rename(speakers.read(path), old, new, "line" if at is not None else "all", at)
+        if not count:
+            sys.exit(f"逐字稿裡沒有「{old}」說的話" + ("（或那一行不是他說的）" if at is not None else ""))
+        speakers.write(path, text)
+        transcript.touch(path)
+        print(f"好了：把 {count} 行的「{old}」改成「{speakers.clean_name(new)}」")
+        return 0
+    path = _transcript_arg(args[0] if args else None)
+    try:  # 轉很久：進度一行一行馬上印出來
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
+    ok = _label(path, " ".join(args[1:]).strip())
+    if ok:
+        transcript.touch(path)
+        _say(f"\n標好說話的人了：\n  {path}")
+    if EVENTS is not None:
+        emit(done=0 if ok else 1, files=[str(path)] if ok else [])
+    return 0 if ok else 1
+
+
+def cmd_fix(args: list[str]) -> int:
+    """把整份逐字稿裡的錯字換掉"""
+    if len(args) < 3:
+        sys.exit('kit fix "逐字稿.txt" "錯的字" "對的字"')
+    path = _transcript_arg(args[0])
+    text, count = speakers.replace(speakers.read(path), args[1], args[2])
+    if not count:
+        sys.exit(f"逐字稿裡沒有「{args[1]}」")
+    speakers.write(path, text)
+    transcript.touch(path)
+    print(f"好了：把 {count} 個「{args[1]}」換成「{args[2]}」")
+    return 0
 
 
 def cmd_check(args: list[str]) -> int:
@@ -538,7 +660,8 @@ def cmd_mcp(args: list[str]) -> int:
     return mcp_setup.main(args)
 
 
-COMMANDS = {"draw": cmd_draw, "video": cmd_video, "transcribe": cmd_transcribe, "check": cmd_check, "login": cmd_login, "status": cmd_status, "accounts": cmd_accounts,
+COMMANDS = {"draw": cmd_draw, "video": cmd_video, "transcribe": cmd_transcribe, "speakers": cmd_speakers, "fix": cmd_fix,
+            "check": cmd_check, "login": cmd_login, "status": cmd_status, "accounts": cmd_accounts,
             "muse": cmd_muse, "update": cmd_update, "version": cmd_version, "selftest": cmd_selftest, "mcp": cmd_mcp}
 QUIET = ("update", "selftest", "version")  # 自動更新自己的指令：不印更新訊息、不再開背景檢查
 
@@ -549,7 +672,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args or args[0] in ("-h", "--help") or args[0] not in COMMANDS:
         print(__doc__)
         return 0
-    if os.environ.get("AI_KIT_EVENTS") == "1" and args[0] in ("draw", "video", "transcribe"):
+    if os.environ.get("AI_KIT_EVENTS") == "1" and args[0] in ("draw", "video", "transcribe", "speakers"):
         EVENTS, sys.stdout = sys.stdout, sys.stderr  # stdout 只留給進度；muse-cli 的回覆這些印到 stderr
     if args[0] not in QUIET:
         for line in updater.pop_notices():  # 背景更新好了：告訴使用者一行就好（--json 時印到 stderr，不弄壞 JSON）

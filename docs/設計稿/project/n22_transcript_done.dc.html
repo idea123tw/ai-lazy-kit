@@ -309,11 +309,12 @@
 <li>「複製全部文字」：複製好按鈕字改成「複製好了」。很長的逐字稿畫面只放前 20 萬字，複製、打開都是整份。</li>
 <li>少了幾段（結束代碼 2）：說哪幾段、時間，建議晚一點再轉一次整個錄音；多一個「再轉一次整個錄音」。寫了很多次還沒寫完（<code>incomplete_note</code>）：一樣用黃色提示「逐字稿可能少了後面的部分」。</li>
 <li>停止了、而且已經轉好幾段：也是這一頁，標題「停止了：轉好 3 段（共 10 段）」，提示沒轉的段落標「（還沒轉到這一段）」。</li>
-<li>長的錄音才寫「說話者的編號是一段一段編的」；「每次轉都不太一樣」只要是 Gemini 轉的都寫；NotebookLM 轉的寫「不分說話的人，同音字可能會寫錯，要分說話的人可以選 Gemini 再轉一次」。</li>
+<li>長的錄音沒有標說話的人（<code>--no-speakers</code>、或標不出來）才寫「說話者的編號是一段一段編的」；「每次轉都不太一樣」只要是 Gemini 轉的都寫；NotebookLM 轉的寫「同音字可能會寫錯：按『改錯字』可以整份一起換。說話的人是看文字猜的，點名字可以改」。</li>
+<li>標了說話的人的逐字稿：右邊多一塊「說話的人」、「改錯字」按鈕，點名字可以改（見 <code>n25_speakers</code>）。這張稿子是沒有標的樣子。</li>
 </ul></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2300,"height":1050}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2300,"height":1078}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

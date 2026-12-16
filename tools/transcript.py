@@ -250,6 +250,13 @@ def remember(path: Path, audio: Path, **info) -> None:
         os.replace(tmp, HISTORY)
 
 
+def touch(path: Path) -> None:
+    """逐字稿改過了（標了說話的人、改了名字）：更新字數、時間，其他照舊；還沒記過的就記下來"""
+    old = next((i for i in load_history() if i["path"].lower() == str(path).lower()), None)
+    info = {k: v for k, v in (old or {}).items() if k not in ("path", "audio", "at", "chars")}
+    remember(path, Path(old["audio"]) if old and old.get("audio") else Path(""), **info)
+
+
 def part_note(note: str, part: Part, before: str = "") -> str:
     """一段的另外要求：這一段在錄音裡的哪裡、前一段最後幾句（說話者的編號盡量接得上）"""
     # 不寫「第幾段」：實測它會把「第八段」寫進逐字稿裡（「今天我們第八段就先到這邊」）

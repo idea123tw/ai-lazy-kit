@@ -42,6 +42,22 @@ function Invoke-Probe([string]$Exe, [string[]]$ProbeArgs) {
   return @{ Ok = ($code -eq 0); Blocked = ($policy -or $out -match $script:DeniedWords); Policy = $policy; Text = $out.Trim() }
 }
 
+# muse-cli 裝在哪個 Python 環境（uv tool install 的那個）。懶人包用這個 Python 跑 muse-cli（python -m muse_cli），
+# 不用 muse-cli.exe：那是安裝時現場產生的小程式，防毒軟體常把它擋掉。找不到回 $null
+$script:MuseArgs = @("-I", "-X", "utf8", "-m", "muse_cli")
+function Find-MusePython([string]$Uv = "") {
+  $dirs = @($env:UV_TOOL_DIR, (Join-Path $env:APPDATA "uv\tools"))
+  if ($Uv) {
+    try { $dirs += ((& $Uv tool dir 2>$null | Out-String).Trim()) } catch { }
+  }
+  foreach ($d in $dirs) {
+    if (-not $d) { continue }
+    $py = Join-Path $d "muse-cli\Scripts\python.exe"
+    if (Test-Path -LiteralPath $py) { return $py }
+  }
+  return $null
+}
+
 # 公司給 Chrome 的設定（群組原則）裡，有沒有禁止遠端偵錯。回傳問題說明（沒有問題回 $null）
 function Get-ChromePolicyBlock([string[]]$Roots = @("HKLM:\SOFTWARE\Policies\Google\Chrome", "HKCU:\SOFTWARE\Policies\Google\Chrome")) {
   foreach ($root in $Roots) {
@@ -148,7 +164,7 @@ function Invoke-Doctor([switch]$Quiet) {
     Write-Output "    → $Fix"
   }
   # 程式被擋住、不能執行：錯誤訊息說是公司的設定，或是沒裝別的防毒軟體 → 請 IT 開放 $ITDirs；
-  # 只說「存取被拒」又有裝防毒軟體（PC-cillin 會把剛產生的 muse-cli.exe 當成可疑檔案）→ 把 $Folder 加進防毒的例外清單
+  # 只說「存取被拒」又有裝防毒軟體（PC-cillin 會把剛產生的程式當成可疑檔案）→ 把 $Folder 加進防毒的例外清單
   function Say-Blocked([string]$What, [string]$Path, [string]$ITDirs, [string]$Folder, [bool]$Policy) {
     $av = if ($Policy) { @() } else { @(Get-ThirdPartyAntivirus) }
     if ($av.Count -gt 0) {
@@ -219,11 +235,11 @@ function Invoke-Doctor([switch]$Quiet) {
         Say-Note "還沒裝 Python（kit setup 會裝）"
       }
     }
-    $muse = Join-Path $env:USERPROFILE ".local\bin\muse-cli.exe"
-    if (Test-Path -LiteralPath $muse) {
-      $r = Invoke-Probe $muse @("--version")
+    $muse = Find-MusePython $uv  # 用 muse-cli 自己的 Python 跑，不用 muse-cli.exe
+    if ($muse) {
+      $r = Invoke-Probe $muse ($script:MuseArgs + @("--version"))
       if ($r.Blocked) {
-        Say-Blocked "muse-cli" "$muse" "%USERPROFILE%\.local\bin" (Split-Path -Parent $muse) $r.Policy
+        Say-Blocked "muse-cli" "$muse" "%APPDATA%\uv" (Split-Path -Parent (Split-Path -Parent $muse)) $r.Policy
       } elseif ($r.Ok) {
         Say-Ok "muse-cli：可以執行（$($r.Text)）"
       } else {

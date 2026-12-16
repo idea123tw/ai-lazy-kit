@@ -31,6 +31,11 @@ const ui = {
   stopAsk: false,        // 「要停止轉逐字稿嗎？」開著
   copied: "",            // 剛複製好的逐字稿路徑（按鈕字改成「複製好了」）
   langs: false,          // 語言選單開著
+  speakers: true,        // 轉好之後標出說話的人（#1）
+  pop: null,             // 點了一句前面的名字：{path, line, name, x, y, scope}
+  renaming: null,        // 右邊「說話的人」正在改名字：{path, name}
+  fix: null,             // 改錯字：{path, count, spots}（找、換成在 drafts）
+  labDone: 0,            // 標說話的人做完了、已經重新讀過逐字稿（labeling.started）
 };
 const docs = new Map();  // 逐字稿的畫面留著重用：重畫時不重新排版、捲到哪裡留著
 const media = new Map(); // 圖、影片的元素留著重用：重畫時不重新載入、不會閃
@@ -233,6 +238,11 @@ async function setState(next) {
     try { await loadLang(next.lang); } catch (e) { /* 下一輪再試 */ }
   }
   S = marks(next);
+  const lab = S.labeling;  // 另外標說話的人做完了：重新讀那份逐字稿
+  if (lab && lab.phase !== "running" && ui.labDone !== lab.started) {
+    ui.labDone = lab.started;
+    if (ui.texts[lab.path]) loadText(lab.path, true);
+  }
 }
 
 async function refreshNow() {
@@ -271,6 +281,9 @@ window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", ""));
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (ui.langs) { ui.langs = false; draw(true); }
+  else if (ui.fix) { ui.fix = null; draw(true); }
+  else if (ui.pop) { ui.pop = null; draw(true); }
+  else if (ui.renaming) { ui.renaming = null; draw(true); }
   else if (ui.viewer) { ui.viewer = null; draw(true); }
   else if (ui.tview) { ui.tview = null; draw(true); }
   else if (ui.stopAsk) { ui.stopAsk = false; draw(true); }
@@ -282,6 +295,7 @@ document.addEventListener("click", (e) => {
   if (ui.menu !== null && !e.target.closest(".menu") && !e.target.closest(".more")) { ui.menu = null; draw(true); }
   // 按 🌐 會重畫右上角，按下去的那個按鈕已經不在畫面上了：用它自己的 class 認
   if (ui.langs && !e.target.closest(".lang-slot, .lang, .langs")) { ui.langs = false; draw(true); }
+  if (ui.pop && !e.target.closest(".pop, .who")) { ui.pop = null; draw(true); }
 });
 // 用輸入法打中文時，選字還沒結束不能重畫（輸入框換掉的話，打到一半的字會不見）
 document.addEventListener("compositionstart", () => { ui.composing = true; });
@@ -294,7 +308,8 @@ function draw(force) {
   if (!force && selectingText()) return;  // 正在選逐字稿的字：不要重畫（選好的字會不見）
   const key = JSON.stringify([S && { ...S, now: 0 }, ui.menu, ui.editing, ui.confirm, ui.banner, ui.busy, ui.gone, ui.tab,
     ui.shape, ui.service, ui.count, ui.viewer && ui.viewer.name, ui.pick, ui.detail, ui.converting,
-    ui.tview && ui.tview.path, ui.textsVer, ui.stopAsk, ui.copied, ui.langs, lang]);
+    ui.tview && ui.tview.path, ui.textsVer, ui.stopAsk, ui.copied, ui.langs, lang, ui.speakers, ui.pop, ui.renaming,
+    ui.fix && [ui.fix.count, ui.fix.spots, !ui.drafts["fix-to"], ui.drafts["fix-to"] === ui.drafts["fix-find"]]]);  // 「全部換掉」能不能按
   if (!force && key === lastKey) return;
   lastKey = key;
   // 重畫前記住游標在哪個輸入框，畫完放回去
@@ -337,12 +352,15 @@ function draw(force) {
   if (ui.viewer) screen += "-viewer";
   if (ui.tview) screen += "-tview";
   if (ui.stopAsk) screen += "-stop";
+  if (ui.fix) screen += "-fix";
   if (ui.langs) screen += "-langs";
   main.replaceChildren(page);
   if (ui.confirm) layer.append(confirmDialog());
   else if (ui.viewer) layer.append(viewerEl());
   else if (ui.tview) layer.append(transcriptViewer());
   else if (ui.stopAsk) layer.append(stopDialog());
+  if (ui.fix) layer.append(fixDialog());
+  else if (ui.pop) layer.append(whoPopover());
   for (const k of [...media.keys()]) if (!mediaUsed.has(k)) media.delete(k);
   for (const el of document.querySelectorAll("[data-scroll]")) {
     if (el.dataset.scroll in scrolls) el.scrollTop = scrolls[el.dataset.scroll];
@@ -805,7 +823,7 @@ async function startTranscribe(again, service) {
   const body = again && job
     ? { again: true, service: service || job.service }
     : { note: (S.makers.transcribe.find((m) => m.key === ui.service.transcribe) || { takes_note: true }).takes_note
-      ? (ui.drafts["note-transcribe"] || "").trim() : "", service: ui.service.transcribe };
+      || ui.speakers ? (ui.drafts["note-transcribe"] || "").trim() : "", service: ui.service.transcribe, speakers: ui.speakers };
   const r = await act("/api/jobs/transcribe/start", body);
   if (r && r.ok && !again) delete ui.drafts["note-transcribe"];
 }
@@ -816,7 +834,7 @@ function firstTranscriber() {
   if (picked !== "auto") return picked;
   const note = (ui.drafts["note-transcribe"] || "").trim();
   const all = S.makers.transcribe;
-  return ((note && all.find((m) => m.takes_note && (m.long || m.whole))) || all[0]).key;
+  return ((note && !ui.speakers && all.find((m) => m.takes_note && (m.long || m.whole))) || all[0]).key;
 }
 
 function transcriberText(m) {
@@ -826,7 +844,7 @@ function transcriberText(m) {
 function transcribeForm() {
   const a = S.audio;
   const picked = S.makers.transcribe.find((m) => m.key === ui.service.transcribe);
-  const noNote = picked && !picked.takes_note;
+  const noNote = picked && !picked.takes_note && !ui.speakers;  // 標說話的人時，另外的要求也給 NotebookLM 參考
   let pick;
   if (S.picking) {
     pick = h("div", { class: "pick" }, h("div", { class: "mic" }, h("span", { class: "spin" })),
@@ -856,6 +874,9 @@ function transcribeForm() {
       h("input", { class: "input note-in", "data-keep": key, maxlength: 2000, value: noNote ? "" : ui.drafts[key] || "", disabled: noNote,
         placeholder: t(noNote ? "tr.note_off" : "tr.note_ph", { name: noNote ? picked.name : "" }), "aria-label": t("tr.note"),
         oninput: (e) => { ui.drafts[key] = e.target.value; } })),
+    h("label", { class: "check-row", style: { marginTop: "10px" } },
+      h("input", { type: "checkbox", checked: ui.speakers, onchange: (e) => { ui.speakers = e.target.checked; draw(true); } }),
+      t("tr.speakers_opt")),
     h("div", { class: "row", style: { marginTop: "10px" } }, h("span", { class: "label", text: t("form.service") }), select,
       h("span", { class: "grow" }),
       h("button", { class: "btn primary big", disabled: ui.busy || S.picking, onclick: () => startTranscribe() }, w("transcribe", "start"))),
@@ -888,6 +909,7 @@ function transcriptsCard() {
 
 // 轉逐字稿中：短的錄音跟畫圖中一樣；長的錄音一段一格
 function transcribingCard(job) {
+  if (job.spk_stage) return labelingCard(job);
   const parts = job.parts || [];
   const long = parts.length > 0;
   const wait = waitText(job.duration, job.via);
@@ -947,13 +969,15 @@ function stopDialog() {
         h("button", { class: "btn danger", text: t("tr.stop"), onclick: () => { ui.stopAsk = false; act("/api/jobs/transcribe/stop"); } }))));
 }
 
+let textRev = 0;
 async function loadText(path, force) {
   const have = ui.texts[path];
   if (have && (have.loading || (!force && !have.error))) return;
-  ui.texts[path] = { loading: true };
+  ui.texts[path] = have && have.text ? { ...have, loading: true } : { loading: true };  // 重新讀的時候先留著舊的
   try {
     const r = await api("/api/transcripts/read", { path });
-    ui.texts[path] = r && r.ok ? { text: r.text, chars: r.chars, truncated: r.truncated } : { error: (r && r.error) || t("tr.cant_read") };
+    ui.texts[path] = r && r.ok ? { text: r.text, chars: r.chars, truncated: r.truncated, people: r.people, parts: r.parts,
+      joined: r.joined, canLabel: r.can_label, rev: ++textRev } : { error: (r && r.error) || t("tr.cant_read") };
   } catch (e) {
     ui.texts[path] = { error: t("tr.cant_read") };
   }
@@ -987,7 +1011,9 @@ async function copyText(path) {
 
 // 逐字稿的樣子：「──── 時間 ────」分隔線、[00:12:34] 淡色、「說話者 1：」粗體、沒轉出來的段落黃底
 // （逐字稿是 kit 寫的中文：「（這一段沒轉出來）」這幾個字照原樣認）
-const SPEAKER = /^((?:\[[\d:]+\]\s*)?)([^\s：:\[\]]{1,15}(?:\s?\d{1,2})?[：:])?\s*(.*)$/;
+// 說話的人：跟 tools/speakers.py 的 _LABEL 一樣（有沒有標由伺服器說：people 是空的就不認名字）
+const SPEAKER = /^((?:\[[\d:]+\]\s*)?)([^\s：:\[\]（）]{1,20}(?:\s\d{1,2})?(?=[：:])|[^：:\[\]（）]{1,24}(?=：))[：:]\s*(.*)$/;
+const UNSURE = "不確定";
 // 逐字稿是哪種字（不一定跟畫面同一個語言）：用對的字型，中文的會議在韓文、日文的畫面裡也是中文的字形
 function textLang(text) {
   const s = text.slice(0, 8000);
@@ -999,25 +1025,47 @@ function textLang(text) {
   return hans > hant ? "zh-CN" : "zh-TW";
 }
 
+// 說話的人的顏色：照說的話多到少，6 種輪流（「不確定」灰色）
+function colorOf(doc, name) {
+  if (name === UNSURE) return "unsure";
+  const i = (doc.people || []).findIndex((p) => p.name === name);
+  return i < 0 ? "c0" : `c${i % 6}`;
+}
+
 function docView(path) {
   const doc = ui.texts[path];
-  if (!doc || doc.loading) return h("div", { class: "doc-view muted" }, t("tr.loading"));
+  if (!doc || (doc.loading && !doc.text)) return h("div", { class: "doc-view muted" }, t("tr.loading"));
   if (doc.error) return h("div", { class: "doc-view muted", text: doc.error });
-  const key = `${path}|${doc.chars}|${doc.text.length}`;
+  const sel = ui.pop && ui.pop.path === path ? ui.pop.line : -1;
+  const key = `${path}|${doc.rev}|${sel}`;
   if (docs.has(key)) return docs.get(key);
   const out = h("div", { class: "doc-view", "data-scroll": `doc:${path}`, tabindex: "0" });
   const tl = textLang(doc.text);
   if (tl) out.setAttribute("lang", tl);
-  for (const raw of doc.text.split(/\r?\n/)) {
+  const named = (doc.people || []).length > 0;
+  doc.text.split("\n").forEach((raw, i) => {
     const line = raw.trim();
-    if (!line) continue;
+    if (!line) return;
     const div = /^─+\s*(.+?)\s*─+$/.exec(line);
-    if (div) { out.append(h("div", { class: "divider", text: div[1] })); continue; }
-    if (/^（(這一段沒轉出來|還沒轉到這一段)）$/.test(line)) { out.append(h("div", { class: "gap", text: line })); continue; }
-    const m = SPEAKER.exec(line);
-    out.append(h("p", {}, m[1] ? h("span", { class: "t", text: m[1].trim() }) : null,
-      m[2] ? h("span", { class: "who", text: m[2] }) : null, m[3]));
-  }
+    if (div) { out.append(h("div", { class: "divider", text: div[1] })); return; }
+    if (/^（(這一段沒轉出來|還沒轉到這一段)）$/.test(line)) { out.append(h("div", { class: "gap", text: line })); return; }
+    if (/^（[^（）]*）$/.test(line)) { out.append(h("div", { class: "note-line", text: line })); return; }
+    const m = named ? SPEAKER.exec(line) : null;
+    if (!m) { out.append(h("p", { text: line })); return; }
+    const name = m[2].trim();
+    const who = h("span", { class: `who ${colorOf(doc, name)}${i === sel ? " sel" : ""}`, role: "button", tabindex: "0",
+      title: t("tr.who_q"), text: `${name}：` });
+    const open = (e) => {
+      e.stopPropagation();
+      if (!editable(path)) return;
+      const r = who.getBoundingClientRect();
+      ui.pop = { path, line: i, name, x: r.left, y: r.bottom + 6, scope: "line" };
+      draw(true);
+    };
+    who.addEventListener("click", open);
+    who.addEventListener("keydown", (e) => { if (e.key === "Enter") open(e); });
+    out.append(h("p", {}, m[1] ? h("span", { class: "t", text: m[1].trim() }) : null, who, m[3]));
+  });
   if (doc.truncated) out.append(h("p", { class: "muted small", text: t("tr.truncated") }));
   docs.clear();
   docs.set(key, out);
@@ -1029,8 +1077,9 @@ function transcriptDonePage(job) {
   loadText(tr.path);
   const parts = job.parts || [];
   const missing = job.missing || [];
+  const spkStopped = job.stopped && job.spk_stage;  // 標說話的人的時候按了停止：逐字稿是好的
   let title = t("tr.done");
-  if (job.stopped) title = t("tr.stopped");
+  if (job.stopped && !spkStopped) title = t("tr.stopped");
   else if (missing.length) title = t("tr.done_missing", { n: missing.length });
   const meta = [job.stopped ? t("tr.made", { made: job.made, total: job.total }) : "", job.winner,
     job.took ? t("done.took", { t: dur(job.took) }) : ""].filter(Boolean).join(t("common.dot"));
@@ -1041,11 +1090,12 @@ function transcriptDonePage(job) {
     const which = missing.length > 3 ? t("tr.parts_n", { n: missing.length }) : list(missing.map((p) => t("tr.part", { i: p.index })));
     warn.push(banner("⚠", t("tr.missing_title", { which }), t("tr.missing_text")));
   }
-  if (job.stopped) warn.push(banner("■", t("tr.left_title", { n: job.total - job.made }), t("tr.left_text")));
+  if (job.stopped && !spkStopped) warn.push(banner("■", t("tr.left_title", { n: job.total - job.made }), t("tr.left_text")));
   if (job.incomplete) warn.push(banner("⚠", t("tr.incomplete_title"), t("tr.incomplete_text")));
-  const again = missing.length || job.stopped || job.incomplete;
+  const again = missing.length || (job.stopped && !spkStopped) || job.incomplete;
+  const got0 = ui.texts[tr.path];
   const notes = [];
-  if (parts.length) notes.push(t("tr.note_speakers"));
+  if (got0 && got0.parts && !got0.joined) notes.push(t("tr.note_speakers"));
   if (job.whole) notes.push(t("tr.note_whole"));
   if (job.gemini) notes.push(t("tr.note_differs"));
   const got = ui.texts[tr.path];
@@ -1055,7 +1105,9 @@ function transcriptDonePage(job) {
     partsText = job.stopped ? t("tr.made", { made: job.made, total: parts.length })
       : missing.length ? t("tr.parts_missing", { n: parts.length, m: missing.length }) : t("tr.parts_n", { n: parts.length });
   }
-  const head = [chars ? charsText(chars) : "", partsText].filter(Boolean).join(t("common.dot"));
+  const known = ((got && got.people) || []).filter((p) => p.name !== UNSURE);  // 「不確定」不算一個人
+  const head = [chars ? charsText(chars) : "", partsText, known.length ? t("tr.people_count", { n: known.length }) : ""]
+    .filter(Boolean).join(t("common.dot"));
   return h("div", { class: "done-page" },
     h("div", { class: "doc-wrap" },
       h("div", { class: "doc-head" }, h("b", { text: tr.name }), h("span", { class: "muted small", text: head })),
@@ -1064,13 +1116,17 @@ function transcriptDonePage(job) {
       ui.banner ? bannerEl(ui.banner, () => { ui.banner = null; draw(true); }) : null,
       h("div", {}, h("h2", { text: title }), h("div", { class: "muted small", text: meta })),
       ...warn,
+      peopleBox(tr.path, job.prompt, job.speakers === "failed" || spkStopped),
       h("div", { class: "small muted fname", title: tr.path,
         text: tr.next_to_audio ? t("tr.fname_next", { name: tr.name }) : t("done.fname", { name: tr.name }) }),
       h("button", { class: "btn primary big", "data-autofocus": true, onclick: () => act("/api/transcripts/open", { path: tr.path }) }, t("tr.open")),
       again ? h("button", { class: "btn", disabled: ui.busy, onclick: () => startTranscribe(true) }, t("tr.again")) : null,
-      h("button", { class: "btn", onclick: () => copyText(tr.path) }, ui.copied === tr.path ? t("common.copied") : t("tr.copy")),
-      h("button", { class: "btn", onclick: () => act("/api/transcripts/reveal", { path: tr.path }) }, t("common.open_folder")),
-      h("button", { class: "btn ghost", onclick: () => anotherRecording() }, t("tr.another")),
+      h("div", { class: "duo" },
+        h("button", { class: "btn", onclick: () => copyText(tr.path) }, ui.copied === tr.path ? t("common.copied") : t("tr.copy")),
+        h("button", { class: "btn", disabled: !editable(tr.path), onclick: () => openFix(tr.path) }, t("tr.fix"))),
+      h("div", { class: "row ghost-row" },
+        h("button", { class: "btn ghost small", onclick: () => act("/api/transcripts/reveal", { path: tr.path }) }, t("common.open_folder")),
+        h("button", { class: "btn ghost small", onclick: () => anotherRecording() }, t("tr.another"))),
       notes.length ? h("div", { class: "side-note" }, notes.map((n) => h("div", { text: n }))) : null));
 }
 
@@ -1088,9 +1144,202 @@ function transcriptViewer() {
       h("div", { class: "row viewer-bar" },
         h("button", { class: "btn", onclick: () => act("/api/transcripts/open", { path: tv.path }) }, t("tr.open")),
         h("button", { class: "btn", onclick: () => copyText(tv.path) }, ui.copied === tv.path ? t("common.copied") : t("tr.copy")),
-        h("button", { class: "btn", onclick: () => act("/api/transcripts/reveal", { path: tv.path }) }, t("common.open_folder")),
+        h("button", { class: "btn", disabled: !editable(tv.path), onclick: () => openFix(tv.path) }, t("tr.fix")),
+        viewerLabel(tv.path),
         h("span", { class: "grow" }),
         h("button", { class: "btn ghost", "data-autofocus": true, onclick: close }, t("common.close")))));
+}
+
+// ----- 說話的人、改錯字（#1）-----
+
+const labelingOf = (path) => (S.labeling && S.labeling.path === path ? S.labeling : null);
+// 這份逐字稿現在能不能改：正在轉、正在標說話的人的時候不行（kit 等一下會寫回去）
+function editable(path) {
+  const lab = labelingOf(path);
+  if (lab && lab.phase === "running") return false;
+  const job = S.jobs.transcribe;
+  return !(job && (job.phase === "running" || job.phase === "queued") && job.transcript && job.transcript.path === path);
+}
+
+async function startLabel(path, note) {
+  ui.renaming = null;
+  ui.pop = null;
+  await act("/api/transcripts/speakers", { path, note: note || "" });
+}
+
+async function editDone(r, path, text) {
+  if (r && r.ok) {
+    ui.banner = text ? { tone: "info", icon: "✓", title: text, text: "" } : null;
+    await loadText(path, true);
+  }
+}
+
+async function renameSpeaker(path, old, name, scope, line) {
+  name = (name || "").trim();
+  if (!name || name === old) { ui.pop = null; ui.renaming = null; draw(true); return; }
+  const r = await act("/api/transcripts/rename", { path, old, new: name, scope, line });
+  ui.pop = null;
+  ui.renaming = null;
+  await editDone(r, path, "");
+}
+
+// 標說話的人中（轉好文字之後的第二步）
+function labelingCard(job) {
+  const [k, of] = job.spk || [0, 0];
+  const pct = of ? Math.round((100 * k) / of) : 0;
+  const footer = h("div", { class: "row" }, h("div", { class: "hint", text: t("tr.spk_hint") }), h("span", { class: "grow" }),
+    h("button", { class: "btn", disabled: job.stopped, onclick: () => { ui.stopAsk = true; draw(true); } }, job.stopped ? t("tr.stopping") : t("tr.stop")));
+  return h("div", { class: "card fill job-card", "aria-live": "polite" },
+    h("h3", { text: t("tr.spk_doing") }),
+    h("div", { class: "prompt-line", text: audioLine(job) }),
+    h("div", { class: "stages" },
+      h("div", { class: "ok", text: t("tr.spk_step1") }),
+      h("div", { class: "now" }, h("span", { class: "spin" }), t("tr.spk_step2"),
+        of ? h("span", { class: "muted", text: t("tr.spk_batch", { k, of }) }) : null)),
+    h("div", { class: "row nowrap" }, h("div", { class: "bar2" }, h("i", { style: { width: `${pct}%` } })),
+      h("b", { class: "small", text: of ? `${k} / ${of}` : "" }),
+      h("span", { class: "muted small" }, tn("elapsed_paren", { t: h("span", { "data-since": job.spk_started || job.started }) }))),
+    h("div", { class: "log follow", "data-scroll": "tr-log" }, job.lines.slice(-8).map((text) => h("div", { text: `– ${text}` }))),
+    h("div", { class: "grow-v" }), footer);
+}
+
+// 右邊「說話的人」：有誰、✎ 改名字、重新猜；還沒標的話「標出說話的人」
+function peopleBox(path, note, failed) {
+  const doc = ui.texts[path];
+  if (!doc || !doc.text) return null;
+  const lab = labelingOf(path);
+  if (lab && lab.phase === "running") {
+    const pct = lab.of ? Math.round((100 * lab.spk) / lab.of) : 0;
+    return h("div", { class: "ppl" },
+      h("div", { class: "ppl-head" }, h("span", { class: "spin" }), t("tr.spk_doing")),
+      h("div", { class: "row nowrap" }, h("div", { class: "bar2" }, h("i", { style: { width: `${pct}%` } })),
+        h("b", { class: "small", text: lab.of ? `${lab.spk} / ${lab.of}` : "" })),
+      h("div", { class: "row nowrap" }, h("span", { class: "muted small", text: t("tr.spk_hint") }), h("span", { class: "grow" }),
+        h("button", { class: "btn small", onclick: () => act("/api/labeling/stop") }, t("tr.stop"))));
+  }
+  const bad = failed || (lab && lab.phase === "failed");
+  const people = doc.people || [];
+  if (!people.length) {
+    const out = [];
+    if (bad) {
+      out.push(h("div", { class: "banner warn small-banner" }, h("span", { class: "icon", text: "⚠" }),
+        h("div", {}, h("b", { text: t("tr.label_failed") }), t("tr.label_failed_text"))));
+    }
+    if (doc.canLabel) {
+      out.push(h("div", { class: "ppl" },
+        h("div", { class: "ppl-head", text: t("tr.label_none") }),
+        h("div", { class: "muted small", text: t("tr.label_none_text") }),
+        h("button", { class: "btn small", disabled: ui.busy || !editable(path), onclick: () => startLabel(path, note) },
+          bad ? t("common.retry") : t("tr.label_btn"))));
+    }
+    return out.length ? h("div", { class: "ppl-wrap" }, out) : null;
+  }
+  const rows = people.map((p) => {
+    const dot = h("span", { class: `dot ${colorOf(doc, p.name).replace("c", "d")}` });
+    if (ui.renaming && ui.renaming.path === path && ui.renaming.name === p.name) {
+      const key = `rename:${p.name}`;
+      const save = () => renameSpeaker(path, p.name, ui.drafts[key] ?? p.name, "all");
+      return h("div", { class: "person editing" }, dot,
+        h("input", { class: "input", "data-keep": key, "data-autofocus": true, maxlength: 20, value: ui.drafts[key] ?? p.name,
+          "aria-label": t("tr.rename"), title: t("tr.rename_hint"),
+          oninput: (e) => { ui.drafts[key] = e.target.value; }, onkeydown: (e) => { if (e.key === "Enter") save(); } }),
+        h("button", { class: "link", onclick: save }, t("tr.rename_save")));
+    }
+    return h("div", { class: "person" }, dot, h("b", { text: p.name, title: p.name }), h("span", { class: "n", text: t("tr.people_n", { n: p.lines }) }),
+      h("button", { class: "pen", title: t("tr.rename"), "aria-label": t("tr.rename"), disabled: !editable(path),
+        onclick: () => { ui.renaming = { path, name: p.name }; delete ui.drafts[`rename:${p.name}`]; draw(true); } }, "✎"));
+  });
+  return h("div", { class: "ppl" },
+    h("div", { class: "ppl-head" }, t("tr.people"), h("span", { class: "muted", text: t("tr.people_guess") }),
+      h("button", { class: "link", disabled: ui.busy || !editable(path), onclick: () => startLabel(path, note) }, t("tr.reguess"))),
+    rows);
+}
+
+// 放大預覽的「標出說話的人」（還沒標的才有）
+function viewerLabel(path) {
+  const doc = ui.texts[path];
+  const lab = labelingOf(path);
+  if (lab && lab.phase === "running") {
+    return h("span", { class: "muted small", text: `${t("tr.spk_doing")} ${lab.of ? `${lab.spk} / ${lab.of}` : ""}` });
+  }
+  if (!doc || !doc.canLabel || (doc.people || []).length) return null;
+  return h("button", { class: "btn", disabled: ui.busy, onclick: () => startLabel(path, "") }, t("tr.label_btn"));
+}
+
+// 點一句前面的名字：這一句是誰說的？
+function whoPopover() {
+  const p = ui.pop;
+  const doc = ui.texts[p.path];
+  if (!doc || !doc.people) { ui.pop = null; return h("div"); }
+  const key = "pop-name";
+  const pick = (name) => { delete ui.drafts[key]; renameSpeaker(p.path, p.name, name, p.scope, p.line); };
+  const scopes = [["line", t("tr.scope_line")], ...(doc.parts && !doc.joined ? [["part", t("tr.scope_part", { name: p.name })]] : []),
+    ["all", t("tr.scope_all", { name: p.name })]];
+  const x = Math.max(12, Math.min(p.x, window.innerWidth - 444));
+  const y = Math.max(12, Math.min(p.y, window.innerHeight - 280));
+  return h("div", { class: "pop", role: "dialog", "aria-label": t("tr.who_q"), style: { left: `${x}px`, top: `${y}px` } },
+    h("h4", { text: t("tr.who_q") }),
+    h("div", { class: "chips" }, doc.people.map((q) => h("button", { class: `chip${q.name === p.name ? " on" : ""}`, onclick: () => pick(q.name) },
+      h("span", { class: `dot ${colorOf(doc, q.name).replace("c", "d")}` }), q.name, q.name === p.name ? " ✓" : ""))),
+    h("div", { class: "row nowrap" },
+      h("input", { class: "input", "data-keep": key, maxlength: 20, placeholder: t("tr.who_other"), value: ui.drafts[key] || "",
+        oninput: (e) => { ui.drafts[key] = e.target.value; }, onkeydown: (e) => { if (e.key === "Enter") pick(ui.drafts[key]); } }),
+      h("button", { class: "btn small", onclick: () => pick(ui.drafts[key]) }, t("tr.who_set"))),
+    h("div", { class: "radio", role: "radiogroup" }, scopes.map(([k, label]) => h("label", {},
+      h("input", { type: "radio", name: "scope", checked: p.scope === k, onchange: () => { p.scope = k; draw(true); } }), label))));
+}
+
+// 改錯字：找、換成，下面即時說找到幾個、在哪裡
+let findTimer = 0;
+function openFix(path) {
+  const sel = document.getSelection();
+  const picked = sel && !sel.isCollapsed && selectingText() ? sel.toString().trim().split("\n")[0].slice(0, 40) : "";
+  ui.fix = { path, count: null, spots: [] };
+  ui.drafts["fix-find"] = picked;
+  ui.drafts["fix-to"] = picked;
+  draw(true);
+  if (picked) findNow();
+}
+function findNow() {
+  clearTimeout(findTimer);
+  findTimer = setTimeout(async () => {
+    const f = ui.fix;
+    if (!f) return;
+    const find = ui.drafts["fix-find"] || "";
+    const r = find ? await api("/api/transcripts/find", { path: f.path, find }).catch(() => null) : null;
+    if (ui.fix !== f) return;
+    f.count = r && r.ok ? r.count : find ? 0 : null;
+    f.spots = (r && r.spots) || [];
+    draw();
+  }, 250);
+}
+function fixDialog() {
+  const f = ui.fix;
+  const close = () => { ui.fix = null; draw(true); };
+  const find = ui.drafts["fix-find"] || "";
+  const to = ui.drafts["fix-to"] || "";
+  const go = async () => {
+    const r = await act("/api/transcripts/replace", { path: f.path, find, to });
+    if (r && r.ok) { ui.fix = null; await editDone(r, f.path, t("tr.fix_done", { n: r.count })); }
+  };
+  const input = (key, label) => h("div", { class: "row nowrap" }, h("span", { class: "label", text: label }),
+    h("input", { class: "input", "data-keep": key, maxlength: 200, value: ui.drafts[key] || "", "data-autofocus": key === "fix-find",
+      oninput: (e) => { ui.drafts[key] = e.target.value; if (key === "fix-find") findNow(); else draw(); } }));
+  let found = null;
+  if (f.count === 0) found = h("div", { class: "found", text: t("tr.fix_none") });
+  else if (f.count) {
+    found = h("div", { class: "found" }, t("tr.fix_found", { n: f.count }),
+      f.spots.map((s) => h("span", {}, " 「…", s.before, h("mark", { text: find }), s.after, "…」")));
+  }
+  return h("div", { class: "overlay", onclick: (e) => { if (e.target.classList.contains("overlay")) close(); } },
+    h("div", { class: "dialog", role: "dialog", "aria-modal": "true" },
+      h("h3", { text: t("tr.fix") }),
+      h("p", { text: t("tr.fix_text") }),
+      input("fix-find", t("tr.fix_find")), input("fix-to", t("tr.fix_to")),
+      found,
+      h("div", { class: "row" },
+        h("button", { class: "btn", onclick: close }, t("common.cancel")),
+        h("button", { class: "btn primary", disabled: ui.busy || !f.count || !to || to === find, onclick: go }, t("tr.fix_go")))));
 }
 
 function selectingText() {

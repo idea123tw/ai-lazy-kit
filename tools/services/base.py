@@ -102,6 +102,17 @@ class Service:
     def makes_transcript(self) -> bool:
         return type(self).transcribe is not Service.transcribe
 
+    progress = None  # 標說話的人時的進度：progress(做到第幾批, 共幾批)；kit 會換成自己的（視窗要看）
+
+    def speakers(self, account: int, path: Path, note: str, say) -> Result:
+        """用這個帳號標出逐字稿裡是誰說的（speakers.py），直接寫回 path。note 是使用者另外的說明（可能有說話的人是誰）。
+        不能做丟 Unsupported。"""
+        raise Unsupported
+
+    @property
+    def makes_speakers(self) -> bool:
+        return type(self).speakers is not Service.speakers
+
     def usage(self, account: int) -> dict:
         """這個帳號的剩餘額度。格式（存檔、kit status --json、視窗程式都用這個）：
         {"plan": "免費方案", "windows": [{"label": "每週", "used": 49, "resets_at": 1797476045}], "unlimited": False}
@@ -119,6 +130,9 @@ class Service:
 
     def all_failed_transcript_text(self) -> str:
         return f"每個 {self.name} 帳號都沒有轉出逐字稿：可能是額度用完了，或錄音太長、格式不支援。"
+
+    def all_failed_speakers_text(self) -> str:
+        return f"每個 {self.name} 帳號都沒有標出說話的人：逐字稿還在，可以晚一點再試一次。"
 
     def no_account_text(self) -> str:
         return f"{self.name} 沒有可以用的帳號：{login_hint()}"

@@ -20,6 +20,11 @@ def transcribers(note: bool = False) -> list[Service]:
     return sorted((s for s in ALL if s.makes_transcript), key=order)
 
 
+def labellers() -> list[Service]:
+    """能標出說話的人的服務（現在只有 NotebookLM）"""
+    return [s for s in ALL if s.makes_speakers]
+
+
 def get(key: str) -> Service:
     for s in ALL:
         if s.key == key:
@@ -27,4 +32,4 @@ def get(key: str) -> Service:
     raise SystemExit(f"不認得的服務：{key}（可以用的：{'、'.join(s.key for s in ALL)}）")
 
 
-__all__ = ["ALL", "EXTRAS", "SERVICES", "Check", "NotLoggedIn", "NotReady", "Result", "Service", "Unsupported", "get", "transcribers"]
+__all__ = ["ALL", "EXTRAS", "SERVICES", "Check", "NotLoggedIn", "NotReady", "Result", "Service", "Unsupported", "get", "labellers", "transcribers"]

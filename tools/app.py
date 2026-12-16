@@ -48,6 +48,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import i18n  # noqa: E402
+import speakers  # noqa: E402
 import status  # noqa: E402
 import transcript  # noqa: E402
 import updater  # noqa: E402
@@ -295,6 +296,11 @@ class Job:
         self.code: int | None = None        # kit 的結束代碼（0 都好了、2 少了幾段、1 沒有）
         self.stopped = False                # 使用者按了停止
         self.proc: subprocess.Popen | None = None
+        self.label = True                   # 轉好之後標出說話的人（#1）
+        self.spk_stage = False              # 正在標說話的人
+        self.spk = (0, 0)                   # 標說話的人：做到第幾批、共幾批
+        self.speakers = ""                  # ok／failed：標說話的人的結果
+        self.spk_started = 0.0
 
     @property
     def made(self) -> int:
@@ -319,6 +325,7 @@ class App:
         self.tr_lock = threading.Lock()          # 逐字稿另外排（帳號的鎖由 runner 管）
         self.audio: dict | None = None           # 逐字稿分頁選好的錄音 {path, size, duration, probing}
         self.audio_error = ""                    # 選的不是錄音、太大…
+        self.labeling: dict | None = None        # 另外標說話的人（#1）：{path, phase, spk, of, started, proc, tail}
         self.picking = False                     # 選檔案的視窗開著
         self.last_seen = time.time()
         self.bye_at = 0.0
@@ -439,7 +446,8 @@ class App:
                 "jobs": {kind: self.job_view(j, state) if j else None for kind, j in jobs.items()},
                 "works": recent_works(now),
                 "audio": self.audio_view(), "audio_error": self.audio_error, "picking": self.picking,
-                "transcripts": recent_transcripts(), "split_over": transcript.SPLIT_OVER}
+                "transcripts": recent_transcripts(), "split_over": transcript.SPLIT_OVER,
+                "labeling": self.labeling_view()}
 
     def video_view(self, svc, n: int, info: dict, entry: dict, primary: bool, state: dict, now: float) -> dict:
         """「做影片」分頁的帳號卡片：影片用完的紀錄另外記（服務:video）"""
@@ -814,6 +822,7 @@ class App:
                 return {"ok": False, "error": T("err.audio_gone", path=audio)}
             job = Job("transcribe", note, "", service)
             job.sent, job.audio, job.duration = note, audio, duration
+            job.label = bool(body.get("speakers", current.label if body.get("again") and current else True))
             self.jobs["transcribe"] = job
             self.audio = None  # 選好的錄音拿去轉了：轉完回到首頁時是空的
         threading.Thread(target=self._run_transcribe, args=(job,), daemon=True).start()
@@ -837,7 +846,8 @@ class App:
                     if job.stopped:  # 還沒開始就按了停止
                         stop_tree(proc)
 
-                code = stream_kit(["transcribe", *via, str(job.audio), *([job.sent] if job.sent else [])],
+                code = stream_kit(["transcribe", *via, *([] if job.label else ["--no-speakers"]), str(job.audio),
+                                   *([job.sent] if job.sent else [])],
                                   on_event, job.tail.append, on_start)
                 if (code is None or not done) and not job.final and not job.stopped:
                     job.final = "crash"
@@ -868,6 +878,21 @@ class App:
             self._say(job, event["say"], skip=("逐字稿好了：",))
         elif "stage" in event:
             job.stage = str(event["stage"])
+            if job.stage == "speakers":
+                job.spk_stage, job.spk_started = True, time.time()
+                if not i18n.raw_ok():
+                    job.lines.append(T("log.spk"))
+        elif "spk" in event:
+            job.spk = (int(event.get("spk") or 0), int(event.get("of") or 0))
+        elif "spk_step" in event:
+            n = event.get("account")
+            if event["spk_step"] == "start" and isinstance(n, int):
+                job.used.add(n)
+                job.active = {n}
+        elif "speakers" in event:
+            job.speakers = "ok" if event["speakers"] == "ok" else "failed"
+            job.spk_stage = False
+            job.active.clear()
         elif "parts" in event:
             job.stage = ""
             job.parts = [{"start": float(p.get("start") or 0), "length": float(p.get("length") or 0), "state": "wait"}
@@ -957,7 +982,9 @@ class App:
                 "now": {"who": who(job.account), "via": names.get(job.via, "")} if job.account else None,
                 "via": job.via or (job.service if job.service != "auto" else ""),
                 "gemini": any(v == "gemini" for v, _ in job.winners),
-                "whole": any(v == "notebooklm" for v, _ in job.winners), "transcript": None}
+                "whole": any(v == "notebooklm" for v, _ in job.winners), "transcript": None,
+                "label": job.label, "spk_stage": job.spk_stage, "spk": list(job.spk), "speakers": job.speakers,
+                "spk_started": job.spk_started}
         view["took"] = took(job)
         view["winner"] = self.winner_text(job, state, names, multi)
         if job.transcript:
@@ -996,8 +1023,14 @@ class App:
             except OSError as e:
                 return {"ok": False, "error": T("err.read_transcript", why=e.strerror or e)}
             full = bool(body.get("full"))
+            lines = speakers.parse(text)
+            grouped = speakers.parts_of(lines) > 1
             return {"ok": True, "text": text if full else text[:PREVIEW], "chars": len(text),
-                    "truncated": not full and len(text) > PREVIEW}
+                    "truncated": not full and len(text) > PREVIEW, "people": speakers.people(lines),
+                    "parts": grouped, "joined": grouped and speakers.NOTE_GROUPS in text,
+                    "can_label": sum(line.kind == "speech" for line in lines) >= 2}
+        if action in ("rename", "replace", "find", "speakers"):
+            return self.edit_transcript(action, path, body)
         if action == "open":
             before = top_windows()
             os.startfile(str(path))  # 只會是 .txt（transcript_file 檢查過）：用記事本這類預設的程式打開
@@ -1009,6 +1042,98 @@ class App:
             front_new_window(before, path.parent)
             return {"ok": True}
         return {"ok": False, "error": T("err.bad_action")}
+
+    # ----- 說話的人、改錯字（#1） -----
+
+    def editing_blocked(self, path: Path) -> bool:
+        """這份逐字稿正在轉、正在標說話的人：先不要改（kit 等一下會寫回去，改的會不見）"""
+        job, lab = self.jobs.get("transcribe"), self.labeling
+        busy = job and job.phase in ("queued", "running") and job.transcript and str(job.transcript).lower() == str(path).lower()
+        return bool(busy or (lab and lab["phase"] == "running" and lab["path"].lower() == str(path).lower()))
+
+    def edit_transcript(self, action: str, path: Path, body: dict) -> dict:
+        if action == "find":  # 改錯字：先看找到幾個、在哪裡（不改檔案）
+            find = str(body.get("find") or "")
+            text = speakers.read(path)
+            spots, at = [], text.find(find) if find else -1
+            while at >= 0 and len(spots) < 2:
+                spots.append({"before": text[max(0, at - 8):at].replace("\n", " "), "after": text[at + len(find):at + len(find) + 8].replace("\n", " ")})
+                at = text.find(find, at + len(find))
+            return {"ok": True, "count": text.count(find) if find else 0, "spots": spots}
+        if self.editing_blocked(path):
+            return {"ok": False, "error": T("err.edit_busy")}
+        if action == "speakers":
+            return self.start_labeling(path, " ".join(str(body.get("note") or "").split())[:MAX_PROMPT])
+        try:
+            text = speakers.read(path)
+            if action == "rename":
+                at = body.get("line")
+                new, count = speakers.rename(text, str(body.get("old") or ""), str(body.get("new") or ""),
+                                             str(body.get("scope") or "all"), at if isinstance(at, int) else None)
+                if not count:
+                    return {"ok": False, "error": T("err.rename_none")}
+            else:
+                new, count = speakers.replace(text, str(body.get("find") or ""), str(body.get("to") or ""))
+                if not count:
+                    return {"ok": False, "error": T("tr.fix_none")}
+            speakers.write(path, new)
+            transcript.touch(path)
+        except (OSError, UnicodeDecodeError) as e:
+            return {"ok": False, "error": T("err.read_transcript", why=getattr(e, "strerror", None) or e)}
+        return {"ok": True, "count": count}
+
+    def start_labeling(self, path: Path, note: str) -> dict:
+        """另外標說話的人（轉好之後、最近的逐字稿）：跑 kit speakers"""
+        with self.lock:
+            if self.labeling and self.labeling["phase"] == "running":
+                return {"ok": False, "error": T("err.busy_label")}
+            lab = {"path": str(path), "phase": "running", "spk": 0, "of": 0, "started": time.time(), "proc": None,
+                   "tail": deque(maxlen=60), "stopped": False, "used": set()}
+            self.labeling = lab
+
+        def on_event(event: dict) -> None:
+            with self.lock:
+                if "spk" in event:
+                    lab["spk"], lab["of"] = int(event.get("spk") or 0), int(event.get("of") or 0)
+                elif event.get("spk_step") == "start" and isinstance(event.get("account"), int):
+                    lab["used"].add(event["account"])
+                elif "speakers" in event:
+                    lab["result"] = event["speakers"]
+                elif "say" in event:
+                    lab["tail"].append(str(event["say"])[:300])
+
+        def on_start(proc) -> None:
+            lab["proc"] = proc
+            if lab["stopped"]:
+                stop_tree(proc)
+
+        def run() -> None:
+            try:
+                stream_kit(["speakers", str(path), *([note] if note else [])], on_event, lab["tail"].append, on_start)
+            except Exception as e:  # noqa: BLE001
+                lab["tail"].append(f"{type(e).__name__}: {e}")
+            finally:
+                lab["proc"] = None
+                lab["phase"] = "stopped" if lab["stopped"] else "done" if lab.get("result") == "ok" else "failed"
+                if lab["used"]:
+                    self.refresh(sorted(lab["used"]), force=True)
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True}
+
+    def stop_labeling(self) -> dict:
+        lab = self.labeling
+        if lab and lab["phase"] == "running":
+            lab["stopped"] = True
+            if lab["proc"]:
+                stop_tree(lab["proc"])
+        return {"ok": True}
+
+    def labeling_view(self) -> dict | None:
+        lab = self.labeling
+        if not lab:
+            return None
+        return {"path": lab["path"], "phase": lab["phase"], "spk": lab["spk"], "of": lab["of"], "started": lab["started"],
+                "detail": "\n".join(lab["tail"])}
 
     # ----- 作品 -----
 
@@ -1206,7 +1331,8 @@ class App:
             if self.chrome is not None and self.chrome.poll() is None and now - started > 8:
                 window = True  # 我們開的 Chrome 一直開著＝視窗就是它（同一個身分已經開著時，Chrome 會交給那個、自己馬上結束）
             with self.lock:
-                working = any(j and j.phase in ("queued", "running") for j in self.jobs.values())
+                working = any(j and j.phase in ("queued", "running") for j in self.jobs.values()) or \
+                    bool(self.labeling and self.labeling["phase"] == "running")
             if working:  # 畫到一半視窗關了：等它做完（檔案照樣存進 img），再結束
                 continue
             if self.bye_at and self.bye_at >= self.last_seen and now - self.bye_at > 5:
@@ -1249,6 +1375,13 @@ class App:
             return self.pick_audio()
         if path == "/api/transcribe/dismiss":
             self.audio_error = ""
+            return {"ok": True}
+        if path == "/api/labeling/stop":
+            return self.stop_labeling()
+        if path == "/api/labeling/clear":
+            with self.lock:
+                if self.labeling and self.labeling["phase"] != "running":
+                    self.labeling = None
             return {"ok": True}
         if len(parts) == 3 and parts[:2] == ["api", "transcripts"]:
             return self.transcript_action(parts[2], body)

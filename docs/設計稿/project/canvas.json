@@ -255,6 +255,14 @@
    "h": 1100,
    "title": "#26 換語言：選單、英文、日文",
    "page": "lang"
+  },
+  "n25_speakers.dc.html": {
+   "x": 10680,
+   "y": 8271,
+   "w": 2300,
+   "h": 1854,
+   "title": "#1 逐字稿：說話的人",
+   "page": "transcribe"
   }
  },
  "order": [
@@ -283,7 +291,8 @@
   "n21_transcribing.dc.html",
   "n22_transcript_done.dc.html",
   "n23_transcribe_fail.dc.html",
-  "n24_language.dc.html"
+  "n24_language.dc.html",
+  "n25_speakers.dc.html"
  ],
  "notes": {},
  "designSystems": []

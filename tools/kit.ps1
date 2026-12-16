@@ -12,7 +12,11 @@
 #   draw --count 4 "描述"  一次畫好幾張，分給不同帳號同時畫（不同描述用 --and 隔開，最多 10 張）
 #   gemini "描述"    叫 Gemini 畫一張圖（同上）
 #   draw --image 圖檔 "描述"  附上參考圖畫（可以給好幾個 --image，最多 4 張；gemini 也可以）
-#   transcribe "錄音檔" [另外的要求]  把錄音（m4a、mp3、wav…）轉成逐字稿，存成錄音旁邊同名的 .txt（很長的切成 20 分鐘一段轉）
+#   transcribe "錄音檔" [另外的要求]  把錄音（m4a、mp3、wav…）轉成逐字稿，存成錄音旁邊同名的 .txt
+#                    （先用 NotebookLM 整個一次轉，再標出每一句是誰說的；--no-speakers 不標；--via gemini 用 Gemini）
+#   speakers "逐字稿.txt" [說明]  標出逐字稿裡每一句是誰說的（看文字猜的）
+#   speakers "逐字稿.txt" --rename "說話者 1" "王經理"  改說話的人的名字（加 --line N 只改第 N 行）
+#   fix "逐字稿.txt" "錯的字" "對的字"  把整份逐字稿裡的錯字換掉
 #                    （先用 Gemini，都沒轉出來再換 Muse；--via muse 指定服務；錄音越長要等越久）
 #   video "描述"     做一段影片（存在 img，一支大約要 1 到 3 分鐘）；video --via muse "描述" 指定服務
 #   open [檔案]      打開一張圖（沒給檔名就打開 img 裡最新的那張）
@@ -149,11 +153,17 @@ switch ($Cmd) {
     $uv = Find-Uv
     Write-Output "[2/4] 安裝 muse-cli（開源，非 Muse 官方）..."
     $r = Invoke-Probe $uv @("tool", "install", "--upgrade", "muse-cli")
-    # 沒裝好（多半是防毒軟體把剛產生的 muse-cli.exe 擋掉）也繼續：Gemini 和視窗還是可以用，最後再檢查一次、說明怎麼處理
-    $museFailed = -not $r.Ok
+    # 懶人包用 muse-cli 自己的 Python 跑它（python -m muse_cli），用不到 muse-cli.exe：
+    # 防毒軟體把剛產生的 muse-cli.exe 擋掉、uv 說失敗也不要緊，跑得起來就好
+    $musePy = Find-MusePython $uv
+    $m = if ($musePy) { Invoke-Probe $musePy ($script:MuseArgs + @("--version")) } else { $r }
+    $museFailed = -not ($musePy -and $m.Ok)
     if ($museFailed) {
-      $tail = ($r.Text -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 2) -join "`n      "
+      # 沒裝好也繼續：Gemini 和視窗還是可以用，最後再檢查一次、說明怎麼處理
+      $tail = ($m.Text -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 2) -join "`n      "
       Write-Output "      沒有裝好，先繼續裝別的，最後會說明怎麼處理：`n      $tail"
+    } elseif (-not $r.Ok) {
+      Write-Output "      好了（muse-cli.exe 沒有建好，懶人包用不到它，不要緊）"
     }
     & $uv tool update-shell 2>&1 | Out-Null
     Write-Output "[3/4] 先下載畫圖要用的套件（第一次比較久）..."
@@ -226,12 +236,14 @@ switch ($Cmd) {
   "gemini" { Invoke-Kit (@("draw", "--via", "gemini") + $Rest) }
   "video" { Invoke-Kit (@("video") + $Rest) }
   "transcribe" { Invoke-Kit (@("transcribe") + $Rest) }
+  "speakers" { Invoke-Kit (@("speakers") + $Rest) }
+  "fix" { Invoke-Kit (@("fix") + $Rest) }
   "muse" { Invoke-Kit (@("muse") + $Rest) }
   "update" { Invoke-Kit (@("update") + $Rest) }
   "version" { Invoke-Kit @("version") }
   "mcp" { Invoke-Kit (@("mcp") + $Rest) }
   default {
-    Write-Output "用法：powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <setup|login [N|new]|check|status|accounts|draw|gemini|video|transcribe|open|muse|update|version|doctor|app|shortcut|mcp> [參數]"
+    Write-Output "用法：powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <setup|login [N|new]|check|status|accounts|draw|gemini|video|transcribe|speakers|fix|open|muse|update|version|doctor|app|shortcut|mcp> [參數]"
     exit 0
   }
 }

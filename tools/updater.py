@@ -213,8 +213,18 @@ def test_account(service: str) -> int | None:
 
 
 def _muse_running() -> bool:
+    """有沒有 muse-cli 正在跑（用它自己的 Python 跑，或舊的 muse-cli.exe）：正在跑的換不掉"""
     _, out = _run(["tasklist", "/FI", "IMAGENAME eq muse-cli.exe", "/NH"], 30)
-    return "muse-cli.exe" in out.lower()
+    if "muse-cli.exe" in out.lower():
+        return True
+    try:
+        from services.muse import muse_python
+        py = os.path.normcase(os.path.abspath(muse_python()))
+    except SystemExit:
+        return False
+    code, out = _run(["powershell", "-NoProfile", "-Command",
+                      "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | ForEach-Object { $_.ExecutablePath }"], 30)
+    return any(os.path.normcase(line.strip()) == py for line in out.splitlines() if line.strip())
 
 
 # ---------- 兩個工具 ----------
@@ -255,29 +265,29 @@ class MuseCli(Tool):
     def installed(self) -> str | None:
         from services.muse import find_muse_cli
         try:
-            exe = find_muse_cli()
+            cmd = find_muse_cli()
         except SystemExit:
             return None
-        code, out = _run([exe, "--version"], 60)
+        code, out = _run([*cmd, "--version"], 60)
         m = re.search(r"(\d+(?:\.\d+)+)", out)
         return m.group(1) if code == 0 and m else None
 
     def test(self, version: str | None) -> tuple[str, str]:
         from services import get
-        from services.muse import find_muse_cli, use_command
+        from services.muse import MODULE_ARGS, find_muse_cli, use_command
         n = test_account("muse")
         if n is None:
             return "unknown", "還沒有帳號"
         if version is None:
             try:
-                cmd = [find_muse_cli()]
+                cmd = find_muse_cli()
             except SystemExit as e:
                 return "unknown", str(e)
         else:
             uv = find_uv()
             if not uv:
                 return "unknown", "找不到 uv"
-            cmd = [uv, "tool", "run", "-q", "--from", f"muse-cli=={version}", "muse-cli"]
+            cmd = [uv, "tool", "run", "-q", "--from", f"muse-cli=={version}", "python", *MODULE_ARGS]  # 不用 muse-cli.exe
             code, out = _run(cmd + ["--version"], TEST_TIMEOUT)  # 先下載好那一版，也確認裝得起來
             if code != 0 or version not in out:
                 return ("unknown" if code == -1 or _offline(out) else "bad"), out.strip()[-300:]
@@ -323,11 +333,13 @@ class MuseCli(Tool):
         uv = find_uv()
         if not uv:
             return "busy", "找不到 uv"
-        if _muse_running():  # 正在跑的 muse-cli.exe 換不掉
+        if _muse_running():  # 正在跑的 muse-cli 換不掉
             return "busy", "muse-cli 正在用"
         code, out = _run([uv, "tool", "install", f"muse-cli=={new}"], TEST_TIMEOUT)
         now = self.installed()
-        if code == 0 and now == new and SIMULATE != "fail-switch":
+        if now == new and SIMULATE != "fail-switch":  # 用的是它的 Python 環境：muse-cli.exe 被防毒擋住、uv 說失敗也不要緊
+            if code != 0:
+                log(f"muse-cli {new} 換好了，但 uv 說：{out.strip()[-200:]}")
             return "switched", ""
         log(f"muse-cli {new} 換不上去（code={code}, 現在={now}）：{out.strip()[-300:]}；裝回 {old}")
         code2, out2 = _run([uv, "tool", "install", f"muse-cli=={old}"], TEST_TIMEOUT)
