@@ -29,14 +29,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from accounts import enabled_accounts, last_login  # noqa: E402
 from kitrun import ROOT, run_kit, stream_kit  # noqa: E402
+from services import get, transcribers  # noqa: E402
 from prompting import MAX_PROMPT, SHAPES, shape_prompt  # noqa: E402
 
 NAME = "ai-image-kit"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")  # 新的在前
 WAIT = float(os.environ.get("AI_KIT_MCP_WAIT") or 25)
 IMG = ROOT / "img"
-SERVICE_NAMES = {"muse": "Muse", "gemini": "Gemini"}
-MAKERS = {"draw": ["muse", "gemini"], "video": ["muse", "gemini"], "transcribe": ["gemini", "muse"]}
+SERVICE_NAMES = {"muse": "Muse", "gemini": "Gemini", "notebooklm": "NotebookLM"}
+MAKERS = {"draw": ["muse", "gemini"], "video": ["muse", "gemini"], "transcribe": [s.key for s in transcribers()]}
 MAX_COUNT = 10  # 一次最多畫幾張（跟 kit draw --count 一樣）
 IMAGE_TYPES = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}
 WORDS = {"draw": {"doing": "還在畫", "made": "畫好了", "fail": "沒有畫出來", "out": "畫出來", "what": "圖"},
@@ -48,7 +49,7 @@ AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".ogg", ".oga", ".opus", ".flac", "
 INSTRUCTIONS = (
     "AI 畫圖懶人包：用使用者自己的 Muse、Gemini 帳號畫圖、做影片（不用 API 金鑰），有好幾個帳號時會自己輪流用、用完換下一個。\n"
     "- 畫圖用 draw_image（20～60 秒），做影片用 make_video（1～3 分鐘），錄音轉逐字稿用 transcribe_audio"
-    "（25 分鐘以內的錄音大約一兩分鐘；更長的切成 20 分鐘一段、一段一段轉，一小時大約 2 到 5 分鐘）。開始前先跟使用者說大約要等多久。\n"
+    "（先用 NotebookLM 整個錄音一次轉，一小時的錄音大約一兩分鐘；要分說話的人就指定 gemini：長的錄音切成 20 分鐘一段轉，一小時大約 2 到 5 分鐘）。開始前先跟使用者說大約要等多久。\n"
     "- 參考圖：draw_image 給 reference_images（圖檔的絕對路徑），會照著參考圖畫。\n"
     "- 同一個描述要好幾張：draw_image 給 count（最多 10），會分給不同帳號同時畫。不要同時呼叫好幾次 draw_image，"
     "同一個帳號一次只畫一張，只會排隊。\n"
@@ -85,14 +86,15 @@ TOOLS = [
          "required": ["prompt"], "additionalProperties": False},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}},
     {"name": "transcribe_audio", "title": "錄音轉逐字稿",
-     "description": ("把一個錄音檔（m4a、mp3、wav…，最多 500 MB）轉成逐字稿（分說話的人、有時間），存成錄音旁邊同名的 .txt。"
-                     "很長的錄音會切成 20 分鐘一段、一段一段轉（每一段前面標出時間）。"
+     "description": ("把一個錄音檔（m4a、mp3、wav…，最多 500 MB）轉成逐字稿，存成錄音旁邊同名的 .txt。"
+                     "NotebookLM 最快、從頭到尾都有，但不分說話的人；Gemini 會分說話的人，長的錄音切成 20 分鐘一段轉。"
                      "錄音越長要等越久；最多等 25 秒，還沒好會回工作編號，再用 check_job 查。"),
      "inputSchema": {"type": "object", "properties": {
          "audio_path": {"type": "string", "description": "錄音檔的絕對路徑"},
          "note": {"type": "string", "maxLength": MAX_PROMPT,
-                  "description": "另外的要求（例如說話的人是誰、專有名詞怎麼寫、要不要時間），沒有就不用給"},
-         "service": {**_SERVICE, "description": "auto＝先用 Gemini，都沒轉出來再換 Muse（Muse 只能轉幾分鐘內的短錄音）；或指定一個"},
+                  "description": "另外的要求（例如說話的人是誰、專有名詞怎麼寫），沒有就不用給；有給的話 auto 會先用 Gemini（NotebookLM 不看要求）"},
+         "service": {**_SERVICE, "enum": ["auto", *MAKERS["transcribe"]],
+                     "description": "auto＝先用 NotebookLM，不行再換 Gemini，最後才是 Muse（只能轉幾分鐘內的短錄音）；或指定一個"},
          "save_dir": {"type": "string", "description": "再複製一份逐字稿到這個資料夾（絕對路徑）；沒給就只存在錄音旁邊"}},
          "required": ["audio_path"], "additionalProperties": False},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}},
@@ -165,7 +167,7 @@ _count = {"draw": 0, "video": 0, "transcribe": 0}
 def may_use(service: str) -> bool:
     """有沒有帳號可能用得了這個服務（有一個沒停用、而且上次檢查不是「沒登入」的帳號）"""
     for n in enabled_accounts():
-        last = last_login(service, n)
+        last = last_login(get(service).login_key or service, n)
         if not last or last.get("ok"):
             return True
     return False
@@ -224,7 +226,8 @@ def _copy_out(job: Job) -> None:
 
 def run_job(job: Job) -> None:
     try:
-        order = [job.service] if job.service != "auto" else MAKERS[job.kind]
+        order = ([job.service] if job.service != "auto" else
+                 [s.key for s in transcribers(bool(job.sent))] if job.kind == "transcribe" else MAKERS[job.kind])
         for i, via in enumerate(order):
             need = job.count - job.made
             if need <= 0:

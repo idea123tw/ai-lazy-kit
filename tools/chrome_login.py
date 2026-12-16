@@ -207,8 +207,8 @@ def probe_page(url: str, account: int, want, need_cookie: tuple[str, str] | None
             session.close()
 
 
-def read_cookies(url: str, keep, account: int = 1) -> dict:
-    """用第 account 個帳號的身分開 url 一次（讓會過期的 cookie 更新），回傳 keep(domain) 為真的 cookie：{名稱: 值}"""
+def _cookies(url: str, keep, account: int) -> list[dict]:
+    """用第 account 個帳號的身分開 url 一次（讓會過期的 cookie 更新），回傳 keep(domain) 為真、還沒過期的 cookie"""
     with _debug_chrome(account, url) as port:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=10) as res:
             ws_url = json.load(res)["webSocketDebuggerUrl"]
@@ -219,11 +219,22 @@ def read_cookies(url: str, keep, account: int = 1) -> dict:
         finally:
             session.close()
     now = time.time()
-    return {
-        c["name"]: c["value"]
-        for c in cookies
-        if keep(c["domain"]) and not (c.get("expires", -1) > 0 and c["expires"] < now)
-    }
+    return [c for c in cookies if keep(c["domain"]) and not (c.get("expires", -1) > 0 and c["expires"] < now)]
+
+
+def read_cookies(url: str, keep, account: int = 1) -> dict:
+    """keep(domain) 為真的 cookie：{名稱: 值}"""
+    return {c["name"]: c["value"] for c in _cookies(url, keep, account)}
+
+
+def read_cookie_list(url: str, account: int = 1) -> list[dict]:
+    """Google 的 cookie，每個都留著網域和路徑（Playwright storage state 的格式；notebooklm-py 要這種）"""
+    def google(domain: str) -> bool:
+        host = domain.lstrip(".")
+        return any(host == d or host.endswith("." + d) for d in ("google.com", "googleusercontent.com"))
+    return [{"name": c["name"], "value": c["value"], "domain": c["domain"], "path": c.get("path", "/"),
+             "expires": c.get("expires", -1), "httpOnly": bool(c.get("httpOnly")), "secure": bool(c.get("secure")),
+             "sameSite": c.get("sameSite") or "None"} for c in _cookies(url, google, account)]
 
 
 def fetch_with_chrome(url: str, account: int = 1, referer: str | None = None) -> tuple[int, str, bytes]:

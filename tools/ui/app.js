@@ -751,13 +751,16 @@ function lengthText(sec) {
   const m = Math.max(1, Math.round(sec / 60));
   return m >= 60 ? t("tr.len_hm", { h: Math.floor(m / 60), m: m % 60 }) : t("tr.len_m", { m });
 }
-// 大約要等多久（跟 transcript.wait_minutes 一樣：一小時的錄音 2 到 5 分鐘）
-function waitText(sec) {
+// 大約要等多久（切成一段一段轉：跟 transcript.wait_minutes 一樣，一小時的錄音 2 到 5 分鐘；
+// NotebookLM 整個一次轉：實測 2 小時 11 分的錄音大約 3 分鐘）
+function waitText(sec, via) {
   if (!sec) return "";
   if (sec <= (S.split_over || 1500)) return t("tr.wait_short");
   const hours = sec / 3600;
-  const lo = Math.max(1, Math.round(hours * 2));
-  return t("tr.wait_range", { lo, hi: Math.max(lo + 1, Math.ceil(hours * 5)) });
+  const maker = S.makers.transcribe.find((m) => m.key === via);
+  const [a, b] = maker && maker.whole ? [1, 2.5] : [2, 5];
+  const lo = Math.max(1, Math.round(hours * a));
+  return t("tr.wait_range", { lo, hi: Math.max(lo + 1, Math.ceil(hours * b)) });
 }
 // 字數：繁體中文「1 萬 8 千字」「9 千字」；其他語言「18K characters」（Intl 的簡短寫法）
 function charsText(n) {
@@ -801,13 +804,29 @@ async function startTranscribe(again, service) {
   ui.detail = false;
   const body = again && job
     ? { again: true, service: service || job.service }
-    : { note: (ui.drafts["note-transcribe"] || "").trim(), service: ui.service.transcribe };
+    : { note: (S.makers.transcribe.find((m) => m.key === ui.service.transcribe) || { takes_note: true }).takes_note
+      ? (ui.drafts["note-transcribe"] || "").trim() : "", service: ui.service.transcribe };
   const r = await act("/api/jobs/transcribe/start", body);
   if (r && r.ok && !again) delete ui.drafts["note-transcribe"];
 }
 
+// 「自動」會先用哪個：有寫另外的要求，就先用會看要求、又聽得了長錄音的（跟 services.transcribers 一樣）
+function firstTranscriber() {
+  const picked = ui.service.transcribe;
+  if (picked !== "auto") return picked;
+  const note = (ui.drafts["note-transcribe"] || "").trim();
+  const all = S.makers.transcribe;
+  return ((note && all.find((m) => m.takes_note && (m.long || m.whole))) || all[0]).key;
+}
+
+function transcriberText(m) {
+  return t(m.whole ? "tr.opt_whole" : m.long ? "tr.opt_speakers" : "tr.short_only", { name: m.name });
+}
+
 function transcribeForm() {
   const a = S.audio;
+  const picked = S.makers.transcribe.find((m) => m.key === ui.service.transcribe);
+  const noNote = picked && !picked.takes_note;
   let pick;
   if (S.picking) {
     pick = h("div", { class: "pick" }, h("div", { class: "mic" }, h("span", { class: "spin" })),
@@ -815,7 +834,7 @@ function transcribeForm() {
       h("button", { class: "btn ghost small", text: t("tr.cant_see"), onclick: pickAudio }));
   } else if (a) {
     const sub = [shortPath(a.folder), sizeText(a.size), a.probing ? t("tr.reading_len") : a.duration ? lengthText(a.duration) : "",
-      a.duration ? waitText(a.duration) : ""].filter(Boolean).join(t("common.dot"));
+      a.duration ? waitText(a.duration, firstTranscriber()) : ""].filter(Boolean).join(t("common.dot"));
     pick = h("div", { class: "pick has" }, h("div", { class: "mic", text: "🎙\uFE0F" }),
       h("div", { class: "what" }, h("div", { class: "fname", text: a.name, title: a.path }), h("div", { class: "sub", text: sub })),
       h("button", { class: "btn ghost small", text: t("tr.change"), disabled: ui.busy, onclick: pickAudio }));
@@ -828,14 +847,14 @@ function transcribeForm() {
   const select = h("select", { class: "select", "aria-label": t("form.service"),
     onchange: (e) => { ui.service.transcribe = e.target.value; draw(true); } },
   h("option", { value: "auto", text: t("tr.auto") }),
-  S.makers.transcribe.map((m) => h("option", { value: m.key, text: m.long ? m.name : t("tr.short_only", { name: m.name }) })));
+  S.makers.transcribe.map((m) => h("option", { value: m.key, text: transcriberText(m) })));
   select.value = ui.service.transcribe;
   return h("div", { class: "card" },
     h("h3", { text: w("transcribe", "ask") }),
     pick,
     h("div", { class: "row nowrap", style: { marginTop: "14px" } }, h("span", { class: "label", text: t("tr.note") }),
-      h("input", { class: "input note-in", "data-keep": key, maxlength: 2000, value: ui.drafts[key] || "",
-        placeholder: t("tr.note_ph"), "aria-label": t("tr.note"),
+      h("input", { class: "input note-in", "data-keep": key, maxlength: 2000, value: noNote ? "" : ui.drafts[key] || "", disabled: noNote,
+        placeholder: t(noNote ? "tr.note_off" : "tr.note_ph", { name: noNote ? picked.name : "" }), "aria-label": t("tr.note"),
         oninput: (e) => { ui.drafts[key] = e.target.value; } })),
     h("div", { class: "row", style: { marginTop: "10px" } }, h("span", { class: "label", text: t("form.service") }), select,
       h("span", { class: "grow" }),
@@ -871,7 +890,7 @@ function transcriptsCard() {
 function transcribingCard(job) {
   const parts = job.parts || [];
   const long = parts.length > 0;
-  const wait = waitText(job.duration);
+  const wait = waitText(job.duration, job.via);
   let title;
   if (job.stage === "split") title = h("h3", { text: t("tr.splitting") });
   else if (long) title = h("h3", { text: t("tr.doing", { wait: wait || t("tr.wait_some") }) });
@@ -1027,6 +1046,7 @@ function transcriptDonePage(job) {
   const again = missing.length || job.stopped || job.incomplete;
   const notes = [];
   if (parts.length) notes.push(t("tr.note_speakers"));
+  if (job.whole) notes.push(t("tr.note_whole"));
   if (job.gemini) notes.push(t("tr.note_differs"));
   const got = ui.texts[tr.path];
   const chars = (got && got.chars) || tr.chars;

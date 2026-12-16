@@ -303,7 +303,12 @@ color:inherit;text-decoration:none;box-shadow:var(--shadow)}
 <li>逐字稿存在<b>錄音旁邊</b>（同名的 <code>.txt</code>），所以要拿到錄音的完整路徑：用 Windows 自己的選檔案視窗（<code>GetOpenFileNameW</code>），不用網頁的上傳。 網頁的上傳拿不到路徑，還要把幾百 MB 的錄音從畫面傳給本機的服務。</li>
 <li>選檔案的視窗是另一個程式（app.py）開的，Windows 會把它放在「AI 畫圖」後面：開出來後找到它、帶到最前面（跟「打開資料夾」一樣）。</li>
 </ul>
-<h4>長的錄音</h4>
+<h4>用哪個</h4>
+<ul>
+<li>「自動」先用 NotebookLM：整個錄音一次轉，畫面跟短的錄音一樣（一條會動的條、一行一行的進度），沒有一段一格。</li>
+<li>NotebookLM 跟 Gemini 共用同一個 Google 登入，右邊的帳號卡片不多一格（看不到它還剩多少）。它不看「另外的要求」，選了它就不能寫；自動而且有寫要求，先用 Gemini。</li>
+</ul>
+<h4>長的錄音（Gemini）</h4>
 <ul>
 <li>kit 把 25 分鐘以上的錄音切成大約 20 分鐘一段，一段一段轉（<code>transcript.split_audio</code>）。kit 多送一個進度事件 <code>{&quot;parts&quot;: [{&quot;start&quot;, &quot;length&quot;}, …]}</code>， 每一段的 step 都帶 <code>item</code>（第幾段）。視窗一段一格：轉好、正在轉、還沒輪到、沒轉出來。</li>
 <li>錄音的長度在選好檔案後就在背景讀（<code>audio_split.py --probe</code>，第一次要先下載切錄音的工具），讀到了先說大約要等多久。</li>

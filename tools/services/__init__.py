@@ -3,15 +3,28 @@
 from .base import Check, NotLoggedIn, NotReady, Result, Service, Unsupported
 from .gemini import Gemini
 from .muse import Muse
+from .notebooklm import NotebookLM
 
 SERVICES: list[Service] = [Muse(), Gemini()]
+# 借用別的服務的登入、只做一件事的（不用另外登入，所以登入視窗、帳號卡片、kit check、kit status 都不列）
+EXTRAS: list[Service] = [NotebookLM()]
+ALL = SERVICES + EXTRAS
+
+
+def transcribers(note: bool = False) -> list[Service]:
+    """能轉逐字稿的服務，照該先試的順序。note：使用者有寫另外的要求 → 不看要求的排到會照做、又聽得了長錄音的後面"""
+    def order(s: Service):
+        late = note and not s.transcribe_note
+        weak = not (s.transcribe_whole or s.transcribe_long)  # Muse：只能轉很短的，最後才用
+        return weak, late, s.transcribe_rank
+    return sorted((s for s in ALL if s.makes_transcript), key=order)
 
 
 def get(key: str) -> Service:
-    for s in SERVICES:
+    for s in ALL:
         if s.key == key:
             return s
-    raise SystemExit(f"不認得的服務：{key}（可以用的：{'、'.join(s.key for s in SERVICES)}）")
+    raise SystemExit(f"不認得的服務：{key}（可以用的：{'、'.join(s.key for s in ALL)}）")
 
 
-__all__ = ["SERVICES", "Check", "NotLoggedIn", "NotReady", "Result", "Service", "Unsupported", "get"]
+__all__ = ["ALL", "EXTRAS", "SERVICES", "Check", "NotLoggedIn", "NotReady", "Result", "Service", "Unsupported", "get", "transcribers"]

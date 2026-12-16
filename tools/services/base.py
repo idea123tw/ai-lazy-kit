@@ -49,6 +49,8 @@ class Service:
     login_url = ""     # 登入視窗要幫這個服務開的網址
     draw_wait = "大約要等一分鐘"  # 「畫圖中，＿＿…」
     video_wait = "大約要等幾分鐘"
+    login_key = ""     # 登入紀錄跟哪個服務共用（空的＝自己的）：NotebookLM 跟 Gemini 是同一個 Google 帳號
+    has_usage = True   # 讀不讀得到還剩多少（False：挑帳號前不用先去查）
     video_quota_hidden = False  # True＝影片另外算次數、而且看不到還剩幾支（視窗程式的「做影片」分頁寫「次數看不到」）
     quiet = False      # True＝不要把工具的原始回覆印出來（一次畫好幾張時好幾個帳號同時在畫，印出來會混在一起）
 
@@ -71,6 +73,10 @@ class Service:
         images：參考圖（#24，使用者附的圖片檔），沒有就是 None。"""
         raise NotImplementedError
 
+    @property
+    def makes_image(self) -> bool:
+        return type(self).draw is not Service.draw
+
     def video(self, account: int, prompt: str, out_dir: Path, say) -> Result:
         """用這個帳號做一段影片（跟 draw 一樣：開始時自己 say「＿＿ 做影片中…」）。這個服務不能做影片就丟 Unsupported。"""
         raise Unsupported
@@ -82,6 +88,9 @@ class Service:
     transcribe_wait = "錄音越長要等越久"
     transcribe_rank = 9  # kit transcribe 沒指定服務時，照這個順序試（小的先）
     transcribe_long = False  # 長錄音切成一段一段（大約 20 分鐘）轉的時候，拿不拿來轉（聽得了 20 分鐘的才拿）
+
+    transcribe_whole = False  # 很長的錄音也能整個一次轉完（不用切）
+    transcribe_note = True  # 看不看使用者「另外的要求」（不看的話，有寫要求時排到後面）
 
     def transcribe(self, account: int, audio: Path, note: str, out_dir: Path, say) -> Result:
         """用這個帳號把錄音轉成逐字稿（#23），存成 out_dir 裡跟錄音同名的 .txt（放在 Result.files）。

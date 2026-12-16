@@ -24,7 +24,7 @@ from pathlib import Path
 from accounts import (account_groups, accounts, disabled, enabled_accounts, last_usage_try, load_state,
                       login_hint, mark_spent, mark_used, note_usage_failed, profile, record_login, save_usage)
 from locks import file_lock
-from services import SERVICES, NotLoggedIn, NotReady, Result, Service
+from services import SERVICES, NotLoggedIn, NotReady, Result, Service, transcribers
 from services.base import move_into
 import updater
 
@@ -32,6 +32,11 @@ ROOT = Path(__file__).resolve().parent.parent
 IMG = ROOT / "img"
 USAGE_MAX_AGE = 24 * 3600  # 一個帳號的用量一天最多為了挑帳號讀一次（讀到、讀不到、沒登入都算讀過）
 MAX_BATCH = 10  # 一次最多畫幾張（免得一不小心用掉太多額度）
+
+
+def login_key(svc: Service) -> str:
+    """這個服務的登入紀錄記在誰名下（NotebookLM 跟 Gemini 共用）"""
+    return getattr(svc, "login_key", "") or svc.key
 
 
 def refresh_usage(svc: Service, account: int) -> bool:
@@ -53,7 +58,7 @@ def refresh_stale(svc: Service, say=print) -> None:
     """有兩個以上帳號時，挑帳號要靠剩餘額度：記下的數字太舊（或沒有）就先查一次。只有一個帳號不用挑，不查。
     確定沒登入、或讀不到用量的帳號，上次試過不到一天就不再試（不然每張圖都要多等）。"""
     found = enabled_accounts()
-    if len(found) < 2:
+    if len(found) < 2 or not getattr(svc, "has_usage", True):
         return
     now, state = time.time(), load_state()
     stale = [n for n in found if now - last_usage_try(svc.key, n, state) > USAGE_MAX_AGE]
@@ -119,7 +124,9 @@ def _unsupported(svc: Service, job: str, say, step) -> bool:
     if job == "video" and not svc.makes_video:
         say(f"{svc.name} 不能做影片（可以做影片的：{'、'.join(s.name for s in SERVICES if s.makes_video)}）")
     elif job == "transcribe" and not svc.makes_transcript:
-        say(f"{svc.name} 不能轉逐字稿（可以的：{'、'.join(s.name for s in SERVICES if s.makes_transcript)}）")
+        say(f"{svc.name} 不能轉逐字稿（可以的：{'、'.join(s.name for s in transcribers())}）")
+    elif job == "draw" and not getattr(svc, "makes_image", True):
+        say(f"{svc.name} 不能畫圖（可以畫圖的：{'、'.join(s.name for s in SERVICES)}）")
     else:
         return False
     step("unsupported")
@@ -164,7 +171,7 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
     out_dir.mkdir(exist_ok=True)
     refresh_stale(svc, say)
     tried = failed = False
-    first, last = account_groups(svc.key, spent_key)
+    first, last = account_groups(svc.key, spent_key, login_key(svc))
     for n in _free_first(svc, first) + _free_first(svc, last):
         step("start", n)
         try:
@@ -172,7 +179,7 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
                 result = _do(svc, job, n, prompt, out_dir, say, files)
         except NotReady as e:
             if isinstance(e, NotLoggedIn):  # 記下來：下次排到最後，不再先試它
-                record_login(svc.key, n, False)
+                record_login(login_key(svc), n, False)
             say(f"{svc.label(n)}：跳過，{e}")
             step("skip", n)
             continue
@@ -181,6 +188,8 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
         step(result.status, n, **({"incomplete": True} if job == "transcribe" and result.status == "ok" and result.message else {}))
         if result.status == "ok":
             mark_used(svc.key, n, spent_key)
+            if login_key(svc) != svc.key:
+                record_login(login_key(svc), n, True)
             if announce:
                 say("\n" + DONE_TEXT.get(job, DONE_TEXT["draw"]))
                 for path in result.files:
@@ -189,7 +198,8 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
                 say(result.message)
             return 0, result.files
         if result.status == "limit":
-            refresh_usage(svc, n)  # 讀一下真正的用量，才知道什麼時候恢復
+            if getattr(svc, "has_usage", True):
+                refresh_usage(svc, n)  # 讀一下真正的用量，才知道什麼時候恢復
             mark_spent(spent_key, n)
         elif not result.final:
             failed = True

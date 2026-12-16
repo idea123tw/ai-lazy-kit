@@ -198,7 +198,7 @@ class MakeTest(Base):
         accounts.save_state({"usage": {"muse": {str(n): usage(80) for n in (1, 2, 3)}}})
 
     def run_make(self, draw) -> tuple[int, list]:
-        svc = mock.Mock(key="muse", makes_video=True)
+        svc = mock.Mock(key="muse", makes_video=True, login_key="")
         svc.name = "Muse"
         svc.label = lambda n: f"Muse 帳號 {n}"
         svc.draw = draw

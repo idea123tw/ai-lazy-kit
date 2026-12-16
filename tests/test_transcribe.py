@@ -26,12 +26,15 @@ from unittest import mock
 
 from kit_test_env import Base
 
+import accounts
 import kit
 import mcp_server
 import muse_upload
+import notebooklm_worker
 import runner
+import services
 import transcript
-from services import Result, gemini, muse
+from services import Result, gemini, muse, notebooklm
 from services.muse import Muse, own_files, reply_text
 
 HERE = Path(__file__).resolve().parent
@@ -687,18 +690,46 @@ class TranscribePartsTest(unittest.TestCase):
         self.assertGreater(item["chars"], 0)
 
 
-    def test_long_recordings_are_split_before_asking(self):
+    def test_notebooklm_takes_the_whole_recording_first(self):
+        """自動：先給 NotebookLM 整個錄音，轉好了就不用切、也不用 Gemini"""
+        with mock.patch.object(transcript, "split_audio") as split, mock.patch.object(kit, "_make", return_value=0) as make:
+            self.assertEqual(kit.cmd_transcribe([str(self.audio)]), 0)
+        split.assert_not_called()
+        self.assertEqual([c[0][0] for c in make.call_args_list], ["notebooklm"])
+
+    def test_long_recordings_are_split_for_gemini(self):
         with mock.patch.object(transcript, "split_audio", return_value=(3600.0, self.parts, "")), \
+                mock.patch.object(kit, "_make", return_value=1) as make, mock.patch.object(kit, "_say"), \
                 mock.patch.object(kit, "_transcribe_parts", return_value=0) as parts:
             self.assertEqual(kit.cmd_transcribe([str(self.audio)]), 0)
+        self.assertEqual([c[0][0] for c in make.call_args_list], ["notebooklm"])
         self.assertEqual(parts.call_args[0][2], self.parts)
-        self.assertEqual([s.key for s in parts.call_args[0][4]], ["gemini"])  # Muse 聽不了 20 分鐘，不拿來轉一段
+        self.assertEqual([s.key for s in parts.call_args[0][4]], ["gemini"])
+
+    def test_everything_failed_says_done_once_and_skips_muse_for_long_ones(self):
+        out = io.StringIO()
+        with mock.patch.object(transcript, "split_audio", return_value=(3600.0, self.parts, "")), \
+                mock.patch.object(kit, "_make", return_value=1) as make, mock.patch.object(kit, "EVENTS", out), \
+                mock.patch.object(kit, "_transcribe_parts", return_value=1):
+            self.assertEqual(kit.cmd_transcribe([str(self.audio)]), 1)
+        self.assertEqual([c[0][0] for c in make.call_args_list], ["notebooklm"])  # Muse 聽不了長錄音
+        events = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual([e for e in events if "done" in e], [{"done": 1, "files": []}])
+
+    def test_a_note_goes_to_gemini_first(self):
+        """NotebookLM 不看另外的要求：有寫要求就先用 Gemini"""
+        self.assertEqual([s.key for s in services.transcribers()], ["notebooklm", "gemini", "muse"])
+        self.assertEqual([s.key for s in services.transcribers(True)], ["gemini", "notebooklm", "muse"])
+        with mock.patch.object(transcript, "split_audio", return_value=(60.0, [], "")), \
+                mock.patch.object(kit, "_make", return_value=0) as make:
+            self.assertEqual(kit.cmd_transcribe([str(self.audio), "說話的是王經理"]), 0)
+        self.assertEqual([c[0][0] for c in make.call_args_list], ["gemini"])
 
     def test_cannot_split_falls_back_to_the_whole_recording(self):
         with mock.patch.object(transcript, "split_audio", return_value=(None, [], "找不到 uv")), \
                 mock.patch.object(kit, "_make", return_value=0) as make, \
                 mock.patch.object(kit, "_say", side_effect=self.lines.append):
-            self.assertEqual(kit.cmd_transcribe([str(self.audio)]), 0)
+            self.assertEqual(kit.cmd_transcribe(["--via", "gemini", str(self.audio)]), 0)
         self.assertIn("沒辦法把錄音切成幾段", self.lines[0])
         self.assertEqual(make.call_args[1]["files"], [self.audio.resolve()])
 
@@ -706,6 +737,66 @@ class TranscribePartsTest(unittest.TestCase):
         with mock.patch.object(transcript, "split_audio") as split, mock.patch.object(kit, "_make", return_value=0):
             self.assertEqual(kit.cmd_transcribe(["--via", "muse", str(self.audio)]), 0)
         split.assert_not_called()
+
+
+class NotebookLMTest(Base):
+    """NotebookLM（notebooklm_worker.py 換成假的，不連網路）"""
+
+    def setUp(self):
+        super().setUp()
+        self.make_accounts(1, 2)
+        self.out = Path(tempfile.mkdtemp(prefix="kit-nblm-"))
+        self.addCleanup(shutil.rmtree, self.out, ignore_errors=True)
+        self.audio = self.out / "週會.m4a"
+        self.audio.write_bytes(b"x")
+        self.lines: list[str] = []
+
+    def run_it(self, *results, cookies=({"name": "__Secure-1PSID"},)):
+        results = list(results)
+
+        def fake(svc, audio, out, login, label, say, upgrade=False):
+            self.assertNotIn("週會", login)
+            r = results.pop(0)
+            if r.get("ok"):
+                out.write_text("好，我們開始。\n", encoding="utf-8")
+            return r
+        with mock.patch.object(notebooklm, "read_cookie_list", return_value=list(cookies)), \
+                mock.patch.object(notebooklm.NotebookLM, "_run", fake):
+            return runner.make(services.get("notebooklm"), "", say=self.lines.append, out_dir=self.out, job="transcribe",
+                               files=[self.audio])
+
+    def test_ok_saves_next_to_the_audio(self):
+        code, files = self.run_it({"ok": True})
+        self.assertEqual((code, files), (0, [self.out / "週會.txt"]))
+        self.assertEqual(files[0].read_text(encoding="utf-8-sig"), "好，我們開始。\n")
+
+    def test_limit_moves_on_to_the_next_account(self):
+        self.assertEqual(self.run_it({"error": "limit"}, {"ok": True})[0], 0)
+        self.assertGreater(accounts.spent_until("notebooklm", 1), 0)
+        self.assertEqual(accounts.spent_until("gemini", 1), 0)  # Gemini 畫圖照常
+
+    def test_no_google_login_is_shared_with_gemini(self):
+        self.assertEqual(self.run_it(cookies=())[0], 1)
+        self.assertTrue(accounts.known_no_login("gemini", 1))
+
+    def test_a_recording_it_cannot_read_is_not_tried_on_other_accounts(self):
+        self.assertEqual(self.run_it({"error": "rejected"})[0], 1)  # 只有一個結果：再試一次就會出錯
+
+    def test_too_big(self):
+        with mock.patch.object(notebooklm, "MAX_SIZE", 0):
+            self.assertEqual(self.run_it()[0], 1)
+        self.assertTrue(any("太大了" in line for line in self.lines))
+
+    def test_it_cannot_draw(self):
+        self.assertEqual(runner.make(services.get("notebooklm"), "貓", say=self.lines.append, out_dir=self.out)[0], 1)
+        self.assertIn("不能畫圖", self.lines[0])
+
+    def test_tidy(self):
+        raw = "我 們 開 始 。  看 104 的 HR 系 統  對  可 以 ？  Google Drive 也 行"
+        self.assertEqual(notebooklm_worker.tidy(raw), "我們開始。\n看104的HR系統 對 可以？\nGoogle Drive也行")
+        self.assertEqual(notebooklm_worker.tidy("Hello there.  How are you?"), "Hello there.\nHow are you?")
+        self.assertEqual(notebooklm_worker.tidy("안녕 하세요.  네 맞아요"), "안녕 하세요.\n네 맞아요")
+        self.assertEqual(notebooklm_worker.tidy("  "), "")
 
 
 class HistoryTest(unittest.TestCase):

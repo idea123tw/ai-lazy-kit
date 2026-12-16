@@ -59,7 +59,7 @@ from kitrun import NO_WINDOW, run_kit, stop_tree, stream_kit  # noqa: E402
 from locks import file_lock  # noqa: E402
 from prompting import MAX_PROMPT, SHAPES, shape_prompt  # noqa: E402
 from i18n import t as T, when_mark  # noqa: E402
-from services import SERVICES, get  # noqa: E402
+from services import ALL, SERVICES, get, transcribers  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -429,9 +429,10 @@ class App:
                 "updated": when_mark(min(fresh), "a") if fresh else "", "flow": flow,
                 "blocked": self.blocked, "pc_checking": self.pc_checking, "notices": notices,
                 "primary": SERVICES[0].name, "now": now,
-                "makers": {kind: [{"key": svc.key, "name": svc.name, "long": bool(svc.transcribe_long)} for svc in self.makers(kind)]
+                "makers": {kind: [{"key": svc.key, "name": svc.name, "long": bool(svc.transcribe_long),
+                                  "whole": bool(svc.transcribe_whole), "takes_note": bool(svc.transcribe_note)} for svc in self.makers(kind)]
                            for kind in JOB_KINDS},
-                "usable": {svc.key: self.may_use(svc, state) for svc in SERVICES},
+                "usable": {svc.key: self.may_use(svc, state) for svc in ALL},
                 "hands": {svc.key: len(account_groups(svc.key)[0]) for svc in SERVICES},  # 能同時畫的帳號有幾個
                 "max_count": MAX_COUNT,
                 "outlook": self.outlook(state, now),
@@ -456,14 +457,15 @@ class App:
 
     @staticmethod
     def makers(kind: str) -> list:
-        if kind == "transcribe":  # 照 kit transcribe 試的順序（Gemini 先）
-            return sorted((svc for svc in SERVICES if svc.makes_transcript), key=lambda svc: svc.transcribe_rank)
+        if kind == "transcribe":  # 照 kit transcribe 試的順序（NotebookLM 先）
+            return transcribers()
         return [svc for svc in SERVICES if kind == "draw" or svc.makes_video]
 
     def may_use(self, svc, state: dict | None = None) -> bool:
         """有沒有帳號可能用得了這個服務（有一個沒停用、而且不是確定沒登入的帳號）"""
         state = load_state() if state is None else state
-        return any(self.info_for(n, svc, state).get("status") != "no_login" for n in enabled_accounts(state))
+        login = get(svc.login_key) if svc.login_key else svc  # NotebookLM 跟 Gemini 共用 Google 登入
+        return any(self.info_for(n, login, state).get("status") != "no_login" for n in enabled_accounts(state))
 
     def outlook(self, state: dict, now: float) -> dict:
         """每件事（畫圖、影片）每個服務：是不是「每個帳號都用完了」，最早什麼時候恢復。
@@ -651,7 +653,7 @@ class App:
             return
         state = load_state()
         who = display(n, state) if isinstance(n, int) else ""
-        name = next((svc.name for svc in SERVICES if svc.key == via), via)
+        name = next((svc.name for svc in ALL if svc.key == via), via)
         no = T("batch.no", i=item) if isinstance(item, int) and job.kind != "transcribe" and job.total > 1 else ""
         if kind == "start":
             doing = T(f"job.{job.kind}.doing")
@@ -941,7 +943,7 @@ class App:
         return {"ok": True}
 
     def transcribe_view(self, job: Job, state: dict) -> dict:
-        names = {svc.key: svc.name for svc in SERVICES}
+        names = {svc.key: svc.name for svc in ALL}
         multi = len(accounts()) > 1
         who = lambda n: display(n, state) if n and multi else ""  # noqa: E731
         parts = [{"index": i + 1, "start": p["start"], "end": p["start"] + p["length"], "state": p["state"],
@@ -953,7 +955,9 @@ class App:
                 "duration": job.duration, "parts": parts, "total": len(parts), "made": sum(p["state"] == "ok" for p in parts),
                 "missing": [p for p in parts if p["state"] == "failed"], "incomplete": job.incomplete, "stopped": job.stopped,
                 "now": {"who": who(job.account), "via": names.get(job.via, "")} if job.account else None,
-                "gemini": any(v == "gemini" for v, _ in job.winners), "transcript": None}
+                "via": job.via or (job.service if job.service != "auto" else ""),
+                "gemini": any(v == "gemini" for v, _ in job.winners),
+                "whole": any(v == "notebooklm" for v, _ in job.winners), "transcript": None}
         view["took"] = took(job)
         view["winner"] = self.winner_text(job, state, names, multi)
         if job.transcript:
@@ -964,7 +968,7 @@ class App:
             title, text = self.fail_words(job)
             short = bool(job.duration) and job.duration <= transcript.SPLIT_OVER
             alt = next((svc for svc in self.makers("transcribe") if svc.key not in job.tried and self.may_use(svc, state)
-                        and (svc.transcribe_long or short)), None) if job.service != "auto" else None
+                        and (svc.transcribe_whole or svc.transcribe_long or short)), None) if job.service != "auto" else None
             view.update(title=title, text=text, detail="\n".join(job.tail),
                         alt={"key": alt.key, "name": alt.name} if alt and job.final in ("failed", "none") else None)
         return view

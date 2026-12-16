@@ -119,7 +119,7 @@ def known_no_login(service: str, account: int, state: dict | None = None) -> boo
     return login.get("at", 0) >= usage.get("checked_at", 0)
 
 
-def account_groups(service: str, spent_key: str | None = None) -> tuple[list[int], list[int]]:
+def account_groups(service: str, spent_key: str | None = None, login_key: str | None = None) -> tuple[list[int], list[int]]:
     """畫圖時試帳號的順序，分成兩組：(可以先用的, 最後才試的)。排在前面的先試，失敗就換下一個：
     可以先用的：
     1. 有剩的（20% 以上，或不知道剩多少）輪流用：最久沒用的先用（沒用過的最先），一樣就剩多的、編號小的先。
@@ -128,7 +128,8 @@ def account_groups(service: str, spent_key: str | None = None) -> tuple[list[int
     最後才試的（別的都不行才試；一次畫好幾張時也不會先拿來同時畫）：
     3. 用完的（有用完的紀錄還沒到恢復時間，或記下的用量是 0）：最快恢復的先（全部用完也還是會試，可能已經恢復）。
     4. 確定沒登入的（known_no_login）：最後，等重新登入。
-    spent_key：「用完」另外記的名字（影片的次數跟畫圖分開算，例如 "gemini:video"），剩多少、登入、輪流還是看 service 的。"""
+    spent_key：「用完」另外記的名字（影片的次數跟畫圖分開算，例如 "gemini:video"），剩多少、登入、輪流還是看 service 的。
+    login_key：登入紀錄看哪個服務的（NotebookLM 跟 Gemini 共用同一個 Google 登入）。"""
     state, now = load_state(), time.time()
     usage = state.get("usage", {}).get(service, {})
     used = state.get("used", {}).get(service, {})
@@ -137,7 +138,7 @@ def account_groups(service: str, spent_key: str | None = None) -> tuple[list[int
         left = remaining(usage.get(str(n)), now)
         until = spent_until(spent_key or service, n, state)
         last = float(used.get(str(n), 0))
-        if known_no_login(service, n, state):
+        if known_no_login(login_key or service, n, state):
             no_login.append((n,))
         elif until > now or left == 0:
             spent.append((until, n))

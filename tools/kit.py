@@ -10,7 +10,8 @@
   uv run tools/kit.py draw --image 圖檔 "描述"    附上參考圖畫（--image 可以給好幾個，最多 4 張）
   uv run tools/kit.py video [--via 服務] "描述"  做一段影片（沒寫 --via 就用第一個能做影片的服務）
   uv run tools/kit.py transcribe [--via 服務] "錄音檔" [另外的要求]   錄音轉逐字稿，存成錄音旁邊同名的 .txt
-                                                 （沒寫 --via 就先用 Gemini，都沒轉出來再換 Muse：Muse 只能轉很短的；很長的錄音切成 20 分鐘一段轉）
+                                                 （沒寫 --via 就先用 NotebookLM 整個錄音一次轉；不行再換 Gemini：長的切成 20 分鐘一段；
+                                                  最後才是 Muse：只能轉很短的。有寫另外的要求就先用 Gemini：NotebookLM 不看要求）
   uv run tools/kit.py check                      每個帳號、每個服務有沒有登入
   uv run tools/kit.py login [N|new]              打開第 N 個帳號（new＝新增一個）的專用 Chrome 視窗讓使用者登入
   uv run tools/kit.py accounts [add|name|disable|enable|remove] …   帳號管理（kit accounts help 看說明）
@@ -20,7 +21,7 @@
   uv run tools/kit.py version                    懶人包和畫圖工具現在的版本
   uv run tools/kit.py mcp [setup|remove]         讓別的專案的 AI 也能用懶人包畫圖（登記 MCP 服務到 Claude Code、OpenCode）
 
-服務：muse、gemini（清單在 tools/services/__init__.py）。
+服務：muse、gemini；只能轉逐字稿的 notebooklm（清單在 tools/services/__init__.py）。
 
 視窗程式（tools/app.py）跑 draw、video（MCP 服務還有 transcribe）時會設環境變數 AI_KIT_EVENTS=1：進度改成一行一個 JSON 印到 stdout
 （{"say": 訊息}、{"step": 種類, "account": 編號, "via": 服務}、{"notice": 自動更新的訊息}、最後 {"done": 結束代碼, "files": [檔案]}），
@@ -45,7 +46,7 @@ import updater  # noqa: E402
 from accounts import (MAX_ACCOUNTS, accounts, disabled, display, last_login, load_state, login_hint,  # noqa: E402
                       next_free, profile, remove_account, set_disabled, set_name)
 from chrome_login import LoginError, open_window  # noqa: E402
-from services import SERVICES, get  # noqa: E402
+from services import SERVICES, get, transcribers  # noqa: E402
 
 
 EVENTS = None  # 視窗程式要的進度輸出（AI_KIT_EVENTS=1 時是原本的 stdout）
@@ -215,31 +216,42 @@ def cmd_transcribe(args: list[str]) -> int:
         sys.stdout.reconfigure(line_buffering=True)
     except (AttributeError, ValueError):
         pass
-    makers = sorted((s for s in SERVICES if s.makes_transcript), key=lambda s: s.transcribe_rank)
-    order = [get(via)] if via else makers
+    order = [get(via)] if via else transcribers(bool(note))
     out_dir = audio.parent if _writable(audio.parent) else runner.IMG
-    long_ok = [s for s in order if s.makes_transcript and s.transcribe_long]
-    if long_ok:  # 很長的錄音整個丟過去會少一大段：先切成幾段（不長就不切）
-        if EVENTS is not None:
-            emit(stage="split")
-        work = Path(tempfile.mkdtemp(prefix="ai-kit-split-"))
-        try:
-            duration, parts, why = transcript.split_audio(audio, work)
-            if why:
-                _say(f"（沒辦法把錄音切成幾段：{why}。整個錄音一次轉：很長的錄音，逐字稿可能少了後面的部分）")
-            if parts:
-                return _transcribe_parts(audio, duration, parts, note, long_ok, out_dir)
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
-    code, made = 1, []
-    for i, svc in enumerate(order):
-        if i:
-            _say(f"\n改用 {svc.name} 再轉一次…")
-        code = _make(svc.key, [note], job="transcribe", files=[audio], out_dir=out_dir, last=i == len(order) - 1, got=made)
-        if code == 0:
-            break
+    work = Path(tempfile.mkdtemp(prefix="ai-kit-split-"))
+    split, duration, parts = False, None, []
+    code, made, tried = 1, [], 0
+    try:
+        for svc in order:
+            if svc.makes_transcript and svc.transcribe_long and not svc.transcribe_whole and not split:
+                # 很長的錄音整個丟給它會少一大段：先切成幾段（不長就不切；切一次，後面的服務也用同一份）
+                split = True
+                if EVENTS is not None:
+                    emit(stage="split")
+                duration, parts, why = transcript.split_audio(audio, work)
+                if why:
+                    _say(f"（沒辦法把錄音切成幾段：{why}。整個錄音一次轉：很長的錄音，逐字稿可能少了後面的部分）")
+            if parts and not (svc.transcribe_long or svc.transcribe_whole):
+                continue  # Muse 聽不了 20 分鐘一段的
+            if note and not svc.transcribe_note:
+                _say(f"（{svc.name} 只把聲音轉成文字，不會照另外的要求做）")
+            if tried:
+                _say(f"\n改用 {svc.name} 再轉一次…")
+            tried += 1
+            if parts and not svc.transcribe_whole:
+                code = _transcribe_parts(audio, duration, parts, note, [svc], out_dir, last=False)
+                if code != 1:  # 轉好了（或少了幾段）：已經存好、記好了
+                    return code
+                continue
+            code = _make(svc.key, [note], job="transcribe", files=[audio], out_dir=out_dir, last=False, got=made)
+            if code == 0:
+                break
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     for path in made:  # 視窗的「最近的逐字稿」
         transcript.remember(path, audio)
+    if code == 1 and EVENTS is not None:
+        emit(done=1, files=[])
     return code
 
 
@@ -250,9 +262,10 @@ def _say(msg: str) -> None:
         print(msg)
 
 
-def _transcribe_parts(audio: Path, duration: float | None, parts: list, note: str, services: list, out_dir: Path) -> int:
+def _transcribe_parts(audio: Path, duration: float | None, parts: list, note: str, services: list, out_dir: Path,
+                      last: bool = True) -> int:
     """很長的錄音切成好幾段（transcript.split_audio），一段一段轉（每一段照樣換帳號、換服務），再接成一份逐字稿。
-    每轉好一段就先存一次（中途斷掉也留得下轉好的部分）。結束代碼：0＝每一段都轉好了、2＝少了幾段、1＝一段都沒有"""
+    每轉好一段就先存一次（中途斷掉也留得下轉好的部分）。last＝False：一段都沒有的話還會換別的服務（先不送 done）。結束代碼：0＝每一段都轉好了、2＝少了幾段、1＝一段都沒有"""
     total = len(parts)
     minutes = round(parts[0].length / 60)
     lo, hi = transcript.wait_minutes(duration or parts[-1].end)
@@ -296,7 +309,7 @@ def _transcribe_parts(audio: Path, duration: float | None, parts: list, note: st
     missing = [i for i, t in enumerate(texts, 1) if not t]
     if path is None:
         _say(f"\n{total} 段都沒有轉出逐字稿：可能是額度用完了，或錄音的格式不支援。")
-        if EVENTS is not None:
+        if EVENTS is not None and last:
             emit(done=1, files=[])
         return 1
     _say(f"\n{runner.DONE_TEXT['transcribe']}\n  {path}")
