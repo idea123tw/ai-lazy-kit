@@ -12,6 +12,7 @@ import json
 import os
 import subprocess
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -223,8 +224,17 @@ def _cookies(url: str, keep, account: int) -> list[dict]:
 
 
 def read_cookies(url: str, keep, account: int = 1) -> dict:
-    """keep(domain) 為真的 cookie：{名稱: 值}"""
-    return {c["name"]: c["value"] for c in _cookies(url, keep, account)}
+    """keep(domain) 為真的 cookie：{名稱: 值}。同名的以 url 這個網站自己的為準：
+    Google 的每個網站各有一個 OSID，拿到 NotebookLM 的那個，Gemini 會當成沒登入。"""
+    return pick_cookies(_cookies(url, keep, account), urllib.parse.urlsplit(url).hostname or "")
+
+
+def pick_cookies(cookies: list[dict], host: str) -> dict:
+    """[{name, value, domain}] → {名稱: 值}。同名時：host 用得到的優先，其中網域寫得最完整的最優先"""
+    def rank(c: dict) -> tuple[bool, int]:
+        domain = c["domain"].lstrip(".")
+        return host == domain or (c["domain"].startswith(".") and host.endswith("." + domain)), len(domain)
+    return {c["name"]: c["value"] for c in sorted(cookies, key=rank)}  # 後面的蓋掉前面的
 
 
 def read_cookie_list(url: str, account: int = 1) -> list[dict]:

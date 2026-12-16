@@ -84,6 +84,10 @@ async def open_client(account: int):
         await client.init(timeout=120, auto_close=False, auto_refresh=False)
     except AuthError:
         raise NotLoggedIn(f"登入過期了：{login_hint(account)}")
+    if getattr(getattr(client, "account_status", None), "name", "") == "UNAUTHENTICATED":
+        # 沒登入也連得上（Google 給訪客用的），init 不會出錯：要自己看
+        await client.close()
+        raise NotLoggedIn(f"還沒登入（或登入過期了）：{login_hint(account)}")
     return client
 
 
