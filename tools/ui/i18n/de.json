@@ -330,6 +330,8 @@
  "doctor.chrome_debug_fix": "Schließen Sie alle Chrome-Fenster und versuchen Sie es erneut. Wenn es weiter fehlschlägt, blockieren vielleicht Firmeneinstellungen oder ein Virenschutz das „Remote-Debugging“ von Chrome; bitten Sie die IT, es zu erlauben.",
  "doctor.blocked": "{what} ist gesperrt und kann nicht ausgeführt werden ({path})",
  "doctor.blocked_fix": "Dieser Computer lässt keine Programme aus Ihrem Benutzerordner laufen. Bitten Sie die IT, Programme in {dirs} zuzulassen.",
+ "doctor.blocked_av": "{what} wird vom Virenschutz blockiert und kann nicht ausgeführt werden ({path})",
+ "doctor.blocked_av_fix": "Ihr Virenschutz ({av}) hat die Datei als verdächtig eingestuft. Öffnen Sie den Virenschutz und fügen Sie diesen Ordner zur Ausnahmeliste (oder Liste vertrauenswürdiger Elemente) hinzu: {dir}. Doppelklicken Sie danach erneut auf „第一次安裝“ im Ordner des Kits.",
  "doctor.failed": "{what} konnte nicht ausgeführt werden ({detail})",
  "doctor.failed_fix": "Bitten Sie Ihre KI, kit setup erneut auszuführen",
  "doctor.site": "{host} ist nicht erreichbar ({err})",

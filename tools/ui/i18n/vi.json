@@ -324,6 +324,8 @@
  "doctor.chrome_debug_fix": "Đóng mọi cửa sổ Chrome rồi thử lại. Nếu vẫn không được, có thể cài đặt của công ty hoặc phần mềm diệt virus đang chặn “gỡ lỗi từ xa” của Chrome; hãy nhờ IT cho phép.",
  "doctor.blocked": "{what} bị chặn, không chạy được ({path})",
  "doctor.blocked_fix": "Máy tính này không cho chạy chương trình trong thư mục người dùng. Hãy nhờ IT cho phép chạy chương trình trong {dirs}.",
+ "doctor.blocked_av": "{what} bị phần mềm diệt virus chặn và không chạy được ({path})",
+ "doctor.blocked_av_fix": "Phần mềm diệt virus ({av}) cho rằng đây là tệp đáng ngờ. Mở phần mềm diệt virus và thêm thư mục này vào danh sách ngoại lệ (hoặc danh sách tin cậy): {dir}. Sau đó nhấp đúp lại vào “第一次安裝” trong thư mục bộ công cụ.",
  "doctor.failed": "{what} chạy không thành công ({detail})",
  "doctor.failed_fix": "Hãy nhờ AI của bạn chạy lại kit setup",
  "doctor.site": "Không kết nối được {host} ({err})",

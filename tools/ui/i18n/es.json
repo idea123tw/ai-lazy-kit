@@ -330,6 +330,8 @@
  "doctor.chrome_debug_fix": "Cierra todas las ventanas de Chrome y vuelve a intentarlo. Si sigue fallando, puede que la configuración de la empresa o el antivirus bloqueen la “depuración remota” de Chrome; pide a IT que la permita.",
  "doctor.blocked": "{what} está bloqueado y no se puede ejecutar ({path})",
  "doctor.blocked_fix": "Este equipo no permite ejecutar programas de tu carpeta de usuario. Pide a IT que permita los programas de {dirs}.",
+ "doctor.blocked_av": "{what} está bloqueado por el antivirus y no puede ejecutarse ({path})",
+ "doctor.blocked_av_fix": "Tu antivirus ({av}) lo marcó como archivo sospechoso. Abre el antivirus y agrega esta carpeta a su lista de exclusiones (o lista de confianza): {dir}. Después, haz doble clic otra vez en «第一次安裝» en la carpeta del kit.",
  "doctor.failed": "{what} no se pudo ejecutar ({detail})",
  "doctor.failed_fix": "Pide a tu IA que vuelva a ejecutar kit setup",
  "doctor.site": "No se puede acceder a {host} ({err})",

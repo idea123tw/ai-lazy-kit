@@ -15,6 +15,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 照順序做，每一步做完跟使用者說結果：
 
 1. `kit setup`：安裝 uv 和 muse-cli（第一次 1 到 3 分鐘，逾時至少給 10 分鐘）。看到「安裝完成」才往下。
+   最後說「安裝好了，但上面有 N 個問題」（結束碼 2）：把每個 ✗ 下面「→」的說明用白話轉述，照下面「裝不起來」那一節處理，處理好再 `kit setup` 一次。
 2. `kit login`：會打開一個**新的 Chrome 視窗**。把程式印出來的三個步驟，用白話告訴使用者：
    - 這是另一個專門給 AI 用的 Chrome，跟他平常的 Chrome 分開，裡面什麼都沒登入是正常的。
    - 在 Muse 分頁登入；想用 Gemini 的話，在 Gemini 分頁登入 Google；跳出「要登入 Chrome 嗎」按「不用了」。
@@ -160,7 +161,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 先執行 `kit doctor`（不用管理員權限，大約 10 到 20 秒），把每個 ✗ 下面「→」的說明用白話轉述給使用者。`kit setup` 一開始和失敗時也會自己檢查。
 使用者說「幫我檢查這台電腦」「為什麼裝不起來」也是跑 `kit doctor`。
 
-常見的五種，每種跟使用者說一句：
+常見的六種，每種跟使用者說一句：
 
 1. **執行 kit 就出現「已停用指令碼執行」「未經數位簽署」「running scripts is disabled」「is not digitally signed」**（PowerShell 執行原則）。
    這時 kit 和 doctor 都跑不起來，改執行 `powershell -NoProfile -Command "Get-ExecutionPolicy -List"` 看一下：
@@ -175,6 +176,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 4. **「連不上 某某網站」**：doctor 會說是哪個網站、做什麼用的。先確認有網路；公司電腦就請 IT 開放那個網站（doctor 有說是不是透過 proxy 上網）。
 5. **「沒有 Google Chrome」**：請使用者到 https://www.google.com/chrome/ 下載安裝。沒有管理員權限的帳號，安裝程式會裝在他自己的資料夾；
    跳出要管理員密碼的視窗又沒有密碼，就請 IT 幫忙裝。裝好再 `kit doctor`。
+6. **「被防毒軟體擋住」**（或使用者說 PC-cillin 這類防毒跳出「可疑檔案已封鎖」`muse-cli.exe`）：`muse-cli.exe` 是安裝時在他電腦上現場產生的小程式，
+   每台電腦都不一樣，防毒軟體沒看過就先擋。是誤判，但要誠實說 muse-cli 是開源、非官方的工具。請他打開防毒軟體，在設定的「例外清單」（或「信任清單」）
+   加入 doctor 說的資料夾（通常是 `%USERPROFILE%\.local\bin`），加好再 `kit setup`。❌ 不要叫他把防毒整個關掉。
 
 ## 使用者有好幾個 Muse 或 Google 帳號時
 

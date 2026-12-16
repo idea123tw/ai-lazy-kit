@@ -330,6 +330,8 @@
  "doctor.chrome_debug_fix": "Fermez toutes les fenêtres Chrome et réessayez. Si cela échoue encore, les paramètres de l’entreprise ou l’antivirus bloquent peut-être le « débogage à distance » de Chrome ; demandez au service IT de l’autoriser.",
  "doctor.blocked": "{what} est bloqué et ne peut pas s’exécuter ({path})",
  "doctor.blocked_fix": "Cet ordinateur n’autorise pas l’exécution de programmes dans votre dossier utilisateur. Demandez au service IT d’autoriser les programmes dans {dirs}.",
+ "doctor.blocked_av": "{what} est bloqué par votre antivirus et ne peut pas s’exécuter ({path})",
+ "doctor.blocked_av_fix": "Votre antivirus ({av}) l’a considéré comme un fichier suspect. Ouvrez l’antivirus et ajoutez ce dossier à sa liste d’exclusions (ou liste de confiance) : {dir}. Ensuite, double-cliquez à nouveau sur « 第一次安裝 » dans le dossier du kit.",
  "doctor.failed": "{what} n’a pas pu s’exécuter ({detail})",
  "doctor.failed_fix": "Demandez à votre IA de relancer kit setup",
  "doctor.site": "Impossible de joindre {host} ({err})",

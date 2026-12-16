@@ -331,6 +331,8 @@
  "doctor.chrome_debug_fix": "Chiudi tutte le finestre di Chrome e riprova. Se ancora non funziona, le impostazioni aziendali o l'antivirus potrebbero bloccare il «debug remoto» di Chrome; chiedi all'IT di consentirlo.",
  "doctor.blocked": "{what} è bloccato e non può essere eseguito ({path})",
  "doctor.blocked_fix": "Questo computer non permette di eseguire programmi dalla tua cartella utente. Chiedi all'IT di consentire i programmi in {dirs}.",
+ "doctor.blocked_av": "{what} è bloccato dall’antivirus e non può essere eseguito ({path})",
+ "doctor.blocked_av_fix": "L’antivirus ({av}) l’ha segnalato come file sospetto. Apri l’antivirus e aggiungi questa cartella all’elenco delle esclusioni (o elenco attendibile): {dir}. Poi fai di nuovo doppio clic su «第一次安裝» nella cartella del kit.",
  "doctor.failed": "Esecuzione di {what} non riuscita ({detail})",
  "doctor.failed_fix": "Chiedi alla tua IA di eseguire di nuovo kit setup",
  "doctor.site": "Impossibile raggiungere {host} ({err})",

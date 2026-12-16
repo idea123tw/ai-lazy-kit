@@ -6,6 +6,18 @@
 
 # 程式被公司（AppLocker、WDAC）或 Windows 的「智慧型應用程式控制」擋住時，錯誤訊息裡會有這些字
 $script:BlockWords = "group policy|群組原則|blocked by|已遭.{0,10}封鎖|已封鎖|Device Guard|Application Control|應用程式控制|Smart App Control|智慧型應用程式控制|os error 1260|os error 4551|os error 4556"
+# 只說「存取被拒」、沒說是誰擋的：多半是防毒軟體（PC-cillin 這類）把剛產生的 exe 當成可疑檔案
+$script:DeniedWords = "Access is denied|拒絕存取|存取被拒"
+
+# Windows 資訊安全中心登記的防毒軟體（Windows 內建的 Defender 不算）。查不到回空的
+function Get-ThirdPartyAntivirus {
+  try {
+    return @(Get-CimInstance -Namespace "root/SecurityCenter2" -ClassName AntivirusProduct -ErrorAction Stop |
+      ForEach-Object { $_.displayName } | Where-Object { $_ -and $_ -notmatch "Defender" } | Select-Object -Unique)
+  } catch {
+    return @()
+  }
+}
 
 function Find-Chrome {
   foreach ($p in @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
@@ -26,7 +38,8 @@ function Invoke-Probe([string]$Exe, [string[]]$ProbeArgs) {
     $out = $_.Exception.Message
   }
   if ($null -eq $out) { $out = "" }
-  return @{ Ok = ($code -eq 0); Blocked = ($out -match $script:BlockWords); Text = $out.Trim() }
+  $policy = $out -match $script:BlockWords
+  return @{ Ok = ($code -eq 0); Blocked = ($policy -or $out -match $script:DeniedWords); Policy = $policy; Text = $out.Trim() }
 }
 
 # 公司給 Chrome 的設定（群組原則）裡，有沒有禁止遠端偵錯。回傳問題說明（沒有問題回 $null）
@@ -51,7 +64,9 @@ function Test-ChromeDebug([string]$Chrome) {
   $ok = $false
   $p = $null
   try {
-    $p = Start-Process -FilePath $Chrome -PassThru -WindowStyle Hidden -ArgumentList @(
+    # Chrome 會在黑色視窗印幾行英文（ERROR … Missing value path、DevTools listening…），看起來很嚇人但沒事：收進暫存檔
+    $p = Start-Process -FilePath $Chrome -PassThru -WindowStyle Hidden `
+      -RedirectStandardError (Join-Path $env:TEMP "$(Split-Path -Leaf $dir).err") -RedirectStandardOutput (Join-Path $env:TEMP "$(Split-Path -Leaf $dir).out") -ArgumentList @(
       "--headless=new", "--user-data-dir=`"$dir`"", "--remote-debugging-port=0",
       "--no-first-run", "--no-default-browser-check", "about:blank")
     $portFile = Join-Path $dir "DevToolsActivePort"
@@ -83,6 +98,7 @@ function Test-ChromeDebug([string]$Chrome) {
     }
     Start-Sleep -Milliseconds 500
     Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath "$dir.err", "$dir.out" -Force -ErrorAction SilentlyContinue
   }
   return $ok
 }
@@ -131,6 +147,20 @@ function Invoke-Doctor([switch]$Quiet) {
     Write-Output "  ✗ $Msg"
     Write-Output "    → $Fix"
   }
+  # 程式被擋住、不能執行：錯誤訊息說是公司的設定，或是沒裝別的防毒軟體 → 請 IT 開放 $ITDirs；
+  # 只說「存取被拒」又有裝防毒軟體（PC-cillin 會把剛產生的 muse-cli.exe 當成可疑檔案）→ 把 $Folder 加進防毒的例外清單
+  function Say-Blocked([string]$What, [string]$Path, [string]$ITDirs, [string]$Folder, [bool]$Policy) {
+    $av = if ($Policy) { @() } else { @(Get-ThirdPartyAntivirus) }
+    if ($av.Count -gt 0) {
+      $names = $av -join "、"
+      Say-Bad "$What 被防毒軟體擋住、不能執行（$Path）" `
+        "防毒軟體（$names）把它當成可疑檔案了。打開防毒軟體，在設定的「例外清單」（或「信任清單」）加入這個資料夾：$Folder。加好之後，再點一次懶人包資料夾裡的「第一次安裝」" `
+        "blocked_av" @{ what = $What; path = $Path; av = $names; dir = $Folder }
+    } else {
+      Say-Bad "$What 被擋住、不能執行（$Path）" "這台電腦被公司鎖住了，不能執行裝在使用者資料夾的程式。需要請 IT 開放執行 $ITDirs 底下的程式" `
+        "blocked" @{ what = $What; path = $Path; dirs = $ITDirs }
+    }
+  }
 
   # 1. PowerShell 執行原則（這支跑得起來就代表可以執行，只說明公司有沒有鎖）
   $list = Get-ExecutionPolicy -List
@@ -169,8 +199,7 @@ function Invoke-Doctor([switch]$Quiet) {
   } else {
     $r = Invoke-Probe $uv @("--version")
     if ($r.Blocked) {
-      Say-Bad "uv 被擋住、不能執行（$uv）" "這台電腦被公司鎖住了，不能執行裝在使用者資料夾的程式。需要請 IT 開放執行 $uv 和 %APPDATA%\uv 底下的程式" `
-        "blocked" @{ what = "uv"; path = "$uv"; dirs = "$uv, %APPDATA%\uv" }
+      Say-Blocked "uv" "$uv" "$uv, %APPDATA%\uv" (Split-Path -Parent $uv) $r.Policy
     } elseif (-not $r.Ok) {
       Say-Bad "uv 執行失敗（$($r.Text)）" "重新執行 kit setup" "failed" @{ what = "uv"; detail = "$($r.Text)" }
     } else {
@@ -180,8 +209,7 @@ function Invoke-Doctor([switch]$Quiet) {
       if ($find.Ok -and $py -and (Test-Path -LiteralPath $py.Trim())) {
         $r = Invoke-Probe $py.Trim() @("-c", "print('ok')")
         if ($r.Blocked) {
-          Say-Bad "Python 被擋住、不能執行（$($py.Trim())）" "這台電腦被公司鎖住了，不能執行裝在使用者資料夾的程式。需要請 IT 開放執行 %APPDATA%\uv 底下的程式" `
-            "blocked" @{ what = "Python"; path = "$($py.Trim())"; dirs = "%APPDATA%\uv" }
+          Say-Blocked "Python" "$($py.Trim())" "%APPDATA%\uv" "$env:APPDATA\uv" $r.Policy
         } elseif (-not $r.Ok) {
           Say-Bad "Python 執行失敗（$($r.Text)）" "重新執行 kit setup" "failed" @{ what = "Python"; detail = "$($r.Text)" }
         } else {
@@ -195,8 +223,7 @@ function Invoke-Doctor([switch]$Quiet) {
     if (Test-Path -LiteralPath $muse) {
       $r = Invoke-Probe $muse @("--version")
       if ($r.Blocked) {
-        Say-Bad "muse-cli 被擋住、不能執行（$muse）" "這台電腦被公司鎖住了，不能執行裝在使用者資料夾的程式。需要請 IT 開放執行 %USERPROFILE%\.local\bin 底下的程式" `
-          "blocked" @{ what = "muse-cli"; path = "$muse"; dirs = "%USERPROFILE%\.local\bin" }
+        Say-Blocked "muse-cli" "$muse" "%USERPROFILE%\.local\bin" (Split-Path -Parent $muse) $r.Policy
       } elseif ($r.Ok) {
         Say-Ok "muse-cli：可以執行（$($r.Text)）"
       } else {

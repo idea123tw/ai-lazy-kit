@@ -329,6 +329,8 @@
  "doctor.chrome_debug_fix": "Close every Chrome window and try again. If it still fails, company settings or antivirus may be blocking Chrome's “remote debugging”; ask IT to allow it.",
  "doctor.blocked": "{what} is blocked and can't run ({path})",
  "doctor.blocked_fix": "This computer doesn't allow programs in your user folder to run. Ask IT to allow programs in {dirs}.",
+ "doctor.blocked_av": "{what} is blocked by your antivirus and can't run ({path})",
+ "doctor.blocked_av_fix": "Your antivirus ({av}) flagged it as a suspicious file. Open your antivirus and add this folder to its exception list (or trusted list): {dir}. Then double-click “第一次安裝” in the kit folder again.",
  "doctor.failed": "{what} failed to run ({detail})",
  "doctor.failed_fix": "Ask your AI to run kit setup again",
  "doctor.site": "Can't reach {host} ({err})",

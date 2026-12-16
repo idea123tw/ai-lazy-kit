@@ -23,6 +23,7 @@
   uv run tools/app.py                       打開視窗（kit.ps1 app、桌面圖示都是這個）
   uv run tools/app.py --no-window [--port N] 只開服務、印出網址，不開視窗（開發、測試用）
   uv run tools/app.py --check               只確認跑得起來（kit.ps1 setup 用，順便把要用的套件先下載好）
+  uv run tools/app.py --check-pc            打開視窗，一開始就檢查這台電腦（第一次安裝.bat 在安裝有問題時用：被防毒擋住這類，用白話說明）
 """
 import base64
 import binascii
@@ -1726,7 +1727,7 @@ def main(argv: list[str] | None = None) -> int:
                 app.chrome = open_app_window(url)
             try:
                 find_chrome()
-                if chrome_policy_block():
+                if "--check-pc" in args or chrome_policy_block():
                     app.check_pc()
             except LoginError:
                 app.check_pc()

@@ -3,6 +3,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參數]
 #
 #   setup            安裝 uv 和 muse-cli，先下載畫圖要用的套件（已經有的會跳過）
+#                    結束碼：0 好了；2 裝好了、但還有問題（例如防毒擋住 muse-cli，看 ✗ 的說明）；1 沒裝好
 #   login [N|new]    打開「專用的 Chrome 視窗」，讓使用者登入 Muse 和 Google（N＝第幾個帳號，沒寫是第 1 個；new＝新增一個帳號）
 #   check            確認每個帳號的 Muse、Gemini 有沒有登入
 #   accounts …       帳號管理：列出、取名（name）、停用（disable）、恢復（enable）、移除（remove，要加 --yes）
@@ -19,14 +20,15 @@
 #   update           現在就看懶人包、muse-cli、gemini-webapi 有沒有新版（平常每天自動在背景看一次；先試用，能用才換）
 #   version          懶人包和畫圖工具現在的版本
 #   doctor [--json]  檢查這台電腦能不能用懶人包（公司電腦被鎖住、沒有 Chrome、網路被擋…；--json 給視窗程式讀）
-#   app              打開「AI 畫圖」視窗（新增帳號、看還剩多少；已經開著就帶到前面）
+#   app [--check-pc] 打開「AI 畫圖」視窗（新增帳號、看還剩多少；已經開著就帶到前面）；--check-pc：一打開就檢查這台電腦，有問題就顯示說明
 #   shortcut         在桌面建立「AI 畫圖」圖示（setup 會自己建；圖示不見了或懶人包搬了位置再執行）
 #   mcp [setup|remove]  讓別的專案的 AI 也能用懶人包畫圖：把 MCP 服務登記到 Claude Code、OpenCode（mcp 只看登記了沒）
 #
 # 多個帳號：一個帳號一個專用的 Chrome 身分（第 1 個 %USERPROFILE%\.ai-chrome、第 2 個 .ai-chrome-2…），
 # 每個身分裡登入一組 Muse 和 Google 帳號；只有 Muse 或只有 Google 有第二個帳號也可以，另一個分頁不登入就好。
 #
-# 為什麼不用 .bat：雙擊下載來的 .bat 會跳 Windows 的藍色警告、還要按任意鍵；由 AI 執行這支就不會，也不用等人按鍵。
+# 平常由 AI 執行這支：雙擊下載來的 .bat 會跳 Windows 的藍色警告、還要按任意鍵；AI 執行就不會，也不用等人按鍵。
+# 沒有 AI 助手的人，點懶人包資料夾裡的「第一次安裝.bat」（它執行 setup，再打開視窗）。
 # 剛裝好的 uv 不在舊的 PATH 裡，這支會自己找到它，所以裝完不用把 OpenCode 關掉再開。
 param(
   [Parameter(Position = 0)][string]$Cmd = "help",
@@ -142,7 +144,12 @@ switch ($Cmd) {
     $uv = Find-Uv
     Write-Output "[2/4] 安裝 muse-cli（開源，非 Muse 官方）..."
     $r = Invoke-Probe $uv @("tool", "install", "--upgrade", "muse-cli")
-    if (-not $r.Ok) { Write-Output "[錯誤] muse-cli 沒有裝好。"; Show-SetupFailure $r.Text }
+    # 沒裝好（多半是防毒軟體把剛產生的 muse-cli.exe 擋掉）也繼續：Gemini 和視窗還是可以用，最後再檢查一次、說明怎麼處理
+    $museFailed = -not $r.Ok
+    if ($museFailed) {
+      $tail = ($r.Text -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 2) -join "`n      "
+      Write-Output "      沒有裝好，先繼續裝別的，最後會說明怎麼處理：`n      $tail"
+    }
     & $uv tool update-shell 2>&1 | Out-Null
     Write-Output "[3/4] 先下載畫圖要用的套件（第一次比較久）..."
     $runArgs = Get-RunArgs
@@ -153,9 +160,17 @@ switch ($Cmd) {
     Write-Output "[4/4] 在桌面建立「AI 畫圖」圖示..."
     $lnk = New-DesktopShortcut
     if ($lnk) { Write-Output "      好了：$lnk" } else { Write-Output "      沒有建成（不影響畫圖；之後可以執行 shortcut 再試）" }
-    if ($blocked) {
-      Write-Output "安裝完成，但上面有 $blocked 個問題要先解決，懶人包才能用（看 ✗ 的說明）。"
-      exit 1
+    if ($blocked -or $museFailed) {
+      # 再檢查一次：剛裝好的 muse-cli 可能被防毒擋住，一開始的檢查還看不到
+      Write-Output "再檢查一次這台電腦..."
+      Invoke-Doctor -Quiet
+      $left = $script:DoctorProblems
+      if ($museFailed -and $left -eq 0) { $left = 1; Write-Output "  ✗ muse-cli 沒有裝好`n    → 確認網路，再執行一次 setup（或點懶人包資料夾裡的「第一次安裝」）" }
+      if ($left) {
+        # exit 2：裝好了、視窗打得開，但還有問題（第一次安裝.bat 會打開視窗，讓視窗用白話說明）
+        Write-Output "安裝好了，但上面有 $left 個問題要先解決，懶人包才能用（看 ✗ 的說明；「AI 畫圖」視窗也會說明怎麼做）。"
+        exit 2
+      }
     }
     Write-Output "安裝完成。下一步：login（打開專用的 Chrome 視窗登入）。之後也可以點桌面上的「AI 畫圖」圖示新增帳號、看還剩多少。"
     exit 0
@@ -174,7 +189,7 @@ switch ($Cmd) {
     $uv = Find-Uv
     if (-not $uv) { Write-Output "找不到 uv：請先執行 setup"; exit 3 }
     $env:AI_KIT_UV = $uv
-    $appArgs = @("run", "-q", "`"$Kit\tools\app.py`"")
+    $appArgs = @("run", "-q", "`"$Kit\tools\app.py`"") + @($Rest | Where-Object { $_ -eq "--check-pc" })
     $uvw = Find-Uvw
     if ($uvw) {
       Start-Process -FilePath $uvw -ArgumentList $appArgs -WorkingDirectory $Kit
