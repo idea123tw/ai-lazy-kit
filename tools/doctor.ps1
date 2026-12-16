@@ -110,7 +110,7 @@ function Test-Sites([string[]]$Urls) {
   try { [System.Net.WebRequest]::DefaultWebProxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials } catch { }
   $client = New-Object System.Net.Http.HttpClient
   $client.Timeout = [TimeSpan]::FromSeconds(12)
-  $client.DefaultRequestHeaders.UserAgent.ParseAdd("ai-image-kit-doctor")
+  $client.DefaultRequestHeaders.UserAgent.ParseAdd("ai-lazy-kit-doctor")
   $tasks = [ordered]@{}
   foreach ($u in $Urls) { $tasks[$u] = $client.GetAsync($u, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead) }
   try { [void][Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($tasks.Values), 15000) } catch { }

@@ -170,7 +170,7 @@ def newer(latest: str, current: str) -> bool:
 
 
 def pypi_latest(package: str) -> str:
-    req = urllib.request.Request(f"https://pypi.org/pypi/{package}/json", headers={"User-Agent": "ai-image-kit-updater"})
+    req = urllib.request.Request(f"https://pypi.org/pypi/{package}/json", headers={"User-Agent": "ai-lazy-kit-updater"})
     with urllib.request.urlopen(req, timeout=15) as res:
         return json.load(res)["info"]["version"]
 
@@ -385,7 +385,7 @@ class GeminiWebapi(Tool):
 
 
 class Kit(Tool):
-    """懶人包自己：從這個 repo 的 GitHub Releases 下載 ai-image-kit.zip（推 v* tag 時 Actions 打包的）。
+    """懶人包自己：從這個 repo 的 GitHub Releases 下載 ai-lazy-kit.zip（推 v* tag 時 Actions 打包的）。
 
     先比對 SHA-256、解壓縮到暫存資料夾試跑；過了才把 zip 裡的檔案一個一個換進懶人包資料夾，
     換之前把會被蓋掉的檔案備份到 %USERPROFILE%\\.ai-image-kit\\kit-backup，換完再試跑一次，不過就換回備份。
@@ -396,8 +396,8 @@ class Kit(Tool):
     name = "懶人包"
     restart = True
     source = " GitHub"
-    REPO = "idea123tw/ai-image-kit"
-    ASSET = "ai-image-kit.zip"
+    REPO = "idea123tw/ai-lazy-kit"
+    ASSET = "ai-lazy-kit.zip"
     MAX_ZIP = 50 * 1024 * 1024
     MUST_HAVE = ("VERSION", "tools/kit.ps1", "tools/kit.py")
 
@@ -428,7 +428,7 @@ class Kit(Tool):
         api = os.environ.get("AI_KIT_RELEASE_API") or f"https://api.github.com/repos/{self.REPO}/releases/latest"
         allowed = api.rsplit("/", 1)[0] + "/" if os.environ.get("AI_KIT_RELEASE_API") else \
             f"https://github.com/{self.REPO}/releases/download/"
-        req = urllib.request.Request(api, headers={"User-Agent": "ai-image-kit-updater",
+        req = urllib.request.Request(api, headers={"User-Agent": "ai-lazy-kit-updater",
                                                    "Accept": "application/vnd.github+json"})
         with urllib.request.urlopen(req, timeout=15) as res:
             data = json.load(res)
@@ -440,7 +440,7 @@ class Kit(Tool):
 
     @staticmethod
     def _download(url: str, limit: int) -> bytes:
-        req = urllib.request.Request(url, headers={"User-Agent": "ai-image-kit-updater"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ai-lazy-kit-updater"})
         with urllib.request.urlopen(req, timeout=60) as res:
             data = res.read(limit + 1)
         if len(data) > limit:

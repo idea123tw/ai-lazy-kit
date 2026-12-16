@@ -1,6 +1,6 @@
 {
  "_lang": "Deutsch",
- "app.title": "AI Image Kit",
+ "app.title": "AI Lazy Kit",
  "app.opening": "Wird geöffnet…",
  "app.gone_title": "Dieses Fenster wird nicht mehr verwendet",
  "app.gone_text": "Bitte schließen Sie es und öffnen Sie es erneut über das Symbol „{icon}“ auf dem Desktop.",
@@ -322,7 +322,7 @@
  "lock.text_it": "Einige Dinge, die das Kit braucht, sind gesperrt. Bitten Sie die IT Ihrer Firma, sie freizugeben:",
  "lock.text": "Beheben Sie die Punkte unten und klicken Sie dann auf „Erneut prüfen“:",
  "lock.copy": "Hinweis für die IT kopieren",
- "lock.copy_head": "AI Image Kit benötigt die Freigabe folgender Punkte:",
+ "lock.copy_head": "AI Lazy Kit benötigt die Freigabe folgender Punkte:",
  "lock.checking": "Wird geprüft…",
  "lock.recheck_it": "IT ist fertig, erneut prüfen",
  "lock.recheck": "Erneut prüfen",

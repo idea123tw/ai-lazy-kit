@@ -5,7 +5,7 @@ prefix 是從那一頁回到 docs/設計稿/ 的相對路徑：總覽頁是 ""�
 """
 import html
 
-PRODUCT = "AI 畫圖懶人包"
+PRODUCT = "AI 懶人包"
 
 # 每個主題（canvas.json 的 pages id）一張插圖，跟視窗的插圖同一個畫風（Muse 畫的，在 素材/圖/）
 PICTURES = {

@@ -1,4 +1,4 @@
-﻿# AI 畫圖懶人包：給 AI 助手執行的總入口（使用者不用自己跑）。
+﻿# AI 懶人包：給 AI 助手執行的總入口（使用者不用自己跑）。
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參數]
 #
@@ -20,8 +20,8 @@
 #   update           現在就看懶人包、muse-cli、gemini-webapi 有沒有新版（平常每天自動在背景看一次；先試用，能用才換）
 #   version          懶人包和畫圖工具現在的版本
 #   doctor [--json]  檢查這台電腦能不能用懶人包（公司電腦被鎖住、沒有 Chrome、網路被擋…；--json 給視窗程式讀）
-#   app [--check-pc] 打開「AI 畫圖」視窗（新增帳號、看還剩多少；已經開著就帶到前面）；--check-pc：一打開就檢查這台電腦，有問題就顯示說明
-#   shortcut         在桌面建立「AI 畫圖」圖示（setup 會自己建；圖示不見了或懶人包搬了位置再執行）
+#   app [--check-pc] 打開「AI 懶人包」視窗（新增帳號、看還剩多少；已經開著就帶到前面）；--check-pc：一打開就檢查這台電腦，有問題就顯示說明
+#   shortcut         在桌面建立「AI 懶人包」圖示（setup 會自己建；圖示不見了或懶人包搬了位置再執行）
 #   mcp [setup|remove]  讓別的專案的 AI 也能用懶人包畫圖：把 MCP 服務登記到 Claude Code、OpenCode（mcp 只看登記了沒）
 #
 # 多個帳號：一個帳號一個專用的 Chrome 身分（第 1 個 %USERPROFILE%\.ai-chrome、第 2 個 .ai-chrome-2…），
@@ -82,11 +82,12 @@ function Find-Uvw {
   return $null
 }
 
-# 在桌面建立「AI 畫圖」捷徑，回傳捷徑的路徑（沒建成回 $null）。在自己電腦上建的捷徑，點了不會跳 Windows 的藍色警告
+# 在桌面建立「AI 懶人包」捷徑，回傳捷徑的路徑（沒建成回 $null）。在自己電腦上建的捷徑，點了不會跳 Windows 的藍色警告
 function New-DesktopShortcut {
   $desktop = if ($env:AI_KIT_DESKTOP) { $env:AI_KIT_DESKTOP } else { [Environment]::GetFolderPath("Desktop") }
   if (-not $desktop -or -not (Test-Path -LiteralPath $desktop)) { return $null }
-  $lnk = Join-Path $desktop "AI 畫圖.lnk"
+  $lnk = Join-Path $desktop "AI 懶人包.lnk"
+  $oldLnk = Join-Path $desktop "AI 畫圖.lnk"  # 1.3 以前的名字
   try {
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
     $uvw = Find-Uvw
@@ -100,8 +101,12 @@ function New-DesktopShortcut {
     }
     $s.WorkingDirectory = $Kit
     $s.IconLocation = "$Kit\tools\ui\icon.ico,0"
-    $s.Description = "AI 畫圖：新增帳號、看每個帳號還剩多少"
+    $s.Description = "AI 懶人包：畫圖、做影片、錄音轉逐字稿"
     $s.Save()
+    if (Test-Path -LiteralPath $oldLnk) {  # 舊名字的圖示換成新的，不要留兩個（打開懶人包視窗的才刪）
+      $old = (New-Object -ComObject WScript.Shell).CreateShortcut($oldLnk)
+      if ("$($old.Arguments)" -match 'tools\\(app\.py|kit\.ps1)') { Remove-Item -LiteralPath $oldLnk -ErrorAction SilentlyContinue }
+    }
     return $lnk
   } catch {
     return $null
@@ -157,7 +162,7 @@ switch ($Cmd) {
     if (-not $r.Ok) { Write-Output "[錯誤] 畫圖要用的套件沒有裝好。"; Show-SetupFailure $r.Text }
     $r = Invoke-Probe $uv @("run", "-q", "tools\app.py", "--check")
     if (-not $r.Ok) { Write-Output "[錯誤] 視窗要用的套件沒有裝好。"; Show-SetupFailure $r.Text }
-    Write-Output "[4/4] 在桌面建立「AI 畫圖」圖示..."
+    Write-Output "[4/4] 在桌面建立「AI 懶人包」圖示..."
     $lnk = New-DesktopShortcut
     if ($lnk) { Write-Output "      好了：$lnk" } else { Write-Output "      沒有建成（不影響畫圖；之後可以執行 shortcut 再試）" }
     if ($blocked -or $museFailed) {
@@ -168,11 +173,11 @@ switch ($Cmd) {
       if ($museFailed -and $left -eq 0) { $left = 1; Write-Output "  ✗ muse-cli 沒有裝好`n    → 確認網路，再執行一次 setup（或點懶人包資料夾裡的「第一次安裝」）" }
       if ($left) {
         # exit 2：裝好了、視窗打得開，但還有問題（第一次安裝.bat 會打開視窗，讓視窗用白話說明）
-        Write-Output "安裝好了，但上面有 $left 個問題要先解決，懶人包才能用（看 ✗ 的說明；「AI 畫圖」視窗也會說明怎麼做）。"
+        Write-Output "安裝好了，但上面有 $left 個問題要先解決，懶人包才能用（看 ✗ 的說明；「AI 懶人包」視窗也會說明怎麼做）。"
         exit 2
       }
     }
-    Write-Output "安裝完成。下一步：login（打開專用的 Chrome 視窗登入）。之後也可以點桌面上的「AI 畫圖」圖示新增帳號、看還剩多少。"
+    Write-Output "安裝完成。下一步：login（打開專用的 Chrome 視窗登入）。之後也可以點桌面上的「AI 懶人包」圖示新增帳號、看還剩多少。"
     exit 0
   }
   "doctor" {
@@ -196,13 +201,13 @@ switch ($Cmd) {
     } else {  # 舊版 uv 沒有 uvw：用 uv，把它的黑色視窗藏起來
       Start-Process -FilePath $uv -ArgumentList $appArgs -WorkingDirectory $Kit -WindowStyle Hidden
     }
-    Write-Output "已經打開「AI 畫圖」視窗（已經開著的話，會把它帶到前面）。"
+    Write-Output "已經打開「AI 懶人包」視窗（已經開著的話，會把它帶到前面）。"
     exit 0
   }
   "shortcut" {
     $lnk = New-DesktopShortcut
     if (-not $lnk) { Write-Output "沒有建成桌面圖示（找不到桌面資料夾，或沒有權限）"; exit 1 }
-    Write-Output "好了：桌面上有「AI 畫圖」圖示了（$lnk）"
+    Write-Output "好了：桌面上有「AI 懶人包」圖示了（$lnk）"
     exit 0
   }
   "login" { Invoke-Kit (@("login") + $Rest) }

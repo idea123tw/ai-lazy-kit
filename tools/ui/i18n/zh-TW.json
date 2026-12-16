@@ -1,6 +1,6 @@
 {
  "_lang": "繁體中文",
- "app.title": "AI 畫圖",
+ "app.title": "AI 懶人包",
  "app.opening": "打開中…",
  "app.gone_title": "這個視窗已經沒有在用了",
  "app.gone_text": "請把它關掉，再從桌面上的「{icon}」圖示打開。",
@@ -316,7 +316,7 @@
  "lock.text_it": "懶人包要用的東西被擋住，需要請公司的 IT 幫忙開放：",
  "lock.text": "照下面的說明處理好，再按「重新檢查」：",
  "lock.copy": "複製給 IT 的說明",
- "lock.copy_head": "AI 畫圖懶人包需要開放下面這些：",
+ "lock.copy_head": "AI 懶人包需要開放下面這些：",
  "lock.checking": "檢查中…",
  "lock.recheck_it": "IT 弄好了，重新檢查",
  "lock.recheck": "重新檢查",

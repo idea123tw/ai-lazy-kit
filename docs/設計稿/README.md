@@ -1,6 +1,6 @@
 # 設計稿
 
-「AI 畫圖」視窗（`tools/app.py`、`tools/ui/`）每個畫面長什麼樣子。結構跟 SeaglowKitchen 的設計稿一樣。
+「AI 懶人包」視窗（`tools/app.py`、`tools/ui/`）每個畫面長什麼樣子。結構跟 SeaglowKitchen 的設計稿一樣。
 
 - **先畫設計稿，再寫程式**；寫的時候照這裡的畫面。
 - 設計稿是給做視窗的人（AI）照著做的，不需要 repo 擁有者審。
@@ -8,7 +8,7 @@
 
 看的方式（兩種都可以）：
 
-- 網站：**https://idea123tw.github.io/ai-image-kit/**（教科書在 `book/`）。推到 main 後由 `.github/workflows/design-site.yml` 自動更新，大約 1 分鐘。
+- 網站：**https://idea123tw.github.io/ai-lazy-kit/**（教科書在 `book/`）。推到 main 後由 `.github/workflows/design-site.yml` 自動更新，大約 1 分鐘。
   第一次要在 repo 的 Settings → Pages → Build and deployment → Source 選「GitHub Actions」（只要設一次）。
 - 本機：直接用瀏覽器打開 **`設計稿.html`**（雙擊就好，不用架伺服器、不用登入）。
 

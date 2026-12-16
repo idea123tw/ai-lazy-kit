@@ -1,6 +1,6 @@
 {
  "_lang": "Español",
- "app.title": "AI Image Kit",
+ "app.title": "AI Lazy Kit",
  "app.opening": "Abriendo…",
  "app.gone_title": "Esta ventana ya no se usa",
  "app.gone_text": "Ciérrala y vuelve a abrirla desde el icono “{icon}” del escritorio.",
@@ -322,7 +322,7 @@
  "lock.text_it": "Algunas cosas que el kit necesita están bloqueadas. Pide al equipo de IT de tu empresa que las permita:",
  "lock.text": "Soluciona los puntos de abajo y haz clic en “Volver a comprobar”:",
  "lock.copy": "Copiar la nota para IT",
- "lock.copy_head": "AI Image Kit necesita que se permita lo siguiente:",
+ "lock.copy_head": "AI Lazy Kit necesita que se permita lo siguiente:",
  "lock.checking": "Comprobando…",
  "lock.recheck_it": "IT ya lo ha hecho, volver a comprobar",
  "lock.recheck": "Volver a comprobar",

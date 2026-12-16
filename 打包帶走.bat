@@ -1,5 +1,5 @@
 @echo off
-rem Pack the files ai-image-kit needs but git does not track (img\, account names,
+rem Pack the files ai-lazy-kit needs but git does not track (img\, account names,
 rem window language, the pinned gemini-webapi version, Claude Code memory) into a zip
 rem on the Desktop, keeping the folder layout. Also warns about uncommitted / unpushed work.
 rem The list lives in tools\carry\carry.ps1. On the new computer run the restore .bat.

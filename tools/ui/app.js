@@ -1,4 +1,4 @@
-// 「AI 畫圖」視窗的畫面：每 1～2 秒問一次 /api/state，照狀態畫出來（畫面照 docs/設計稿/ 的稿子）。
+// 「AI 懶人包」視窗的畫面：每 1～2 秒問一次 /api/state，照狀態畫出來（畫面照 docs/設計稿/ 的稿子）。
 // 使用者打的字（描述、帳號名字）一律用 textContent 放進去，不用 innerHTML。
 // 畫面上的字都在 /ui/i18n/<語言>.json（t("鍵")），伺服器（app.py）也用同一份；日期、時間照語言排（Intl）。
 "use strict";
@@ -316,7 +316,7 @@ function draw(force) {
   if (ui.gone) {
     main.replaceChildren(h("div", { class: "center" },
       h("h2", { text: t("app.gone_title") }),
-      h("p", { text: t("app.gone_text", { icon: "AI 畫圖" }) })));
+      h("p", { text: t("app.gone_text", { icon: "AI 懶人包" }) })));
     return;
   }
   if (!S) return;

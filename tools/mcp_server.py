@@ -32,7 +32,7 @@ from kitrun import ROOT, run_kit, stream_kit  # noqa: E402
 from services import get, transcribers  # noqa: E402
 from prompting import MAX_PROMPT, SHAPES, shape_prompt  # noqa: E402
 
-NAME = "ai-image-kit"
+NAME = "ai-lazy-kit"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")  # 新的在前
 WAIT = float(os.environ.get("AI_KIT_MCP_WAIT") or 25)
 IMG = ROOT / "img"
@@ -47,7 +47,7 @@ WORDS = {"draw": {"doing": "還在畫", "made": "畫好了", "fail": "沒有畫�
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".ogg", ".oga", ".opus", ".flac", ".wma", ".amr", ".webm", ".mp4", ".mov")
 
 INSTRUCTIONS = (
-    "AI 畫圖懶人包：用使用者自己的 Muse、Gemini 帳號畫圖、做影片（不用 API 金鑰），有好幾個帳號時會自己輪流用、用完換下一個。\n"
+    "AI 懶人包：用使用者自己的 Muse、Gemini 帳號畫圖、做影片（不用 API 金鑰），有好幾個帳號時會自己輪流用、用完換下一個。\n"
     "- 畫圖用 draw_image（20～60 秒），做影片用 make_video（1～3 分鐘），錄音轉逐字稿用 transcribe_audio"
     "（先用 NotebookLM 整個錄音一次轉，一小時的錄音大約一兩分鐘；要分說話的人就指定 gemini：長的錄音切成 20 分鐘一段轉，一小時大約 2 到 5 分鐘）。開始前先跟使用者說大約要等多久。\n"
     "- 參考圖：draw_image 給 reference_images（圖檔的絕對路徑），會照著參考圖畫。\n"
@@ -488,7 +488,7 @@ def handle(msg: dict) -> None:
         send({"jsonrpc": "2.0", "id": mid, "result": {
             "protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
             "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": NAME, "title": "AI 畫圖懶人包", "version": _version()},
+            "serverInfo": {"name": NAME, "title": "AI 懶人包", "version": _version()},
             "instructions": INSTRUCTIONS}})
     elif method == "ping":
         send({"jsonrpc": "2.0", "id": mid, "result": {}})

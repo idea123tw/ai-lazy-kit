@@ -9,7 +9,7 @@
 - Claude Code：claude mcp add --scope user（它自己的指令，不直接改它的設定檔）。
 - OpenCode 2.x：opencode mcp add --global。
 - OpenCode 1.x 沒有不用問答的指令：改 ~/.config/opencode/opencode.json（1.x 的格式：mcp 底下直接放名字），
-  改之前留一份 .ai-image-kit.bak；檔案有註解、讀不懂就不動它，印出要加的那段。
+  改之前留一份 .ai-lazy-kit.bak；檔案有註解、讀不懂就不動它，印出要加的那段。
 """
 import json
 import os
@@ -20,7 +20,8 @@ from pathlib import Path
 
 import updater
 
-NAME = "ai-image-kit"
+NAME = "ai-lazy-kit"
+OLD_NAME = "ai-image-kit"  # 1.3 以前的名字：登記、拿掉時順便清掉，不要留兩個
 SERVER = updater.ROOT / "tools" / "mcp_server.py"
 OPENCODE_TIMEOUT = 120000  # OpenCode 1.x 預設 30 秒就放棄一個工具；畫圖每次最多等 25 秒，留寬一點
 
@@ -47,6 +48,7 @@ def claude_registered(claude: str) -> bool:
 
 
 def claude_setup(claude: str, cmd: list[str]) -> str:
+    _run([claude, "mcp", "remove", OLD_NAME, "--scope", "user"], timeout=60)
     _run([claude, "mcp", "remove", NAME, "--scope", "user"], timeout=60)  # 舊的位置先拿掉（沒有也沒關係）
     code, out = _run([claude, "mcp", "add", "--scope", "user", NAME, "--", *cmd])
     if code != 0:
@@ -55,6 +57,7 @@ def claude_setup(claude: str, cmd: list[str]) -> str:
 
 
 def claude_remove(claude: str) -> str:
+    _run([claude, "mcp", "remove", OLD_NAME, "--scope", "user"], timeout=60)
     code, _ = _run([claude, "mcp", "remove", NAME, "--scope", "user"], timeout=60)
     return "Claude Code：拿掉了" if code == 0 else "Claude Code：本來就沒有登記"
 
@@ -109,6 +112,7 @@ def opencode_registered(opencode: str) -> bool:
 def opencode_setup(opencode: str, cmd: list[str]) -> str:
     major = opencode_major(opencode)
     if major is not None and major >= 2:
+        _run([opencode, "mcp", "remove", OLD_NAME, "--global"])
         code, out = _run([opencode, "mcp", "add", NAME, "--global", "--", *cmd])
         if code == 0:
             return "OpenCode：登記好了（每個專案都看得到；已經開著的 OpenCode 要重開一次）"
@@ -123,6 +127,7 @@ def opencode_setup(opencode: str, cmd: list[str]) -> str:
     mcp = data.setdefault("mcp", {})
     if not isinstance(mcp, dict):
         return f"OpenCode：{path} 的 mcp 格式看不懂，沒有改它"
+    mcp.pop(OLD_NAME, None)
     mcp[NAME] = opencode_entry(cmd)
     try:
         _save(path, data)
@@ -134,13 +139,16 @@ def opencode_setup(opencode: str, cmd: list[str]) -> str:
 def opencode_remove(opencode: str) -> str:
     major = opencode_major(opencode)
     if major is not None and major >= 2:
+        _run([opencode, "mcp", "remove", OLD_NAME, "--global"])
         code, _ = _run([opencode, "mcp", "remove", NAME, "--global"])
         return "OpenCode：拿掉了" if code == 0 else "OpenCode：沒有拿掉（可能本來就沒有，或要在 OpenCode 裡 /mcps 拿掉）"
     path = opencode_config()
     data = _load(path)
-    if not data or NAME not in (data.get("mcp") or {}):
+    names = [n for n in (NAME, OLD_NAME) if n in ((data or {}).get("mcp") or {})]
+    if not names:
         return "OpenCode：本來就沒有登記"
-    del data["mcp"][NAME]
+    for n in names:
+        del data["mcp"][n]
     _save(path, data)
     return "OpenCode：拿掉了"
 

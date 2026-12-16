@@ -1,4 +1,4 @@
-"""「AI 畫圖」視窗的多國語系（#26）。
+"""「AI 懶人包」視窗的多國語系（#26）。
 
 - 語言檔：tools/ui/i18n/<語言>.json（一個語言一個檔，鍵都一樣；tests/test_i18n.py 檢查）。
   視窗的伺服器（app.py，這支的 t()）和畫面（app.js 的 t()）用同一份。
@@ -25,8 +25,8 @@ FALLBACK = "en"    # Windows 的語言不在 LANGS 裡時用這個
 DIR = Path(__file__).resolve().parent / "ui" / "i18n"
 HOME = Path(os.environ.get("AI_KIT_HOME") or Path.home() / ".ai-image-kit")
 SETTINGS = HOME / "settings.json"
-# 視窗的名字（Windows 工作列上的標題）：找已經開著的視窗時，每一種都要認得
-TITLES = ("AI 畫圖", "AI 画图", "AI Image Kit")
+# 視窗的名字（Windows 工作列上的標題）：找已經開著的視窗時，每一種都要認得（後面三個是 1.3 以前的名字）
+TITLES = ("AI 懶人包", "AI 懒人包", "AI Lazy Kit", "AI 畫圖", "AI 画图", "AI Image Kit")
 
 _tables: dict[str, dict] = {}
 _lock = threading.Lock()

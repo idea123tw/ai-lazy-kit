@@ -1,4 +1,4 @@
-<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>0 設計原則・AI 畫圖懶人包 設計稿教科書</title><style>
+<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>0 設計原則・AI 懶人包 設計稿教科書</title><style>
 :root{--ink:#2B2620;--sub:#6E6359;--line:#E8E1D7;--bg:#FBF8F3;--cream:#F4EEE5;--surface:#FFFFFF;--brand:#C4502C;--brand-dark:#A8401F;
 --brand-soft:#FCEAE3;--teal:#1E7770;--teal-soft:#E2F2EF;--sun:#FFF5DB;--shadow:0 1px 2px rgba(60,40,20,.06),0 6px 22px rgba(60,40,20,.08)}
 *{box-sizing:border-box}
@@ -133,7 +133,7 @@ color:inherit;text-decoration:none;box-shadow:var(--shadow)}
   .pager{grid-template-columns:1fr}
   .doc{padding:18px 14px 40px;font-size:16px}
 }
-</style></head><body><header class='site'><a class='brand' href='../設計稿.html'><img src='../素材/圖/app-icon.webp' alt=''><b>AI 畫圖懶人包</b><span>設計稿</span></a><nav class='switch' aria-label='切換'><a href='../設計稿.html'>設計稿總覽</a><a href='../book/index.html' aria-current='page'>教科書</a></nav><span class='stat'>25 張稿子 · 8 章</span></header><section class='chead narrow'><div class='in'><img class='pic' src='../素材/圖/site-principles.webp' alt=''><div class='grow'><div class='crumb'><a href='index.html'>目錄</a> › 第 0 章</div><h1>設計原則</h1><div class='meta'>做每個畫面之前先看的規矩：給誰用、用字、顏色和樣式、插圖。後面每一章的稿子都照這些做。</div></div></div></section><main class='doc'><nav class='jump' aria-label='這一章的段落'><div><span>樣式規範</span><a href='#s1'>給誰用</a><a href='#s2'>用字</a><a href='#s3'>顏色和樣式</a><a href='#s4'>版面</a><a href='#s5'>插圖和範例圖</a></div><div><span>每個部分的說明</span><a href='#n1'>#12 視窗裡畫圖、做影片</a><a href='#n2'>#16 一次畫好幾張：分給不同帳號同時畫</a><a href='#n3'>設計稿網站本身（#20）</a><a href='#n4'>#25 視窗的逐字稿分頁</a><a href='#n5'>#26 視窗的多國語系</a></div></nav><p>「AI 畫圖」視窗（<code>tools/app.py</code>、<code>tools/ui/</code>）的畫面都照這份做。每個畫面長什麼樣子在 <code>docs/設計稿/</code>（看 <code>設計稿.html</code>）。 視窗只是輔助：主要用法還是使用者跟自己的 AI 說話，AI 照 <code>AGENTS.md</code> 跑 <code>kit</code> 指令。視窗能做的事，<code>kit</code> 指令都要能做。</p>
+</style></head><body><header class='site'><a class='brand' href='../設計稿.html'><img src='../素材/圖/app-icon.webp' alt=''><b>AI 懶人包</b><span>設計稿</span></a><nav class='switch' aria-label='切換'><a href='../設計稿.html'>設計稿總覽</a><a href='../book/index.html' aria-current='page'>教科書</a></nav><span class='stat'>25 張稿子 · 8 章</span></header><section class='chead narrow'><div class='in'><img class='pic' src='../素材/圖/site-principles.webp' alt=''><div class='grow'><div class='crumb'><a href='index.html'>目錄</a> › 第 0 章</div><h1>設計原則</h1><div class='meta'>做每個畫面之前先看的規矩：給誰用、用字、顏色和樣式、插圖。後面每一章的稿子都照這些做。</div></div></div></section><main class='doc'><nav class='jump' aria-label='這一章的段落'><div><span>樣式規範</span><a href='#s1'>給誰用</a><a href='#s2'>用字</a><a href='#s3'>顏色和樣式</a><a href='#s4'>版面</a><a href='#s5'>插圖和範例圖</a></div><div><span>每個部分的說明</span><a href='#n1'>#12 視窗裡畫圖、做影片</a><a href='#n2'>#16 一次畫好幾張：分給不同帳號同時畫</a><a href='#n3'>設計稿網站本身（#20）</a><a href='#n4'>#25 視窗的逐字稿分頁</a><a href='#n5'>#26 視窗的多國語系</a></div></nav><p>「AI 懶人包」視窗（<code>tools/app.py</code>、<code>tools/ui/</code>）的畫面都照這份做。每個畫面長什麼樣子在 <code>docs/設計稿/</code>（看 <code>設計稿.html</code>）。 視窗只是輔助：主要用法還是使用者跟自己的 AI 說話，AI 照 <code>AGENTS.md</code> 跑 <code>kit</code> 指令。視窗能做的事，<code>kit</code> 指令都要能做。</p>
 <h3 id='s1'>給誰用</h3>
 <p>使用者多半沒有程式背景，可能是長輩，也可能用公司的電腦。所以：</p>
 <ul>
@@ -276,7 +276,7 @@ color:inherit;text-decoration:none;box-shadow:var(--shadow)}
 <p>設計稿網站有兩頁：總覽頁 <code>設計稿.html</code>（做的人一次看很多張）和教科書 <code>book/</code>（沒參與的人從頭讀）。 稿子本身照視窗的樣式做；網站的外框也用同一套顏色、字型、圓角，看起來像同一個產品，不要搶稿子的戲。 產生網站的程式：<code>tools/design/site_shell.py</code>（共用的上方列、下方列、插圖）、<code>build_viewer.py</code>、<code>build_book.py</code>。</p>
 <h4>兩頁共用</h4>
 <ul>
-<li>上方列（白底）：App 圖示、「AI 畫圖懶人包」、灰色小字「設計稿」；中間是「設計稿總覽／教科書」切換，長得跟視窗的「畫圖／做影片」分頁一樣；右邊寫共幾張稿子、幾個主題。</li>
+<li>上方列（白底）：App 圖示、「AI 懶人包」、灰色小字「設計稿」；中間是「設計稿總覽／教科書」切換，長得跟視窗的「畫圖／做影片」分頁一樣；右邊寫共幾張稿子、幾個主題。</li>
 <li>每個主題（章）一張插圖，跟視窗的插圖同一個畫風，用 Muse 畫：畫圖＝畫架、做影片＝攝影機、帳號＝三張有進度條的卡片、設計原則＝筆記本和調色盤；新增帳號、空的狀態、錯誤沿用視窗裡的插圖。沒有插圖的主題用 App 圖示。</li>
 <li>插圖是白底，放在奶油色上用 <code>mix-blend-mode: multiply</code>。</li>
 <li>不放外部字型、外部連結；窄螢幕（手機）也要看得到全部內容，不要出現左右捲軸（稿子本身除外）。</li>
@@ -290,7 +290,7 @@ color:inherit;text-decoration:none;box-shadow:var(--shadow)}
 </ul>
 <h4>教科書</h4>
 <ul>
-<li>首頁：左邊書名「『AI 畫圖』視窗是怎麼設計的」、一句話、幾章幾張、「從第 0 章開始讀」（珊瑚橘主要按鈕）和「看全部設計稿」；右邊主視覺插圖（圓角）。 下面「先記住這幾條」是 <code>art-style.md</code>「給誰用」的開頭那句和前三條（程式直接讀，改 art-style 就跟著變；「字要大：…」冒號或句號前面當標題）， 再來是章節卡片（插圖、第幾章、章名、幾張、最新的兩張標題）。第 0 章的卡片是淺黃色。</li>
+<li>首頁：左邊書名「『AI 懶人包』視窗是怎麼設計的」、一句話、幾章幾張、「從第 0 章開始讀」（珊瑚橘主要按鈕）和「看全部設計稿」；右邊主視覺插圖（圓角）。 下面「先記住這幾條」是 <code>art-style.md</code>「給誰用」的開頭那句和前三條（程式直接讀，改 art-style 就跟著變；「字要大：…」冒號或句號前面當標題）， 再來是章節卡片（插圖、第幾章、章名、幾張、最新的兩張標題）。第 0 章的卡片是淺黃色。</li>
 <li>章節頁：上面一條章節標頭（麵包屑、章名、幾張、插圖），下面稿子卡片；最下面「上一章／下一章」是看得到章名和插圖的卡片，最後一章的下一個是回目錄。</li>
 <li>單張頁：標題列有票號和「看原尺寸 ↗」，稿子縮到看得完整（手機最小 45%，太寬就在框裡左右滑），最下面「上一張／下一張」寫出那一張的標題，跨章的寫「· 第幾章」。</li>
 <li>第 0 章（設計原則）：內容和上面那一條都收窄到好讀的寬度；上面的跳轉列分兩排：「樣式規範」（art-style 的每一段）、「每個部分的說明」（<code>說明/</code> 的每一篇）。 說明的標題跟 art-style 的段落同一層，裡面的小標低一層；程式碼區塊照原樣排（流程圖才不會亂掉）。</li>
@@ -301,7 +301,7 @@ color:inherit;text-decoration:none;box-shadow:var(--shadow)}
 <ul>
 <li>按「開始轉逐字稿」就是跑 <code>kit transcribe &quot;錄音檔&quot; &quot;另外的要求&quot;</code>（<code>AI_KIT_EVENTS=1</code>）。選了服務才加 <code>--via</code>；「自動」時換服務、切錄音都交給 kit，跟 AI 下的指令一樣。</li>
 <li>逐字稿存在<b>錄音旁邊</b>（同名的 <code>.txt</code>），所以要拿到錄音的完整路徑：用 Windows 自己的選檔案視窗（<code>GetOpenFileNameW</code>），不用網頁的上傳。 網頁的上傳拿不到路徑，還要把幾百 MB 的錄音從畫面傳給本機的服務。</li>
-<li>選檔案的視窗是另一個程式（app.py）開的，Windows 會把它放在「AI 畫圖」後面：開出來後找到它、帶到最前面（跟「打開資料夾」一樣）。</li>
+<li>選檔案的視窗是另一個程式（app.py）開的，Windows 會把它放在「AI 懶人包」後面：開出來後找到它、帶到最前面（跟「打開資料夾」一樣）。</li>
 </ul>
 <h4>用哪個</h4>
 <ul>
@@ -348,7 +348,7 @@ color:inherit;text-decoration:none;box-shadow:var(--shadow)}
 <li>原文是繁體中文（<code>zh-TW.json</code>），其他語言少了哪個鍵就用它。改字的時候 14 個檔一起改。</li>
 <li><code>{名字}</code> 換成參數。中文的話，數字結尾的參數後面接中文時空一格（「帳號 3 登入好了」，跟 kit 的寫法一樣）；日文、韓文照它們的習慣不空（「3枚」「3장」）。</li>
 <li>單複數：參數 <code>n</code> 是數字時，有「鍵#one」「鍵#few」就用它（照 <code>Intl.PluralRules</code>）。英文的 1 part／2 parts、俄文的三種寫法。</li>
-<li>視窗的名字：中文「AI 畫圖」（简体「AI 画图」），其他語言「AI Image Kit」。Windows 工作列上的標題跟著換，找已經開著的視窗時三個都認得（<code>i18n.TITLES</code>）。</li>
+<li>視窗的名字：中文「AI 懶人包」（简体「AI 懒人包」），其他語言「AI Lazy Kit」。Windows 工作列上的標題跟著換，找已經開著的視窗時三個都認得（<code>i18n.TITLES</code>）。</li>
 </ul>
 <h4>日期、時間</h4>
 <ul>
@@ -367,7 +367,7 @@ color:inherit;text-decoration:none;box-shadow:var(--shadow)}
 <li>英文、德文、俄文的字比較長：分頁、張數、形狀這些小按鈕用短的字；右邊那一欄、整排寬的按鈕可以換行。不要出現左右捲軸。</li>
 <li>每個語言都用假帳號、假 kit 跑過一遍主要畫面截圖檢查（超出框、漏翻、沒換掉的參數）。</li>
 <li>服務名稱 Muse、Gemini 不翻。</li>
-</ul><nav class='pager'><a class='prev' href='index.html'><i>‹</i><img class='pic' src='../素材/圖/app-icon.webp' alt=''><span class='t'><small>回到</small><b>目錄</b></span></a><a class='next' href='empty.html'><span class='t'><small>下一章 · 第 1 章</small><b>空的狀態</b></span><img class='pic' src='../素材/圖/empty-works.webp' alt=''><i>›</i></a></nav></main><footer class='site'><img src='../素材/圖/app-icon.webp' alt=''><span>AI 畫圖懶人包 設計稿</span><span class='dot'>·</span><span>稿子裡的帳號、用量都是示範用的；圖是 Muse 畫的</span></footer><script>
+</ul><nav class='pager'><a class='prev' href='index.html'><i>‹</i><img class='pic' src='../素材/圖/app-icon.webp' alt=''><span class='t'><small>回到</small><b>目錄</b></span></a><a class='next' href='empty.html'><span class='t'><small>下一章 · 第 1 章</small><b>空的狀態</b></span><img class='pic' src='../素材/圖/empty-works.webp' alt=''><i>›</i></a></nav></main><footer class='site'><img src='../素材/圖/app-icon.webp' alt=''><span>AI 懶人包 設計稿</span><span class='dot'>·</span><span>稿子裡的帳號、用量都是示範用的；圖是 Muse 畫的</span></footer><script>
 function fitAll(){document.querySelectorAll('[data-w]').forEach(function(box){
   var f=box.querySelector('iframe');var w=+box.dataset.w,h=+box.dataset.h;
   var k=Math.min(1,box.clientWidth/w);if(box.dataset.min){k=Math.max(k,+box.dataset.min);}

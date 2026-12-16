@@ -30,7 +30,7 @@ BOOK = DESIGN / "book"
 ART_STYLE = ROOT / "docs" / "art-style.md"
 NOTES = DESIGN / "說明"
 
-TITLE = "AI 畫圖懶人包 設計稿教科書"
+TITLE = "AI 懶人包 設計稿教科書"
 P = "../"   # 從 book/ 回到 docs/設計稿/
 # 讀的順序：照使用者會走的路（第一次打開 → 新增帳號 → 畫圖 → 做影片 → 看剩多少），最後是出錯的時候
 ORDER = ["empty", "login", "draw", "video", "transcribe", "accounts", "lang", "errors", "ui"]
@@ -389,7 +389,7 @@ def build() -> dict[str, str]:
                                [esc_title(b, name) for name, b in chapters[p][:2]]))
     files["index.html"] = page(TITLE, (
         "<section class='band'><div class='hero'><div class='say'>"
-        "<div class='eyebrow'>設計稿教科書</div><h1>「AI 畫圖」視窗<br>是怎麼設計的</h1>"
+        "<div class='eyebrow'>設計稿教科書</div><h1>「AI 懶人包」視窗<br>是怎麼設計的</h1>"
         "<p>讓不太會用電腦的人也能用 Muse、Gemini 畫圖、做影片、管好幾個帳號。每個畫面怎麼設計、為什麼這樣做，都寫在這裡。"
         "先讀第 0 章的原則，再挑有興趣的章節看。</p>"
         f"<div class='facts'><span><b>{len(order)}</b>章</span><span><b>{total}</b>張設計稿</span><span>第 0 章是設計原則</span></div>"

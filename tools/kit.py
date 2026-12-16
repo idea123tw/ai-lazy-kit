@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["websocket-client", "gemini_webapi"]
 # ///
-"""AI 畫圖懶人包的 Python 入口（由 tools/kit.ps1 呼叫；使用者和 AI 都用 kit.ps1，不用直接跑這支）。
+"""AI 懶人包的 Python 入口（由 tools/kit.ps1 呼叫；使用者和 AI 都用 kit.ps1，不用直接跑這支）。
 
 用法：
   uv run tools/kit.py draw [--via 服務] "描述"   畫一張圖（沒寫 --via 就用 Muse）

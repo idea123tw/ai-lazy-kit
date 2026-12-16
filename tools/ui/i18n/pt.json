@@ -1,6 +1,6 @@
 {
  "_lang": "Português",
- "app.title": "AI Image Kit",
+ "app.title": "AI Lazy Kit",
  "app.opening": "Abrindo…",
  "app.gone_title": "Esta janela não está mais em uso",
  "app.gone_text": "Feche-a e abra de novo pelo ícone “{icon}” na sua área de trabalho.",
@@ -323,7 +323,7 @@
  "lock.text_it": "Algumas coisas de que o kit precisa estão bloqueadas. Peça para a equipe de TI da sua empresa liberar:",
  "lock.text": "Resolva os itens abaixo e clique em “Verificar de novo”:",
  "lock.copy": "Copiar o recado para a TI",
- "lock.copy_head": "O AI Image Kit precisa que isto seja liberado:",
+ "lock.copy_head": "O AI Lazy Kit precisa que isto seja liberado:",
  "lock.checking": "Verificando…",
  "lock.recheck_it": "A TI já resolveu, verificar de novo",
  "lock.recheck": "Verificar de novo",

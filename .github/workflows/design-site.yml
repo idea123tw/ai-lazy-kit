@@ -1,5 +1,5 @@
 # 設計稿網站：把 docs/設計稿 的設計稿和教科書放到 GitHub Pages，用瀏覽器直接看。
-#   網址：https://idea123tw.github.io/ai-image-kit/（首頁就是設計稿；教科書在 book/）
+#   網址：https://idea123tw.github.io/ai-lazy-kit/（首頁就是設計稿；教科書在 book/）
 #
 # 什麼時候更新：推到 main、而且 docs/設計稿 或 docs/art-style.md 有改的時候；也可以在 Actions 頁面手動按 Run workflow。
 # 第一次要在 repo 的 Settings → Pages → Source 選「GitHub Actions」（只要設一次）。

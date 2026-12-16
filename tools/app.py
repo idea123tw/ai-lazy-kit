@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["websocket-client"]
 # ///
-"""「AI 畫圖」視窗：桌面上的「AI 畫圖」圖示、或 kit.ps1 app 打開的視窗。
+"""「AI 懶人包」視窗：桌面上的「AI 懶人包」圖示、或 kit.ps1 app 打開的視窗。
 
 怎麼做的：
 - 這支是一個只綁 127.0.0.1 的小網頁服務（別台電腦連不到、不會跳防火牆視窗、不用管理員權限），畫面在 tools/ui/。
@@ -1526,7 +1526,7 @@ def open_app_window(url: str) -> subprocess.Popen | None:
 
 
 def find_app_window() -> int | None:
-    """找已經開著的「AI 畫圖」視窗（Chrome App 模式的視窗標題就是網頁標題）"""
+    """找已經開著的「AI 懶人包」視窗（Chrome App 模式的視窗標題就是網頁標題）"""
     try:
         from ctypes import wintypes
         user32 = ctypes.windll.user32
@@ -1584,7 +1584,7 @@ def top_windows() -> dict[int, tuple[str, str]]:
 
 
 def front_new_window(before: dict[int, tuple[str, str]], folder: Path | None, wait: float = 8) -> None:
-    """按「打開資料夾」「打開」之後，檔案總管、看圖程式的視窗會開在「AI 畫圖」後面（Windows 只讓使用者正在用的程式
+    """按「打開資料夾」「打開」之後，檔案總管、看圖程式的視窗會開在「AI 懶人包」後面（Windows 只讓使用者正在用的程式
     把視窗放到最前面），使用者以為沒反應。在背景等那個新視窗出來（最多 wait 秒），把它帶到前面。
     folder：打開的是資料夾時，先找檔案總管的視窗；檔案總管沿用已經開著的那個 img 視窗時，就把那個帶到前面。"""
     if not before and not folder:
@@ -1612,7 +1612,7 @@ def front_new_window(before: dict[int, tuple[str, str]], folder: Path | None, wa
 
 def open_file_dialog(title: str, start: Path | None = None) -> str | None:
     """Windows 自己的「開啟舊檔」視窗（GetOpenFileNameW），只列錄音檔。回傳選的完整路徑；按取消回 None。
-    在背景的執行緒呼叫：它會等使用者選完才回來。開出來的視窗會在「AI 畫圖」後面，所以另外找到它、帶到前面。"""
+    在背景的執行緒呼叫：它會等使用者選完才回來。開出來的視窗會在「AI 懶人包」後面，所以另外找到它、帶到前面。"""
     try:
         from ctypes import wintypes
         comdlg = ctypes.windll.comdlg32

@@ -1,29 +1,29 @@
-# AI 畫圖懶人包：免費、不用 API，用中文叫 AI 幫你用 Muse 和 Gemini 畫圖
+# AI 懶人包：畫圖、做影片、錄音轉逐字稿，免費、不用 API
 
-這個資料夾讓你的 AI 助手（OpenCode、Claude Code…）可以幫你叫 **Muse** 和 **Gemini** 畫圖。
-你只要用中文說「畫一張…」，圖就會存進 `img` 資料夾。
+這個資料夾讓你的 AI 助手（OpenCode、Claude Code…）可以幫你用 **Muse**、**Gemini**、**NotebookLM** 畫圖、做影片、把錄音轉成逐字稿。
+你只要用中文說「畫一張…」，圖就會存進 `img` 資料夾。裡面用的都是**非官方**的開源小工具，登入你自己的網頁帳號來用。
 
 - **不用申請 API**、不用 API 金鑰：用的是你在網頁上登入的帳號，跟你自己打開網頁畫圖一樣。
 - **不用寫程式、不用點任何程式檔**：下載、安裝、登入都由 AI 幫你做，你只要照它說的登入、按「允許」。
 - **不會動到你平常用的 Chrome**：另外開一個專門給 AI 用的 Chrome 身分。
 - **也能附參考圖畫、把錄音轉成逐字稿**：「照這張圖的風格畫…」「把這個會議錄音轉成逐字稿」（[看說明](#附參考圖畫)）。
-- **也有視窗可以點**：設定好之後，桌面會多一個「**AI 畫圖**」圖示，不用打字也能畫圖、做影片、轉逐字稿、看每個帳號還剩多少；視窗有 English、日本語… 14 種語言（[看說明](#不想打字點桌面的ai-畫圖圖示)）。
+- **也有視窗可以點**：設定好之後，桌面會多一個「**AI 懶人包**」圖示，不用打字也能畫圖、做影片、轉逐字稿、看每個帳號還剩多少；視窗有 English、日本語… 14 種語言（[看說明](#不想打字點桌面的ai-懶人包圖示)）。
 
-![「AI 畫圖」視窗：寫描述、選形狀和張數，右邊是每個帳號還剩多少](docs/截圖/視窗-畫圖.png)
+![「AI 懶人包」視窗：寫描述、選形狀和張數，右邊是每個帳號還剩多少](docs/截圖/視窗-畫圖.png)
 
 > 只支援 **Windows 10、11**，要有 **Google Chrome**。
 
 ### 沒有 AI 助手？三步就好
 
-1. **下載**：下載 <https://github.com/idea123tw/ai-image-kit/releases/latest/download/ai-image-kit.zip>，在 zip 上按右鍵 →「**全部解壓縮**」。
-   放哪裡都可以，建議 `C:\ai-image-kit`；不要放在 OneDrive 會同步的地方（桌面、「文件」常常是）。
+1. **下載**：下載 <https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zip>，在 zip 上按右鍵 →「**全部解壓縮**」。
+   放哪裡都可以，建議 `C:\ai-lazy-kit`；不要放在 OneDrive 會同步的地方（桌面、「文件」常常是）。
 2. **安裝**：打開解壓縮出來的資料夾，**點兩下「第一次安裝」**。
    - 跳出藍色的「Windows 已保護您的電腦」：按「**其他資訊**」→「**仍要執行**」。
-   - 黑色視窗會跑 1 到 3 分鐘，裝好會自己打開「AI 畫圖」視窗。
+   - 黑色視窗會跑 1 到 3 分鐘，裝好會自己打開「AI 懶人包」視窗。
    - 防毒軟體（例如 PC-cillin）跳出「可疑檔案已封鎖」：先按確定，視窗會告訴你怎麼處理（把一個資料夾加進防毒的例外清單，再點一次「第一次安裝」）。
 3. **登入**：在視窗按「**＋ 新增帳號**」，在跳出來的 Chrome 視窗登入 Muse（要用 Gemini 的話也登入 Google），**登入好把那個 Chrome 視窗關掉**。
 
-之後每次點**桌面的「AI 畫圖」圖示**就能畫圖。懶人包資料夾搬了位置的話，再點一次「第一次安裝」就好。
+之後每次點**桌面的「AI 懶人包」圖示**就能畫圖。懶人包資料夾搬了位置的話，再點一次「第一次安裝」就好。
 
 ---
 
@@ -53,19 +53,19 @@
    - 打開後，點對話框下面的**模型名稱**，在「選擇模型」清單裡挑一個寫著「**免費**」的。不用登入。
    - 有 Claude Code 的話也可以用，做法一樣。
 
-> ⚠ Muse 和 Gemini 的小工具都**不是官方做的**。請先看 [第 9 節](#9-風險和授權)。
+> ⚠ Muse、Gemini、NotebookLM 的小工具都**不是官方做的**。請先看 [第 9 節](#9-風險和授權)。
 
 ## 2. 叫 AI 下載懶人包
 
 打開 OpenCode，把下面這句話整句複製，貼到對話框，按送出：
 
-> 請幫我下載這個檔案：https://github.com/idea123tw/ai-image-kit/releases/latest/download/ai-image-kit.zip ，解壓縮到 C:\ai-image-kit（打開這個資料夾就要看到 README.md），做完告訴我。
+> 請幫我下載這個檔案：https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zip ，解壓縮到 C:\ai-lazy-kit（打開這個資料夾就要看到 README.md），做完告訴我。
 
-- 它問你可不可以執行、可不可以存取 `C:\ai-image-kit` 的話，按「**允許**」。
-- 做完之後，`C:\ai-image-kit` 裡會有：
+- 它問你可不可以執行、可不可以存取 `C:\ai-lazy-kit` 的話，按「**允許**」。
+- 做完之後，`C:\ai-lazy-kit` 裡會有：
 
 ```
-C:\ai-image-kit\
+C:\ai-lazy-kit\
 ├─ AGENTS.md         給 AI 看的說明（OpenCode 會讀）
 ├─ CLAUDE.md         給 AI 看的說明（Claude Code 會讀）
 ├─ README.md         就是你正在看的這份
@@ -78,8 +78,8 @@ C:\ai-image-kit\
 <details>
 <summary>不想叫 AI 下載的話：自己下載</summary>
 
-1. 下載 <https://github.com/idea123tw/ai-image-kit/releases/latest/download/ai-image-kit.zip>（不要用網頁上綠色的 Code → Download ZIP，那個解出來的資料夾名稱不一樣）。
-2. 在 zip 上按右鍵 →「全部解壓縮」，位置改成 **`C:\ai-image-kit`**，按「解壓縮」。不要放在 OneDrive、桌面、「文件」裡。
+1. 下載 <https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zip>（不要用網頁上綠色的 Code → Download ZIP，那個解出來的資料夾名稱不一樣）。
+2. 在 zip 上按右鍵 →「全部解壓縮」，位置改成 **`C:\ai-lazy-kit`**，按「解壓縮」。不要放在 OneDrive、桌面、「文件」裡。
 
 </details>
 
@@ -89,12 +89,12 @@ AI 要在這個資料夾裡，才讀得到 `AGENTS.md`、知道怎麼畫圖。
 
 1. 在 OpenCode 對話框**下面**，點專案名稱（一開始是「**預設專案**」）。
 2. 選「**新增專案**」。
-3. 在跳出來的視窗，選 **C 槽**的 **`ai-image-kit`** 資料夾，按「**選擇資料夾**」。
-4. 對話框下面的專案名稱變成 `ai-image-kit` 就對了。之後打開 OpenCode，從這裡切到 `ai-image-kit` 就好。
+3. 在跳出來的視窗，選 **C 槽**的 **`ai-lazy-kit`** 資料夾，按「**選擇資料夾**」。
+4. 對話框下面的專案名稱變成 `ai-lazy-kit` 就對了。之後打開 OpenCode，從這裡切到 `ai-lazy-kit` 就好。
 
 ## 4. 叫 AI 幫你設定（安裝、登入）
 
-在 `ai-image-kit` 這個專案裡，跟 AI 說：
+在 `ai-lazy-kit` 這個專案裡，跟 AI 說：
 
 > 幫我設定
 
@@ -130,9 +130,9 @@ AI 會照 `AGENTS.md` 一步一步做，每一步都會跟你說結果：
 
 跟 AI 說「**還剩多少**」。它會一個帳號一個帳號查（一個帳號大約 15 秒），告訴你 Muse、Gemini 各還剩幾 %、什麼時候恢復。
 
-### 不想打字？點桌面的「AI 畫圖」圖示
+### 不想打字？點桌面的「AI 懶人包」圖示
 
-設定好之後，桌面上會有一個「**AI 畫圖**」圖示。點它會打開一個視窗，不用打字也能畫圖、轉逐字稿：
+設定好之後，桌面上會有一個「**AI 懶人包**」圖示。點它會打開一個視窗，不用打字也能畫圖、轉逐字稿：
 
 - **畫圖、做影片**：在「想畫什麼？」寫描述，選橫的、直的或方形，按「**開始畫圖**」。畫好會顯示大圖，可以直接打開、打開資料夾，或「**轉成 PNG**」（舊版 PowerPoint 放不進 .webp）。
   「**張數**」選 2～4 張，有好幾個帳號時會分給不同帳號**同時畫**，畫好一張就先出現一張；有沒畫出來的，可以按「補畫」只補那幾張。
@@ -189,11 +189,11 @@ AI 會照 `AGENTS.md` 一步一步做，每一步都會跟你說結果：
 
 ## 5. 開始畫圖
 
-在 `ai-image-kit` 這個專案裡，用中文跟 AI 說，例如：
+在 `ai-lazy-kit` 這個專案裡，用中文跟 AI 說，例如：
 
 > 用 Muse 畫一張：一隻橘貓趴在窗邊曬太陽，溫暖寫實，橫式 16:9，畫面裡不要有文字。
 
-- 它會跑畫圖的程式，大約等 30 秒到 1 分鐘，圖會存在 `C:\ai-image-kit\img`。
+- 它會跑畫圖的程式，大約等 30 秒到 1 分鐘，圖會存在 `C:\ai-lazy-kit\img`。
 - 想看的話，跟它說「**打開來看**」，它會幫你打開。
 - 不滿意就直接說哪裡要改，例如「貓改成坐著，背景加一盆植物」，它會再畫一張。
 - 要用 Gemini 就說「改用 Gemini 畫」。
@@ -211,7 +211,7 @@ AI 會照 `AGENTS.md` 一步一步做，每一步都會跟你說結果：
 
 ### 錄音轉逐字稿
 
-跟 AI 說「**把 C:\錄音\週會.m4a 轉成逐字稿**」（m4a、mp3、wav… 都可以，最多 500 MB）。不想打字的話，用視窗的「**逐字稿**」分頁也可以（[看說明](#不想打字點桌面的ai-畫圖圖示)）。
+跟 AI 說「**把 C:\錄音\週會.m4a 轉成逐字稿**」（m4a、mp3、wav… 都可以，最多 500 MB）。不想打字的話，用視窗的「**逐字稿**」分頁也可以（[看說明](#不想打字點桌面的ai-懶人包圖示)）。
 
 - 逐字稿存在**錄音旁邊**，同名的 `.txt`。
 - 預設用 **NotebookLM**（Google 的）：整個錄音一次轉完，從頭到尾都有。實測 2 小時 11 分的會議大約 3 分半鐘。它不分說話的人、沒有時間，同音字可能會寫錯。
@@ -226,7 +226,7 @@ AI 會照 `AGENTS.md` 一步一步做，每一步都會跟你說結果：
 
 ### 不想用 AI，自己下指令也可以
 
-在 `C:\ai-image-kit` 打開 PowerShell：
+在 `C:\ai-lazy-kit` 打開 PowerShell：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 setup
@@ -259,13 +259,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 transcribe "C:
 
 | 看到的訊息或狀況 | 怎麼辦 |
 |---|---|
-| AI 說它不知道怎麼叫 Muse | OpenCode 開的不是 `ai-image-kit` 這個專案。照第 3 節，從對話框下面切到 `ai-image-kit` |
+| AI 說它不知道怎麼叫 Muse | OpenCode 開的不是 `ai-lazy-kit` 這個專案。照第 3 節，從對話框下面切到 `ai-lazy-kit` |
 | 「專用的 Chrome 視窗還開著」 | 把 AI 開出來的那個 Chrome 視窗關掉，跟 AI 說「好了」 |
 | 「還沒登入（或登入過期了）」 | 跟 AI 說「幫我重新登入」，在**那個新視窗**裡登入（不是你平常的 Chrome），登入好關掉 |
 | AI 叫你貼 cookie、或要你打開「遠端偵錯」 | **不要照做**。跟它說「照 AGENTS.md 的做法，用 tools 裡的程式」 |
 | AI 問可不可以執行指令、可不可以存取資料夾 | 按「允許」。它跑的都是 `tools/kit.ps1`，在做什麼看第 7 節 |
 | 「找不到 Chrome」 | 先安裝 Google Chrome |
-| 桌面上沒有「AI 畫圖」圖示、點了沒反應 | 跟 AI 說「幫我建桌面圖示」；懶人包搬到別的資料夾之後也要重建一次 |
+| 桌面上沒有「AI 懶人包」圖示、點了沒反應 | 跟 AI 說「幫我建桌面圖示」；懶人包搬到別的資料夾之後也要重建一次 |
 | 「找不到 uv」「找不到 muse-cli」 | 跟 AI 說「幫我設定」 |
 | 裝不起來、公司的電腦、看不懂的錯誤 | 跟 AI 說「**幫我檢查這台電腦**」。它會檢查 Chrome、網路、公司有沒有鎖住，告訴你要做什麼、或要請 IT 開放什麼（不需要管理員權限） |
 | Muse 回了一段話，但沒有圖 | 描述寫清楚「畫一張圖」；或額度用完了，改用 Gemini |
@@ -283,10 +283,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 transcribe "C:
 
 | 檔案 | 做什麼 |
 |---|---|
-| `tools/kit.ps1` | AI 執行的總入口。`setup`：沒有 uv 就用 winget（或 uv 官網的安裝程式）裝 uv，再用 uv 裝 muse-cli，最後在桌面建「AI 畫圖」捷徑（`shortcut` 可以重建）；`app`：打開視窗；其他指令（`login`、`check`、`draw`、`gemini`、`video`、`update`…）都交給 `tools/kit.py`（有自動更新試用過的版本時，用 `--with-requirements` 帶上） |
+| `tools/kit.ps1` | AI 執行的總入口。`setup`：沒有 uv 就用 winget（或 uv 官網的安裝程式）裝 uv，再用 uv 裝 muse-cli，最後在桌面建「AI 懶人包」捷徑（`shortcut` 可以重建）；`app`：打開視窗；其他指令（`login`、`check`、`draw`、`gemini`、`video`、`update`…）都交給 `tools/kit.py`（有自動更新試用過的版本時，用 `--with-requirements` 帶上） |
 | `tools/doctor.ps1` | `doctor`：檢查這台電腦能不能用（PowerShell 執行原則、有沒有 Chrome、公司有沒有禁止 Chrome 遠端偵錯、程式會不會被擋、需要的網站連不連得上），只讀不改。`setup` 一開始也會跑 |
 | `tools/kit.py` | Python 這邊的入口。`login`：用一個獨立的資料夾（`%USERPROFILE%\.ai-chrome`）開 Chrome，打開每個服務的登入頁（`login new` 新增一個帳號，第二個帳號的資料夾是 `.ai-chrome-2`）；`check`：確認每個帳號都讀得到登入狀態；`draw`：畫圖；`status`：剩多少；`accounts`：帳號取名、停用、移除 |
-| `tools/app.py`、`tools/ui/` | 「AI 畫圖」視窗。一個只給這台電腦用的小網頁服務（只綁 127.0.0.1，別台電腦連不到、不用管理員權限），用 Chrome 的 App 模式打開，用它自己的 Chrome 身分（`%USERPROFILE%\.ai-image-kit\app-chrome`）。讀剩多少、檢查登入都是呼叫 `kit.py status`，跟 AI 下的指令同一套。別的網頁叫不動它（要有打開視窗時給的通行碼）。視窗關掉它就結束 |
+| `tools/app.py`、`tools/ui/` | 「AI 懶人包」視窗。一個只給這台電腦用的小網頁服務（只綁 127.0.0.1，別台電腦連不到、不用管理員權限），用 Chrome 的 App 模式打開，用它自己的 Chrome 身分（`%USERPROFILE%\.ai-image-kit\app-chrome`）。讀剩多少、檢查登入都是呼叫 `kit.py status`，跟 AI 下的指令同一套。別的網頁叫不動它（要有打開視窗時給的通行碼）。視窗關掉它就結束 |
 | `tools/chrome_login.py` | **重點在這支**。在背景開那個專用的 Chrome 身分，從 Chrome 裡讀出網站的登入狀態（cookie），讀完就關掉。cookie 只放在記憶體裡 |
 | `tools/accounts.py` | 有哪些帳號、各還剩多少、哪個帳號用完了到什麼時候恢復（記在 `.ai-chrome-state.json`，只有帳號編號、名字、數字和時間，沒有登入資料）；移除帳號時把專用 Chrome 身分丟到資源回收筒 |
 | `tools/runner.py` | 畫圖時挑帳號：有剩的輪流用（順序規則在 `tools/accounts.py` 的 `account_order`）；額度用完、或沒給圖，就換下一個 |
@@ -297,7 +297,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 transcribe "C:
 | `tools/transcript.py` | 逐字稿：請 AI 怎麼寫（說話的人、時間）、沒寫完就請它接著寫、很長的錄音一段一段轉再接起來、存成錄音旁邊的 `.txt` |
 | `tools/audio_split.py` | 把很長的錄音切成 20 分鐘一段（用 PyAV，第一次用到時 uv 會下載；盡量直接搬資料不重新編碼，3 小時的錄音幾秒鐘就切好）。切出來的檔案放在暫存資料夾，轉完就刪掉 |
 | `tools/updater.py` | 自動更新。懶人包自己：每天看一次這個 repo 的 Releases，有新版就下載、比對 SHA-256、解壓縮到暫存資料夾試跑，過了才換（先備份，換完不能跑就換回來；不碰 `img`）。畫圖工具：每天最多看一次 PyPI，有新版先用 uv 暫時下載來試（不花額度的檢查），能用才換、換不上去就裝回原本的版本。紀錄在 `%USERPROFILE%\.ai-image-kit\` |
-| `VERSION`、`.github/workflows/release.yml` | 懶人包的版本。推 `v` 開頭的 tag 時，GitHub 自動打包 `ai-image-kit.zip` 和它的 SHA-256 發到 Releases；使用者的懶人包從這裡下載、比對 SHA-256、試跑過才換 |
+| `VERSION`、`.github/workflows/release.yml` | 懶人包的版本。推 `v` 開頭的 tag 時，GitHub 自動打包 `ai-lazy-kit.zip` 和它的 SHA-256 發到 Releases；使用者的懶人包從這裡下載、比對 SHA-256、試跑過才換 |
 | `tools/locks.py` | 好幾個程式同時跑時（例如背景更新和畫圖、視窗和 AI 的指令）排隊用同一個 Chrome 身分、同一個帳號、同一個紀錄檔 |
 | `tools/muse.py`、`tools/gemini.py` | 舊的用法（`uv run tools/muse.py draw …`）還能跑，內容轉給上面的程式 |
 | `AGENTS.md`、`CLAUDE.md` | 給 AI 看的使用說明：要畫圖時跑哪個程式、不准叫你貼 cookie、出錯時怎麼跟你說 |

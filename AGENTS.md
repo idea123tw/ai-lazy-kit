@@ -1,6 +1,6 @@
-# 給 AI 助手的說明：AI 畫圖懶人包
+# 給 AI 助手的說明：AI 懶人包
 
-你在一個「AI 畫圖懶人包」資料夾裡。使用者多半**沒有程式背景**：說話要白話，一次只叫他做一件事，告訴他按哪裡。
+你在一個「AI 懶人包」資料夾裡。使用者多半**沒有程式背景**：說話要白話，一次只叫他做一件事，告訴他按哪裡。
 
 所有事情都透過 **`tools/kit.ps1`** 做（下面寫成 `kit <指令>`），完整的指令是：
 
@@ -21,13 +21,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
    - 在 Muse 分頁登入；想用 Gemini 的話，在 Gemini 分頁登入 Google；跳出「要登入 Chrome 嗎」按「不用了」。
    - **兩個都登入好，把這個 Chrome 視窗整個關掉**，再回來跟你說「好了」。
 3. 等使用者說好了，`kit check`。看到「Muse：登入成功」就跟他說可以開始畫圖了。沒有成功的話，照下面「登入」那一節處理。
-   也跟他說：桌面上多了一個「AI 畫圖」圖示，點它可以自己畫圖、做影片、新增帳號、看每個帳號還剩多少（見「打開視窗」那一節）。
+   也跟他說：桌面上多了一個「AI 懶人包」圖示，點它可以自己畫圖、做影片、新增帳號、看每個帳號還剩多少（見「打開視窗」那一節）。
 
 不需要使用者自己點任何檔案，也不要叫他去點 `.bat`。
 
 ## 使用者要打開視窗、或說「桌面圖示不見了」時
 
-`kit setup` 會在桌面建立「AI 畫圖」圖示。點它會打開一個視窗，不用打指令：
+`kit setup` 會在桌面建立「AI 懶人包」圖示。點它會打開一個視窗，不用打指令：
 
 - **畫圖、做影片**：寫描述、選形狀（橫的、直的、方形）、畫圖可以選張數（1～4 張，有好幾個帳號會同時畫），按「開始畫圖」。
   跟 `kit draw`／`kit video` 是同一套程式（挑帳號、換帳號、額度都一樣），
@@ -184,7 +184,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 
 一個帳號一個專用的 Chrome 身分：第 1 個就是 `kit login` 開的那個，之後的帳號編號 2、3…（最多 9 個）。
 
-使用者也可以自己點桌面的「AI 畫圖」圖示 →「＋ 新增帳號」，照畫面做就好。由你來做的話：
+使用者也可以自己點桌面的「AI 懶人包」圖示 →「＋ 新增帳號」，照畫面做就好。由你來做的話：
 
 1. 執行 `kit login new`（新增一個帳號，自動用下一個空的編號；印出來的訊息會說是第幾個帳號），跟使用者說：這是**新帳號專用**的新 Chrome 視窗，
    在 Muse 分頁登入**另一個** Muse 帳號、在 Gemini 分頁登入**另一個** Google 帳號；
@@ -224,7 +224,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 3. 其他支援 MCP 的 AI（Cursor、Codex、Gemini CLI…）：執行 `kit mcp`，把印出來的那段設定加進那個 AI 的 MCP 設定。
 - 說「OpenCode 的設定裡有註解，沒有改它」：照印出來的那段，幫他加進 OpenCode 的設定檔（保留原本的內容，加在 `mcp` 底下）。
 - 懶人包搬到別的資料夾、或 uv 重新裝過：再執行一次 `kit mcp setup`。要拿掉：`kit mcp remove`。
-- 看登記了沒：`kit mcp`。登記、拿掉都只動 Claude Code、OpenCode 自己的設定，不會改到別的東西（OpenCode 的設定檔改之前會留一份 `.ai-image-kit.bak`）。
+- 看登記了沒：`kit mcp`。登記、拿掉都只動 Claude Code、OpenCode 自己的設定，不會改到別的東西（OpenCode 的設定檔改之前會留一份 `.ai-lazy-kit.bak`）。
 
 ## 使用者問「還剩多少」「哪個帳號還能用」時
 
@@ -268,7 +268,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 - 附參考圖畫：`kit draw --image "<圖檔>" "<描述>"`（最多 4 張；`kit gemini --image …` 也可以）
 - 錄音轉逐字稿：`kit transcribe "<錄音檔>" [另外的要求]`（存在錄音旁邊的 `.txt`；先用 NotebookLM 整個一次轉；要分說話的人加 `--via gemini`；Muse 只能轉很短的）
 - 這台電腦能不能用（裝不起來、公司電腦）：`kit doctor`（`--json` 給程式讀）
-- 打開「AI 畫圖」視窗（畫圖、做影片、帳號）：`kit app`；重新建立桌面圖示：`kit shortcut`
+- 打開「AI 懶人包」視窗（畫圖、做影片、帳號）：`kit app`；重新建立桌面圖示：`kit shortcut`
 - 有沒有新版：`kit update`（平常每天自動看一次，不用叫）；現在的版本：`kit version`
 - 讓別的專案的 AI 也能用懶人包畫圖：`kit mcp setup`（看登記了沒：`kit mcp`；拿掉：`kit mcp remove`）
 

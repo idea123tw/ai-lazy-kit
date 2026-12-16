@@ -1,6 +1,6 @@
 {
  "_lang": "Italiano",
- "app.title": "AI Image Kit",
+ "app.title": "AI Lazy Kit",
  "app.opening": "Apertura…",
  "app.gone_title": "Questa finestra non è più in uso",
  "app.gone_text": "Chiudila e riaprila dall'icona «{icon}» sul desktop.",
@@ -323,7 +323,7 @@
  "lock.text_it": "Alcune cose che servono al kit sono bloccate. Chiedi al reparto IT della tua azienda di consentirle:",
  "lock.text": "Risolvi i punti qui sotto, poi fai clic su «Controlla di nuovo»:",
  "lock.copy": "Copia la nota per l'IT",
- "lock.copy_head": "AI Image Kit ha bisogno che queste cose siano consentite:",
+ "lock.copy_head": "AI Lazy Kit ha bisogno che queste cose siano consentite:",
  "lock.checking": "Controllo…",
  "lock.recheck_it": "L'IT ha finito, controlla di nuovo",
  "lock.recheck": "Controlla di nuovo",

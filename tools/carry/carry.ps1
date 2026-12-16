@@ -291,7 +291,7 @@ function Invoke-Restore {
     if ($stats['覆蓋'] -gt 0 -and -not $DryRun) { Write-Host "被蓋掉的舊檔備份在：$backup" }
     Write-Host ''
     Write-Host '還要自己做的（Chrome 的登入狀態綁在舊電腦，搬不過來）：'
-    Write-Host '  1. kit setup：裝 uv、muse-cli，建桌面的「AI 畫圖」圖示'
+    Write-Host '  1. kit setup：裝 uv、muse-cli，建桌面的「AI 懶人包」圖示'
     Write-Host '  2. kit login：每個帳號重新登入一次（第 2 個以後用 kit login 2、kit login 3…，編號跟舊電腦一樣）'
     $acct | ForEach-Object { Write-Host "       $_" }
     Write-Host '  3. kit check：確認每個帳號都登入成功'

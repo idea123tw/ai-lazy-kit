@@ -1,6 +1,6 @@
 {
  "_lang": "简体中文",
- "app.title": "AI 画图",
+ "app.title": "AI 懒人包",
  "app.opening": "正在打开…",
  "app.gone_title": "这个窗口已经不用了",
  "app.gone_text": "请把它关掉，再从桌面上的「{icon}」图标打开。",
@@ -316,7 +316,7 @@
  "lock.text_it": "懒人包要用的东西被挡住了，需要请公司的 IT 帮忙开放：",
  "lock.text": "照下面的说明处理好，再按「重新检查」：",
  "lock.copy": "复制给 IT 的说明",
- "lock.copy_head": "AI 画图懒人包需要开放下面这些：",
+ "lock.copy_head": "AI 懒人包需要开放下面这些：",
  "lock.checking": "检查中…",
  "lock.recheck_it": "IT 处理好了，重新检查",
  "lock.recheck": "重新检查",
