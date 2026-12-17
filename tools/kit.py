@@ -54,7 +54,7 @@ import updater  # noqa: E402
 from accounts import (MAX_ACCOUNTS, accounts, disabled, display, last_login, load_state, login_hint,  # noqa: E402
                       next_free, profile, remove_account, set_disabled, set_name)
 from chrome_login import LoginError, open_window  # noqa: E402
-from services import SERVICES, get, labellers, transcribers  # noqa: E402
+from services import SERVICES, get, labellers, logins, transcribers  # noqa: E402
 
 
 EVENTS = None  # 視窗程式要的進度輸出（AI_KIT_EVENTS=1 時是原本的 stdout）
@@ -531,7 +531,8 @@ def cmd_accounts(args: list[str]) -> int:
                 last = last_login(svc.key, n, state)
                 parts.append(f"{svc.name} " + ("✓" if last and last["ok"] else "✗" if last else "？"))
             note = "　已停用" if n in off else ""
-            print(f"{display(n, state)}　{'　'.join(parts)}{note}")
+            who = status.logins_text(logins(n, state))
+            print(f"{display(n, state)}　{'　'.join(parts)}{note}" + (f"　（{who}）" if who else ""))
         print("（✓＝上次檢查有登入、✗＝上次檢查沒登入、？＝還沒檢查過；要重新檢查：kit check）")
         return 0
     if sub == "name":

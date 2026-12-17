@@ -3,7 +3,7 @@
 第 1 個帳號的身分資料夾是 %USERPROFILE%\\.ai-chrome，第 2 個是 .ai-chrome-2，依此類推（kit.ps1 login 2 開第 2 個）。
 每個身分裡登入一組各服務的帳號（Muse、Google…）。畫圖時有剩的帳號輪流用（最久沒用的先用），快用完的等別的都不行才用；
 用完的帳號記下真正恢復的時間（Muse 每週、Gemini 5 小時或每週），在那之前排到最後；確定沒登入的排在最最後，等重新登入。
-狀態記在 .ai-chrome-state.json（只有帳號編號、數字、時間這類資料，沒有登入資料）。
+狀態記在 .ai-chrome-state.json（帳號編號、數字、時間，和每個帳號登入的 Google 信箱這類資料；沒有登入資料）。
 要換資料夾：設環境變數 AI_CHROME_PROFILE。
 """
 import datetime
@@ -283,14 +283,29 @@ def last_login(service: str, account: int, state: dict | None = None) -> dict | 
     return ((load_state() if state is None else state).get("login") or {}).get(service, {}).get(str(account))
 
 
+def save_who(service: str, account: int, who: str) -> None:
+    """記下這個帳號在這個服務登入的是誰（Google 信箱）：卡片、kit accounts 顯示，使用者才分得出是哪個帳號。
+    只存在這台電腦的狀態檔裡；換了別的帳號登入，下次檢查就換成新的"""
+    if not who:
+        return
+    def change(s):
+        s.setdefault("who", {}).setdefault(service, {})[str(account)] = who
+    update_state(change)
+
+
+def who_of(service: str, account: int, state: dict | None = None) -> str:
+    """上次記下的這個帳號在這個服務登入的是誰（沒有就空字串）"""
+    return ((load_state() if state is None else state).get("who") or {}).get(service, {}).get(str(account), "")
+
+
 def forget(account: int) -> None:
-    """移除帳號後，把它的名字、停用、用量、用完紀錄、登入紀錄都清掉"""
+    """移除帳號後，把它的名字、停用、用量、用完紀錄、登入紀錄、登入的信箱都清掉"""
     key = str(account)
 
     def change(state):
         (state.get("names") or {}).pop(key, None)
         state["disabled"] = [n for n in state.get("disabled", []) if int(n) != account]
-        for group in ("usage", "spent", "login", "used", "usage_tried"):
+        for group in ("usage", "spent", "login", "used", "usage_tried", "who"):
             for per_service in (state.get(group) or {}).values():
                 per_service.pop(key, None)
     update_state(change)

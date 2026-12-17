@@ -60,7 +60,7 @@ from kitrun import NO_WINDOW, run_kit, stop_tree, stream_kit  # noqa: E402
 from locks import file_lock  # noqa: E402
 from prompting import MAX_PROMPT, SHAPES, shape_prompt  # noqa: E402
 from i18n import t as T, when_mark  # noqa: E402
-from services import ALL, SERVICES, get, transcribers  # noqa: E402
+from services import ALL, SERVICES, get, logins, transcribers  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -414,7 +414,8 @@ class App:
             title = display(n, state) if (len(found) > 1 or name_of(n, state)) else T("acct.only")
             name = name_of(n, state)
             row = {"account": n, "title": name if len(found) == 1 and name else title, "name": name,
-                   "disabled": n in off, "busy": n in self.busy, "working": working.get(n, ""), "services": []}
+                   "disabled": n in off, "busy": n in self.busy, "working": working.get(n, ""), "services": [],
+                   "logins": [{"label": label, "who": who} for label, who in logins(n, state)]}
             if n not in off:
                 for i, svc in enumerate(SERVICES):
                     info = self.info_for(n, svc, state)

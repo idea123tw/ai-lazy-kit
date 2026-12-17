@@ -7,7 +7,7 @@ import time
 import unicodedata
 
 from accounts import accounts, cached_usage, disabled, load_state, name_of, record_login, save_usage
-from services import SERVICES, NotLoggedIn, NotReady, Unsupported
+from services import SERVICES, NotLoggedIn, NotReady, Unsupported, logins
 
 WEEKDAY = "一二三四五六日"
 BAR = 20
@@ -82,7 +82,8 @@ def read_one(svc, account: int, fresh: bool = True) -> dict:
 
 
 def collect(fresh: bool = True, services=None, only: list[int] | None = None) -> list[dict]:
-    """每個帳號一筆：{"account": 2, "name": "公司的", "disabled": False, "services": {...}}；停用的帳號不查"""
+    """每個帳號一筆：{"account": 2, "name": "公司的", "disabled": False, "logins": [{"label": "Google", "who": 信箱}],
+    "services": {...}}；停用的帳號不查。logins 是讀完之後記下的（讀的時候會順便更新）"""
     services = services or SERVICES
     state = load_state()
     off = disabled(state)
@@ -91,8 +92,14 @@ def collect(fresh: bool = True, services=None, only: list[int] | None = None) ->
         row = {"account": n, "name": name_of(n, state), "disabled": n in off, "services": {}}
         if n not in off:
             row["services"] = {svc.key: read_one(svc, n, fresh) for svc in services}
+        row["logins"] = [{"label": label, "who": who} for label, who in logins(n)]
         rows.append(row)
     return rows
+
+
+def logins_text(items) -> str:
+    """「Google：user@example.com」（好幾個用「、」接起來；沒有就空字串）"""
+    return "、".join(f"{label}：{who}" for label, who in items)
 
 
 def _width(s: str) -> int:
@@ -110,6 +117,8 @@ def render(rows: list[dict], services=None) -> str:
     lines = []
     for row in rows:
         title = f"帳號 {row['account']}" + (f"（{row['name']}）" if row.get("name") else "")
+        who = logins_text((x["label"], x["who"]) for x in row.get("logins") or [])
+        title += f"　{who}" if who else ""
         if row.get("disabled"):
             lines.append(f"{title}：已停用（不查、也不拿來畫圖；要恢復：kit accounts enable {row['account']}）")
             continue

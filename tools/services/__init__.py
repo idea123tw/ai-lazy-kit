@@ -25,6 +25,17 @@ def labellers() -> list[Service]:
     return [s for s in ALL if s.makes_speakers]
 
 
+def logins(account: int, state: dict | None = None) -> list[tuple[str, str]]:
+    """這個帳號登入的是誰：[("Google", 信箱)]（讀得到的服務才有；Muse 的網頁沒有寫是哪個帳號，所以沒有）"""
+    from accounts import who_of
+    out = []
+    for s in SERVICES:
+        who = who_of(s.key, account, state) if s.who_label else ""
+        if who:
+            out.append((s.who_label, who))
+    return out
+
+
 def get(key: str) -> Service:
     for s in ALL:
         if s.key == key:
@@ -32,4 +43,4 @@ def get(key: str) -> Service:
     raise SystemExit(f"不認得的服務：{key}（可以用的：{'、'.join(s.key for s in ALL)}）")
 
 
-__all__ = ["ALL", "EXTRAS", "SERVICES", "Check", "NotLoggedIn", "NotReady", "Result", "Service", "Unsupported", "get", "labellers", "transcribers"]
+__all__ = ["ALL", "EXTRAS", "SERVICES", "Check", "NotLoggedIn", "NotReady", "Result", "Service", "Unsupported", "get", "labellers", "logins", "transcribers"]

@@ -8,13 +8,14 @@ import asyncio
 import atexit
 import datetime
 import os
+import re
 import shutil
 import tempfile
 import time
 from pathlib import Path
 
 import transcript
-from accounts import login_hint, looks_like_limit, save_usage
+from accounts import login_hint, looks_like_limit, save_usage, save_who
 from chrome_login import LoginError, download_with_chrome, fetch_with_chrome, read_cookies
 
 from .base import Check, NotLoggedIn, NotReady, Result, Service
@@ -51,6 +52,22 @@ def remember_usage(client, account: int) -> None:
         u = usage_of(client)
         if u:
             save_usage("gemini", account, u)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# Gemini 網頁裡寫著登入的 Google 信箱（WIZ_global_data 的 oPEP7c）
+WHO = re.compile(r'"oPEP7c":"([^"\s@]+@[^"\s]+)"')
+
+
+async def remember_who(client, account: int) -> None:
+    """順便記下這個帳號登入的是哪個 Google 信箱：卡片和 kit accounts 顯示，使用者才分得出是哪個帳號。
+    多讀一次 Gemini 首頁（不到一秒、不花額度）；讀不到不影響別的事"""
+    try:
+        res = await client.client.get("https://gemini.google.com/app", timeout=20)
+        m = WHO.search(res.text or "")
+        if m:
+            save_who("gemini", account, m.group(1))
     except Exception:  # noqa: BLE001
         pass
 
@@ -147,6 +164,7 @@ class Gemini(Service):
     draw_wait = "通常要 20 到 60 秒"
     video_wait = "大約要等 1 到 3 分鐘"
     video_quota_hidden = True  # 影片另外算次數（一天幾支看方案），用量頁看不到
+    who_label = "Google"
     login_step_first = "在 Gemini 分頁登入 Google（只用 Muse 可以跳過）；跳出「要登入 Chrome 嗎」「開啟同步」，按「不用了」"
     login_step_more = "在 Gemini 分頁登入「另一個」Google 帳號（沒有就跳過）；跳出「要登入 Chrome 嗎」「開啟同步」，按「不用了」"
 
@@ -154,6 +172,7 @@ class Gemini(Service):
         async def run():
             client = await open_client(account)
             remember_usage(client, account)
+            await remember_who(client, account)
             await client.close()
 
         try:
@@ -313,6 +332,7 @@ class Gemini(Service):
         async def run():
             client = await open_client(account)
             try:
+                await remember_who(client, account)
                 return usage_of(client)
             finally:
                 await client.close()

@@ -1399,6 +1399,10 @@ function accountCard(a) {
   }
 
   const card = h("div", { class: "acct" + (a.disabled ? " off" : "") + (a.working ? " working" : "") }, head);
+  if (a.logins && a.logins.length) {  // 這個帳號登入的是誰（Google 信箱），才分得出是哪個帳號
+    const who = a.logins.map((x) => `${x.label} · ${x.who}`).join("　");
+    card.append(h("div", { class: "acct-who", text: who, title: who }));
+  }
   if (a.disabled) {
     card.append(h("div", { class: "svc-foot" }, t("acct.off_text"), " ",
       h("button", { class: "link", text: t("acct.enable"), onclick: () => act(`/api/accounts/${n}/enable`) })));

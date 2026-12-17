@@ -130,6 +130,21 @@ class OrderTest(Base):
         self.assertNotIn("1", state["used"]["muse"])
         self.assertNotIn("1", state["usage_tried"]["muse"])
 
+    def test_who_is_shown_and_forgotten(self):
+        """登入的 Google 信箱：記下後 logins、kit status 都列得出來；移除帳號一起清掉；Muse 沒有"""
+        import services
+        import status
+        self.make_accounts(1, 2)
+        accounts.save_who("gemini", 2, "user@example.com")
+        accounts.save_who("gemini", 1, "")  # 讀不到不記
+        self.assertEqual(services.logins(2), [("Google", "user@example.com")])
+        self.assertEqual(services.logins(1), [])
+        rows = [{"account": 2, "name": "", "disabled": False, "services": {},
+                 "logins": [{"label": "Google", "who": "user@example.com"}]}]
+        self.assertIn("帳號 2　Google：user@example.com", status.render(rows))
+        accounts.forget(2)
+        self.assertEqual(services.logins(2), [])
+
 
 class FakeService:
     """假的服務：記下讀了哪些帳號的用量；raises 指定某個帳號讀用量時丟什麼"""

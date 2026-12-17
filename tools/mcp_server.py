@@ -127,7 +127,7 @@ TOOLS = [
                      "additionalProperties": False},
      "annotations": {"readOnlyHint": True, "openWorldHint": True}},
     {"name": "list_accounts", "title": "列出帳號",
-     "description": "懶人包裡有哪些帳號（編號、名字、上次檢查有沒有登入、有沒有停用）。",
+     "description": "懶人包裡有哪些帳號（編號、名字、上次檢查有沒有登入、有沒有停用、登入的 Google 信箱）。",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
      "annotations": {"readOnlyHint": True, "openWorldHint": False}},
 ]
