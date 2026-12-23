@@ -1,0 +1,45 @@
+# FAQ
+
+[繁體中文](常見問題.md) · [Back to the introduction](../README.en.md) · [User guide](guide.en.md) · [How it works](how-it-works.en.md)
+
+Most problems can be solved by telling your AI assistant, in the kit’s folder, **“check this computer”**. It tests Chrome, the network and company restrictions, and tells you what to do. No administrator rights needed.
+
+## Installing
+
+| What you see | What to do |
+|---|---|
+| “Windows protected your PC” | Click **More info** → **Run anyway** |
+| Your antivirus blocks `muse-cli.exe` | Just confirm. That small program is created on your PC during setup, and the kit doesn’t need it. If something else is blocked, add the folder named in the message to your antivirus’s exceptions and run setup again. Don’t turn your antivirus off |
+| “Chrome not found” | Install Google Chrome first |
+| A company PC refuses to run it | Ask your IT department. “Check this computer” lists exactly what they need to allow |
+| No desktop icon, or it does nothing | Tell your assistant “create the desktop icon again”, or double-click `第一次安裝` once more. Do this too after moving the kit’s folder |
+| The first run is slow | It is downloading what it needs. Later runs are faster |
+
+## Signing in
+
+| What you see | What to do |
+|---|---|
+| It says the separate Chrome is still open | Close the Chrome window the kit opened, then try again |
+| “Not signed in” or “sign-in expired” | Choose **⋯** → **Sign in again** on the card. Sign in in **that new window**, not your everyday Chrome, then close it |
+| Muse keeps asking you to sign in | Versions before 1.7.0 did this. Update the kit. If it still happens, ask your assistant to read the sign-in log (`%USERPROFILE%\.ai-image-kit\login.log`; it holds times and events, never sign-in data) |
+| An AI asks you to paste cookies or turn on remote debugging | **Don’t.** Tell it to follow AGENTS.md and use the programs in `tools` |
+
+## Accounts and quota
+
+| What you see | What to do |
+|---|---|
+| An account can’t be removed | Versions before 1.8.0 did this when an antivirus protected the folder. Update, and it leaves the list as soon as you click Remove. The leftover folder is deleted later by itself |
+| A number is from earlier because this reading failed | The last known number is kept. You don’t need to sign in again. It retries by itself, or click **Refresh** |
+| Two accounts show the same percentage and reset time | They are probably the same Muse account signed in twice. See [Several accounts](guide.en.md#5-several-accounts) |
+
+## Making things
+
+| What you see | What to do |
+|---|---|
+| Muse answers with text but no picture | Say clearly that you want a picture, or use Gemini. The quota may also be used up |
+| Gemini refuses to draw | The free quota may be used up, or the description was refused (real people, brands) |
+| PowerPoint won’t accept a `.webp` | Click **Convert to PNG** in the window |
+| Where are the pictures from my other project? | In `img\<project name>` in the kit’s folder. “Recent images” shows them too |
+| Your AI assistant doesn’t know how to draw | It isn’t open in the kit’s folder. To use the kit elsewhere, see [Using it from your other projects](guide.en.md#6-using-it-from-your-other-projects) |
+
+Still stuck? [Open an issue](https://github.com/idea123tw/ai-lazy-kit/issues). In the window, **About** → **Copy version info** gives you the version to paste. It contains no account details.
