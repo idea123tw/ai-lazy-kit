@@ -6,7 +6,7 @@ import datetime
 import time
 import unicodedata
 
-from accounts import accounts, cached_usage, disabled, load_state, name_of, record_login, save_usage
+from accounts import accounts, cached_usage, disabled, load_state, name_of, record_login, same_as, save_usage
 from services import SERVICES, NotLoggedIn, NotReady, Unsupported, logins
 
 WEEKDAY = "一二三四五六日"
@@ -93,6 +93,7 @@ def collect(fresh: bool = True, services=None, only: list[int] | None = None) ->
         if n not in off:
             row["services"] = {svc.key: read_one(svc, n, fresh) for svc in services}
         row["logins"] = [{"label": label, "who": who} for label, who in logins(n)]
+        row["same_as"] = {svc.key: m for svc in services if (m := same_as(svc.key, n))}  # 重複登入：跟哪個帳號是同一個
         rows.append(row)
     return rows
 
@@ -123,6 +124,8 @@ def render(rows: list[dict], services=None) -> str:
             lines.append(f"{title}：已停用（不查、也不拿來畫圖；要恢復：kit accounts enable {row['account']}）")
             continue
         lines.append(title)
+        for key, m in (row.get("same_as") or {}).items():
+            lines.append(f"  （{names.get(key, key)} 跟帳號 {m} 是同一個，重複登入，只會用帳號 {m}）")
         for key, info in row["services"].items():
             head = "  " + _pad(names.get(key, key), name_w)
             status = info["status"]

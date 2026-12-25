@@ -1846,9 +1846,11 @@ function accountCard(a) {
   }
 
   const card = h("div", { class: "acct" + (a.disabled ? " off" : "") + (a.working ? " working" : "") }, head);
-  if (a.logins && a.logins.length) {  // 這個帳號登入的是誰（Google 信箱），才分得出是哪個帳號
-    const who = a.logins.map((x) => `${x.label} · ${x.who}`).join("　");
-    card.append(h("div", { class: "acct-who", text: who, title: who }));
+  if (a.logins && a.logins.length) {  // 這個帳號登入的是誰（Muse、Google 的信箱），才分得出是哪個帳號
+    card.append(h("div", { class: "acct-who" }, a.logins.map((x) => {
+      const who = `${x.label} · ${x.who}`;
+      return h("div", { text: who, title: who });
+    })));
   }
   if (a.disabled) {
     card.append(h("div", { class: "svc-foot" }, t("acct.off_text"), " ",
@@ -1856,14 +1858,26 @@ function accountCard(a) {
   }
   for (const s of a.services) {
     if (ui.tab === "video" && !s.video) continue;  // 這個服務不能做影片
-    card.append(serviceRow(n, ui.tab === "video" ? { ...s, ...s.video } : s));
+    card.append(serviceRow(a, ui.tab === "video" ? { ...s, ...s.video } : s));
   }
   if (a.updated) card.append(h("div", { class: "acct-when", text: a.updated }));
   if (ui.menu === n) card.append(menuEl(a));
   return card;
 }
 
-function serviceRow(n, s) {
+// 只登出這個帳號的這個服務（先問一次）
+function askSignOut(a, s) {
+  ui.menu = null;
+  ui.confirm = { account: a.account, title: accountTitle(a), service: s.key, name: s.name };
+  draw(true);
+}
+
+function accountTitle(a) {
+  return a.title === t("acct.only") ? t("acct.n", { n: a.account }) : a.title;
+}
+
+function serviceRow(a, s) {
+  const n = a.account;
   const primary = s.name === S.primary;
   const top = h("div", { class: "svc-top" }, h("span", { class: "svc-name", text: s.name }),
     s.plan ? h("span", { class: "plan", text: s.plan }) : null,
@@ -1879,6 +1893,7 @@ function serviceRow(n, s) {
   if (s.relogin && !primary) {
     foot.append(" · ", h("button", { class: "link", text: t("acct.login"), onclick: () => act(`/api/accounts/${n}/login`) }));
   }
+  if (s.same) foot.append(" · ", h("button", { class: "link", text: t("signout.ok"), onclick: () => askSignOut(a, s) }));
   if (s.foot || foot.childNodes.length > 1) row.append(foot);
   return row;
 }
@@ -1895,13 +1910,28 @@ function menuEl(a) {
   } else {
     items.push(h("button", { text: t("acct.enable"), onclick: () => { close(); act(`/api/accounts/${n}/enable`); } }));
   }
+  for (const s of a.services) {
+    if (s.in) items.push(h("button", { text: t("acct.signout", { name: s.name }), onclick: () => askSignOut(a, s) }));
+  }
   items.push(h("button", { class: "del", text: t("acct.remove"),
-    onclick: () => { close(); ui.confirm = { account: n, title: a.title === t("acct.only") ? t("acct.n", { n }) : a.title }; draw(true); } }));
+    onclick: () => { close(); ui.confirm = { account: n, title: accountTitle(a) }; draw(true); } }));
   return h("div", { class: "menu", role: "menu" }, items);
 }
 
 function confirmDialog() {
   const c = ui.confirm;
+  const close = () => { ui.confirm = null; draw(true); };
+  if (c.service) {
+    return h("div", { class: "overlay", onclick: (e) => { if (e.target.classList.contains("overlay")) close(); } },
+      h("div", { class: "dialog", role: "dialog", "aria-modal": "true" },
+        h("h3", { text: t("signout.q", { who: c.title, name: c.name }) }),
+        h("p", { text: t("signout.p1") }),
+        h("p", { text: t("signout.p2") }),
+        h("div", { class: "row" },
+          h("button", { class: "btn", text: t("remove.cancel"), "data-autofocus": true, onclick: close }),
+          h("button", { class: "btn danger", text: t("signout.ok"),
+            onclick: () => { ui.confirm = null; act(`/api/accounts/${c.account}/signout`, { service: c.service }); } }))));
+  }
   const remove = async () => {
     ui.confirm = null;
     const r = await act(`/api/accounts/${c.account}/remove`);
@@ -1997,6 +2027,19 @@ function flowPage(right) {
         h("button", { class: "btn", text: t("flow.discard"), onclick: () => act("/api/login/discard") }),
         h("button", { class: "btn primary big", text: t("common.retry"), "data-autofocus": true, onclick: () => act("/api/login/retry") })),
       h("p", { class: "small", text: t("flow.fail_note") }),
+      ui.banner ? bannerEl(ui.banner, () => { ui.banner = null; draw(true); }) : null);
+  }
+  if (f.phase === "dup") {  // 登入的跟別的帳號是同一個：擋下來
+    return h("div", { class: "center" },
+      h("div", { class: "xmark", text: "!" }),
+      h("h2", { text: t("flow.dup") }),
+      h("p", { text: f.message }),
+      h("p", { class: "small", text: t("flow.dup_note") }),
+      h("div", { class: "row" },
+        h("button", { class: "btn", text: t("flow.dup_drop"), disabled: ui.busy, onclick: () => act("/api/login/drop") }),
+        h("button", { class: "btn primary big", text: t("flow.dup_other"), disabled: ui.busy, "data-autofocus": true,
+          onclick: () => act("/api/login/other") })),
+      ui.busy ? h("div", { class: "waitbar" }, h("span", { class: "spin" }), t("flow.dup_wait")) : null,
       ui.banner ? bannerEl(ui.banner, () => { ui.banner = null; draw(true); }) : null);
   }
   // error：登入視窗開不起來（沒有 Chrome、公司鎖住…；被鎖住的話會先顯示「被鎖住了」那一頁）

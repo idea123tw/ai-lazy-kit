@@ -36,7 +36,7 @@ def speakers_tts() -> list[Service]:
 
 
 def logins(account: int, state: dict | None = None) -> list[tuple[str, str]]:
-    """這個帳號登入的是誰：[("Google", 信箱)]（讀得到的服務才有；Muse 的網頁沒有寫是哪個帳號，所以沒有）"""
+    """這個帳號登入的是誰：[("Muse", 信箱), ("Google", 信箱)]（讀到過的才有）"""
     from accounts import who_of
     out = []
     for s in SERVICES:

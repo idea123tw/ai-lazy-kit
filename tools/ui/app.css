@@ -108,7 +108,8 @@ main { flex: 1; min-height: 0; overflow: hidden auto; }
 .acct-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 36px; }
 .acct-name { font-weight: 700; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-head .input { font-size: 16px; padding: 4px 10px; min-width: 0; flex: 1; }
-.acct-who { margin: -8px 0 6px; font-size: 13px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct-who { margin: -8px 0 6px; font-size: 13px; color: var(--ink-soft); }
+.acct-who div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .more { margin-left: auto; font-size: 22px; color: var(--ink-soft); line-height: 1; padding: 4px 8px; border: 0; background: none;
         border-radius: 8px; }
 .more:hover, .more.on { background: #F1ECE5; }

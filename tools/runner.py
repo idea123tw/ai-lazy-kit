@@ -22,8 +22,9 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from accounts import (account_groups, accounts, disabled, enabled_accounts, last_usage_try, load_state,
-                      login_hint, mark_spent, mark_used, note_usage_failed, profile, record_login, save_usage)
+from accounts import (account_groups, accounts, disabled, display, enabled_accounts, forget_login, last_usage_try, load_state,
+                      login_hint, mark_spent, mark_used, note_login, note_usage_failed, profile, record_login,
+                      same_as, save_usage)
 from locks import file_lock
 from projects import in_img
 from services import ALL, SERVICES, NotLoggedIn, NotReady, Result, Service, transcribers
@@ -447,6 +448,37 @@ def _schedule(svc: Service, pieces: list[Piece], out_dir: Path, job: str, spent_
     return tried_any
 
 
+def same_text(svc: Service, n: int) -> str:
+    """重複登入時的說明（沒有重複就空字串）"""
+    other = same_as(svc.key, n)
+    return (f"{svc.label(n)}：跟{display(other)} 是同一個 {svc.name}（重複登入），只會用{display(other)}。"
+            f"要換成另一個：kit accounts logout {n} {svc.key}，再 kit login {n}") if other else ""
+
+
+def sign_out(svc: Service, n: int) -> str | None:
+    """只登出第 n 個帳號的這個服務，別的登入留著。None＝登出了；"busy"＝正在用它做事；"open"＝專用 Chrome 視窗還開著；
+    "failed"＝沒清乾淨（Chrome 開不起來這類）"""
+    from chrome_login import LoginError, WindowOpen
+    from chrome_login import sign_out as clear
+    import login_pending
+    shared = [s for s in ALL if s.login_key == svc.key]  # NotebookLM 用 Gemini 的登入
+    with contextlib.ExitStack() as held:
+        # 正在畫圖的話不能登出：做完會把換發的登入存回去，等於沒有登出
+        if not all([held.enter_context(file_lock(_account_lock(s, n), wait=3)) for s in (svc, *shared)]):
+            return "busy"
+        try:
+            if svc.key == "muse":
+                login_pending.drop(n)  # 還沒存回去的新登入也不要了
+            clear(n, svc.login_sites, svc.login_origins)
+        except WindowOpen:
+            return "open"
+        except (LoginError, OSError):
+            return "failed"
+        forget_login(n, svc.key, tuple(s.key for s in shared))
+        note_login(svc.key, n, "使用者登出了")
+    return None
+
+
 def check(svc: Service, say=print) -> int:
     """每個帳號一行：登入成功／沒有登入／沒有成功。有一個能用就回 0"""
     found = accounts()
@@ -465,6 +497,8 @@ def check(svc: Service, say=print) -> int:
         if c.status == "ok":
             ok += 1
             say(f"{svc.label(n)}：登入成功")
+            if same_text(svc, n):
+                say(f"  {same_text(svc, n)}")
         elif c.status == "no_login":
             say(f"{svc.label(n)}：沒有登入（{c.detail}）")
         else:

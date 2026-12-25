@@ -52,14 +52,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import i18n  # noqa: E402
 import ocr  # noqa: E402
 import projects  # noqa: E402
+import runner  # noqa: E402
 import speakers  # noqa: E402
 import speech  # noqa: E402
 import status  # noqa: E402
 import transcript  # noqa: E402
 import updater  # noqa: E402
-from accounts import (MAX_ACCOUNTS, account_groups, accounts, disabled, enabled_accounts, in_use,  # noqa: E402
+from accounts import (MAX_ACCOUNTS, account_groups, accounts, disabled, enabled_accounts, identity_at, in_use,  # noqa: E402
                       known_no_login, last_login, load_state, name_of, next_free, remaining, remove_account, sweep_removed,
-                      set_disabled, set_name, spent_until)
+                      same_as, set_disabled, set_name, spent_until, twins)
 from chrome_login import LoginError, chrome_policy_block, find_chrome, open_window  # noqa: E402
 from kitrun import NO_WINDOW, run_kit, stop_tree, stream_kit  # noqa: E402
 from locks import file_lock  # noqa: E402
@@ -320,11 +321,12 @@ class Flow:
 
     def __init__(self, account: int, new: bool):
         self.account, self.new = account, new
-        self.phase = "waiting"   # waiting → checking → ok／fail；error＝登入視窗開不起來
+        self.phase = "waiting"   # waiting → checking → ok／fail／dup（跟別的帳號是同一個）；error＝登入視窗開不起來
         self.started = self.opened = time.time()
         self.proc: subprocess.Popen | None = None
         self.results: dict = {}
         self.message = ""
+        self.dups: list = []     # 跟別的帳號重複登入的服務（#1）
         self.gen = 0             # 每按一次「再試一次」加一：舊的等待就不算了
 
 
@@ -526,8 +528,14 @@ class App:
                     info = self.info_for(n, svc, state)
                     entry = {"key": svc.key, "name": svc.name, "status": info.get("status"),
                              **describe(info, i == 0, spent_until(svc.key, n, state), now)}
+                    entry["in"] = info.get("status") not in ("no_login", "unknown")  # 有登入才給「登出」
+                    twin = same_as(svc.key, n, state)
+                    said = {"word": T("acct.same_word"), "tone": "y", "bar": None, "spent": False, "relogin": False,
+                            "foot": T("acct.same", who=display(twin, state), name=svc.name), "same": True} if twin else {}
                     if svc.makes_video:
                         entry["video"] = self.video_view(svc, n, info, entry, i == 0, state, now)
+                        entry["video"].update(said)
+                    entry.update(said)
                     row["services"].append(entry)
             rows.append(row)
         fresh = [self.freshness(n, state) for n in found if n not in off]
@@ -601,7 +609,7 @@ class App:
                 usage_all = state.get("usage", {}).get(svc.key, {})
                 free, resets, spent_any = False, [], False
                 for n in enabled:
-                    if self.info_for(n, svc, state).get("status") == "no_login":
+                    if self.info_for(n, svc, state).get("status") == "no_login" or same_as(svc.key, n, state):
                         continue
                     usage = usage_all.get(str(n))
                     until = spent_until(spent_key, n, state)
@@ -1794,6 +1802,16 @@ class App:
             return
         flow.results = results
         statuses = [info.get("status") for info in results.values()]
+        state = load_state()
+        # 這次認出來的才算（以前記下的可能是上一個登入的）
+        found = [(svc, twins(svc.key, flow.account, state)) for svc in SERVICES
+                 if results.get(svc.key, {}).get("status") == "ok" and identity_at(svc.key, flow.account, state) >= flow.opened]
+        flow.dups = [svc for svc, others in found if others]
+        if flow.dups:
+            flow.message = T("common.sep").join(T("flow.dup_line", name=svc.name, who=display(others[0], state))
+                                                for svc, others in found if others)
+            flow.phase = "dup"
+            return
         if "ok" in statuses:
             flow.phase = "ok"
             return
@@ -1817,6 +1835,17 @@ class App:
             except LoginError as e:
                 return {"ok": False, "error": str(e)}
             return {"ok": True}
+        if action in ("other", "drop"):  # 重複登入：登出重複的，再登入別的／就不要了
+            for svc in list(flow.dups):
+                problem = self.sign_out(flow.account, svc)
+                if problem:
+                    return problem
+                flow.dups.remove(svc)
+                flow.results[svc.key] = {"status": "no_login"}
+            if action == "drop" and any(i.get("status") == "ok" for i in flow.results.values()):
+                flow.phase, flow.message = "ok", ""  # 另一個服務不是重複的：照樣加進來
+                return {"ok": True}
+            action = "retry" if action == "other" else "discard"
         if action == "retry":
             flow.gen += 1
             flow.phase, flow.results, flow.message, flow.started = "waiting", {}, "", time.time()
@@ -1838,6 +1867,16 @@ class App:
             if self.flow is flow:
                 self.flow = None
         return {"ok": True}
+
+    def sign_out(self, n: int, svc) -> dict | None:
+        """只登出這個帳號的這個服務。None＝好了；不然是給畫面的錯誤"""
+        problem = runner.sign_out(svc, n)
+        if problem:
+            keys = {"open": T("err.signout_open"), "busy": T("err.signout_busy"), "failed": T("err.signout_failed")}
+            return {"ok": False, "error": keys[problem]}
+        with self.lock:
+            self.live.pop((n, svc.key), None)
+        return None
 
     def forget_live(self, n: int) -> None:
         with self.lock:
@@ -1983,6 +2022,9 @@ class App:
                 if action == "enable":
                     self.refresh([n])
                 return {"ok": True}
+            if action == "signout":
+                svc = next((s for s in SERVICES if s.key == body.get("service")), None)
+                return {"ok": False, "error": T("err.bad_action")} if svc is None else self.sign_out(n, svc) or {"ok": True}
             if action == "remove":
                 problem = remove_account(n)
                 if problem == "open":

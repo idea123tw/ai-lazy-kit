@@ -41,8 +41,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
   短的一句唸成一個 mp3；長的（或有換行）自動切段、分給不同帳號同時唸，再接成一個 mp3（`kit speak --text`）。語音檔存在 `img/`，可以在視窗裡直接聽。
   可以按「停止」：唸好的段落留著，按「接著唸」只唸還沒唸好的。
 - **帳號**：新增帳號、看每個帳號還剩多少，也可以幫帳號取名、停用、移除。
-  帳號名字下面的小字是那個帳號登入的 **Google 信箱**（讀 Gemini 時順便記下），用來分辨是哪個帳號。
-  Muse 的網頁沒有寫登入的是哪個帳號，所以讀不到；使用者分不出 Muse 帳號時，建議幫帳號取名字（⋯ →「取名字」，或 `kit accounts name`）。
+  帳號名字下面的小字是那個帳號登入的 **Muse 信箱和 Google 信箱**，用來分辨是哪個帳號（Muse 的信箱從 Meta 的帳號頁讀，新登入或換了帳號才讀一次）。
+  沒有顯示信箱（例如 Meta 帳號只有手機號碼）、使用者又分不出來時，建議幫帳號取名字（⋯ →「取名字」，或 `kit accounts name`）。
+  卡片標「**重複登入**」：這個 Muse（或 Gemini）跟前面的帳號是同一個，額度也是同一份，所以畫圖不會用它。請他按「登出」，再按「登入」換成另一個帳號；沒有另一個就登出或移除。
+  新增帳號時登入到已經有的帳號，視窗會擋下來，按「登入別的帳號」或「不要這個登入」。
 
 - **換語言**：右上角的「🌐」可以換成 English、日本語、한국어… 14 種語言（預設跟 Windows 一樣）。只換視窗上的字；
   `kit` 指令印的字、視窗的「詳細訊息」還是中文。使用者說「視窗變成英文了」「我要中文」：請他按右上角的 🌐，選「繁體中文」。
@@ -285,9 +287,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 ### 幫帳號取名、停用、移除（`kit accounts`）
 
 - 列出帳號：`kit accounts`。每個帳號一行：編號、名字、上次檢查的登入結果（✓ 有登入、✗ 沒登入、？ 還沒檢查過）、有沒有停用，
-  和登入的 Google 信箱（讀過 Gemini 的才有；`kit status` 也會列）。使用者問「帳號 2 是哪個帳號」就看這個。
+  和登入的 Muse、Google 信箱（讀過的才有；`kit status` 也會列）。使用者問「帳號 2 是哪個帳號」就看這個。
 - 取名字：使用者說「2 號是公司的」→ `kit accounts name 2 "公司的"`。之後訊息會寫成「帳號 2（公司的）」。名字給空的 `""` 就是拿掉。
 - 暫時不用某個帳號：`kit accounts disable 2`（不拿來畫圖、也不查用量）；要恢復：`kit accounts enable 2`。
+- 只登出一個服務：使用者說「把 3 號的 Muse 登出」→ `kit accounts logout 3 muse`（Google 是 `gemini`，NotebookLM 會一起登出）。另一個登入留著，帳號也還在。
+  使用者沒有明確說要登出就先問。之後要登入別的帳號：`kit login 3`。說「視窗還開著」「正在做別的」→ 照著說，等一下再試。
+- 重複登入：`kit check`、`kit accounts` 說「帳號 3：跟帳號 2 是同一個 Muse（重複登入）」→ 兩個是同一份額度，只會用編號小的那個，不會壞掉。
+  轉述給使用者，問他要不要把 3 號換成另一個 Muse：要的話 `kit accounts logout 3 muse`，再 `kit login 3`；沒有另一個帳號就登出（或移除 3 號）。
 - 移除帳號：**一定要先問使用者**。
   1. 先執行 `kit accounts remove 2`（不加 `--yes`）：只會說明要移除什麼，不會真的動到東西。把說明轉述給使用者，問他確定嗎。
   2. 使用者明確說要移除，才執行 `kit accounts remove 2 --yes`。帳號馬上從清單消失，專用 Chrome 身分會丟到**資源回收筒**，`img/` 的圖不受影響。
@@ -351,7 +357,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 
 - 確認登入：`kit check`（每個帳號一行）
 - 剩餘額度：`kit status`（每個帳號、每個服務一段；`--cached` 只看上次記下的，`--json` 給程式讀）
-- 帳號管理：`kit accounts`（列出）、`kit accounts add`（等於 `kit login new`）、`name`、`disable`、`enable`、`remove`（先問使用者）
+- 帳號管理：`kit accounts`（列出）、`kit accounts add`（等於 `kit login new`）、`name`、`disable`、`enable`、`logout <編號> <muse|gemini>`、`remove`（後面兩個先問使用者）
 - muse-cli 的其他功能：`kit muse <指令>`，例如 `kit muse history --limit 3`
 - 一次畫好幾張：`kit draw --count 4 "<描述>"`、`kit draw "<描述1>" --and "<描述2>"`（分給不同帳號同時畫，最多 10 張）
 - 做影片：`kit video "<描述>"`（`--via gemini` 指定 Gemini）

@@ -29,6 +29,7 @@ Most problems can be solved by telling your AI assistant, in the kit’s folder,
 | What you see | What to do |
 |---|---|
 | An account can’t be removed | Versions before 1.8.0 did this when an antivirus protected the folder. Update, and it leaves the list as soon as you click Remove. The leftover folder is deleted later by itself |
+| A card says Duplicate | The same account is signed in twice, and it has only one allowance. Click Sign out on that card, then sign in to a different account |
 | A number is from earlier because this reading failed | The last known number is kept. You don’t need to sign in again. It retries by itself, or click **Refresh** |
 | Two accounts show the same percentage and reset time | They are probably the same Muse account signed in twice. See [Several accounts](guide.en.md#5-several-accounts) |
 

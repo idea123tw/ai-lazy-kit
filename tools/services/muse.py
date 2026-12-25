@@ -18,7 +18,8 @@ from pathlib import Path
 
 import speech
 import transcript
-from accounts import login_hint, looks_like_limit, mark_visit, note_login, visit_due
+from accounts import (login_hint, looks_like_limit, mark_visit, mark_who_tried, note_login, save_identity, save_who, visit_due,
+                      who_due)
 import login_pending
 from chrome_login import (LoginError, NoLogin, Refused, WindowOpen, browser_identity, parse_set_cookie, probe_page, read_cookies,
                           save_cookies)
@@ -31,6 +32,29 @@ from .base import Check, NotLoggedIn, NotReady, Result, Service, move_into
 # 等不到那筆回應時，改讀頁面上的字（「已使用 49%」「每週上限會於 12月17日重設」）。
 USAGE_URL = "https://muse.ai/subscriptions"
 VIDEO_EXT = (".mp4", ".mov", ".webm", ".m4v")
+
+
+# 登入的是誰（#1）：Muse 的網頁沒有寫，兩件事分開讀：
+# - 是不是同一個帳號：每個 Muse 帳號有自己的主機，/api/session 的 vm_id 一樣就是同一個（2026-12 實測）
+# - 信箱：Muse 用 Meta 帳號登入，Meta 的帳號頁有寫。新版的首頁就有；舊版（帳號管理中心）在「聯絡資料」那一頁
+VM_JS = "fetch('/api/session').then(r => r.json()).then(d => d.vm_id || '').catch(() => '')"
+META_PAGES = ("https://accountscenter.meta.com/", "https://accountscenter.meta.com/personal_info/contact_points/")
+EMAIL_LINE = r"^[^\s@]+@[^\s@]+\.[a-z]{2,}$"
+EMAIL_JS = ("((document.body ? document.body.innerText : '').split('\\n').map(x => x.trim())"
+            f".find(x => /{EMAIL_LINE}/i.test(x)) || '')")
+
+
+def remember_identity(read, account: int) -> None:
+    """順便記下這個帳號登入的是哪個 Muse（read 見 chrome_login.probe_page）。信箱只在還不知道、或換了帳號時才去讀"""
+    save_identity("muse", account, read(VM_JS) or "")
+    if not who_due("muse", account):
+        return
+    mark_who_tried("muse", account)
+    for url in META_PAGES:
+        email = read(EMAIL_JS, url, 8)
+        if email:
+            save_who("muse", account, email)
+            return
 
 
 def _plan_name(tier: str | None, text: str) -> str:
@@ -587,6 +611,10 @@ class Muse(Service):
     login_url = "https://muse.ai/"
     draw_wait = "大約要等一分鐘"
     video_wait = "大約要等 1 到 2 分鐘"
+    who_label = "Muse"
+    # Muse 用 Meta 帳號登入：只清 muse.ai 的話，再登入時 Meta 會直接用原本那個帳號
+    login_sites = r"(^|\.)(muse\.ai|meta\.com|facebook\.com|instagram\.com)$"
+    login_origins = ["https://muse.ai", "https://auth.meta.com"]
     login_step_first = "在 Muse 分頁登入 muse.ai"
     login_step_more = "在 Muse 分頁登入「另一個」Muse 帳號（沒有第 {n} 個 Muse 帳號就跳過）"
 
@@ -610,6 +638,8 @@ class Muse(Service):
         except NotReady as e:  # 視窗開著、Chrome 開不起來：不知道有沒有登入，不能當成沒登入
             return Check("fail", str(e))
         if code == 0:
+            vm = re.search(r'"vm_id":\s*"([^"]+)"', out)
+            save_identity("muse", account, vm.group(1) if vm else "")
             return Check("ok")
         return Check("fail", out.strip().splitlines()[-1] if out.strip() else "讀不到狀態")
 
@@ -789,7 +819,8 @@ class Muse(Service):
         try:
             save_pending(account)
             body, text = probe_page(USAGE_URL, account, lambda b: '"percentUsed"' in b,
-                                    need_cookie=(MUSE_URL, "hatch_sess"))
+                                    need_cookie=(MUSE_URL, "hatch_sess"),
+                                    then=lambda read: remember_identity(read, account))
         except NoLogin:
             raise NotLoggedIn(f"還沒登入（或登入過期了）：{login_hint(account)}")
         except LoginError as e:

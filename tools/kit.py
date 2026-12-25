@@ -29,7 +29,7 @@
                                                  Word（.docx）和純文字（.txt）。好幾個檔案照順序接成一份；好幾頁的分段給不同帳號同時轉
   uv run tools/kit.py check                      每個帳號、每個服務有沒有登入
   uv run tools/kit.py login [N|new]              打開第 N 個帳號（new＝新增一個）的專用 Chrome 視窗讓使用者登入
-  uv run tools/kit.py accounts [add|name|disable|enable|remove] …   帳號管理（kit accounts help 看說明）
+  uv run tools/kit.py accounts [add|name|disable|enable|logout|remove] …   帳號管理（kit accounts help 看說明）
   uv run tools/kit.py status [--json] [--cached] [--account N]   每個帳號還剩多少額度（--cached：只看上次記下的，不重新查；--account：只看第 N 個）
   uv run tools/kit.py muse [--account N] <…>     muse-cli 的其他指令
   uv run tools/kit.py update                     現在就看懶人包、Muse 工具、Gemini 工具有沒有新版（平常每天自動在背景看一次）
@@ -828,6 +828,7 @@ ACCOUNTS_HELP = """帳號管理：
   kit accounts name 2 "公司的"     幫帳號取名字（名字留空 "" 就是拿掉）
   kit accounts disable 2           停用：不拿來畫圖、也不查用量
   kit accounts enable 2            恢復使用
+  kit accounts logout 3 muse       只登出這個帳號的 Muse（或 gemini），另一個登入留著（要先問過使用者）
   kit accounts remove 2            說明會移除什麼（不會真的刪）
   kit accounts remove 2 --yes      真的移除：把專用 Chrome 身分丟到資源回收筒（要先問過使用者）"""
 
@@ -867,6 +868,9 @@ def cmd_accounts(args: list[str]) -> int:
             note = "　已停用" if n in off else ""
             who = status.logins_text(logins(n, state))
             print(f"{display(n, state)}　{'　'.join(parts)}{note}" + (f"　（{who}）" if who else ""))
+            for svc in SERVICES:
+                if runner.same_text(svc, n):
+                    print(f"  {runner.same_text(svc, n)}")
         print("（✓＝上次檢查有登入、✗＝上次檢查沒登入、？＝還沒檢查過；要重新檢查：kit check）")
         return 0
     if sub == "name":
@@ -880,6 +884,19 @@ def cmd_accounts(args: list[str]) -> int:
         set_disabled(n, sub == "disable")
         print(f"好了：{display(n)} " + ("停用了，不會拿來畫圖、也不查用量（要恢復：kit accounts enable %d）" % n
                                         if sub == "disable" else "恢復使用了"))
+        return 0
+    if sub == "logout":
+        n = _account_arg(rest)
+        svc = next((s for s in SERVICES if rest[1:] == [s.key]), None)
+        if svc is None:
+            sys.exit(f"[錯誤] 要寫登出哪一個：kit accounts logout {n} " + " 或 ".join(s.key for s in SERVICES))
+        problem = runner.sign_out(svc, n)
+        if problem:
+            sys.exit(f"[錯誤] {svc.name} 沒有登出：" + {
+                "open": f"{_d(n)}的專用 Chrome 視窗還開著，請先關掉那個視窗，再試一次",
+                "busy": f"{_d(n)}正在做別的，等它做完再試一次",
+                "failed": "Chrome 開不起來或沒有清乾淨，等一下再試一次"}[problem])
+        print(f"好了：{_d(n)}的 {svc.name} 登出了，另一個登入沒有動。要登入別的帳號：kit login {n}")
         return 0
     if sub == "remove":
         n = _account_arg(rest)

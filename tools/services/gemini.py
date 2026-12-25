@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import transcript
-from accounts import login_hint, looks_like_limit, save_usage, save_who
+from accounts import login_hint, looks_like_limit, save_identity, save_usage, save_who
 from chrome_login import LoginError, download_with_chrome, fetch_with_chrome, read_cookies
 
 from .base import Check, NotLoggedIn, NotReady, Result, Service
@@ -67,6 +67,7 @@ async def remember_who(client, account: int) -> None:
         res = await client.client.get("https://gemini.google.com/app", timeout=20)
         m = WHO.search(res.text or "")
         if m:
+            save_identity("gemini", account, m.group(1).lower())  # 同一個信箱＝同一個帳號（重複登入，#1）
             save_who("gemini", account, m.group(1))
     except Exception:  # noqa: BLE001
         pass
@@ -174,6 +175,8 @@ class Gemini(Service):
     video_wait = "大約要等 1 到 3 分鐘"
     video_quota_hidden = True  # 影片另外算次數（一天幾支看方案），用量頁看不到
     who_label = "Google"
+    login_sites = r"(^|\.)(google(\.[a-z]{2,3}){1,2}|googleusercontent\.com|youtube\.com)$"
+    login_origins = ["https://gemini.google.com", "https://notebooklm.google.com"]
     login_step_first = "在 Gemini 分頁登入 Google（只用 Muse 可以跳過）；跳出「要登入 Chrome 嗎」「開啟同步」，按「不用了」"
     login_step_more = "在 Gemini 分頁登入「另一個」Google 帳號（沒有就跳過）；跳出「要登入 Chrome 嗎」「開啟同步」，按「不用了」"
 

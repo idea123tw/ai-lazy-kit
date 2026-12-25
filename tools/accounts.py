@@ -3,10 +3,11 @@
 第 1 個帳號的身分資料夾是 %USERPROFILE%\\.ai-chrome，第 2 個是 .ai-chrome-2，依此類推（kit.ps1 login 2 開第 2 個）。
 每個身分裡登入一組各服務的帳號（Muse、Google…）。畫圖時有剩的帳號輪流用（最久沒用的先用），快用完的等別的都不行才用；
 用完的帳號記下真正恢復的時間（Muse 每週、Gemini 5 小時或每週），在那之前排到最後；確定沒登入的排在最最後，等重新登入。
-狀態記在 .ai-chrome-state.json（帳號編號、數字、時間，和每個帳號登入的 Google 信箱這類資料；沒有登入資料）。
+狀態記在 .ai-chrome-state.json（帳號編號、數字、時間，和每個帳號登入的信箱這類資料；沒有登入資料）。
 要換資料夾：設環境變數 AI_CHROME_PROFILE。
 """
 import datetime
+import hashlib
 import json
 import os
 import time
@@ -139,6 +140,8 @@ def account_groups(service: str, spent_key: str | None = None, login_key: str | 
     used = state.get("used", {}).get(service, {})
     ready, low, spent, no_login = [], [], [], []
     for n in enabled_accounts(state):
+        if same_as(login_key or service, n, state):  # 跟前面的帳號是同一個：同一份額度，只用前面那個
+            continue
         left = remaining(usage.get(str(n)), now)
         until = spent_until(spent_key or service, n, state)
         last = float(used.get(str(n), 0))
@@ -323,8 +326,72 @@ def last_login(service: str, account: int, state: dict | None = None) -> dict | 
     return ((load_state() if state is None else state).get("login") or {}).get(service, {}).get(str(account))
 
 
+def save_identity(service: str, account: int, value: str) -> None:
+    """記下這個帳號在這個服務登入的是哪一個（只存算過的代號，用來比對是不是同一個，見 same_as）。
+    跟上次不一樣＝換了別的帳號登入：記下的信箱是上一個的，拿掉重讀"""
+    if not value:
+        return
+    code, key = hashlib.sha256(value.encode()).hexdigest()[:16], str(account)
+
+    def change(s):
+        ids = s.setdefault("ids", {}).setdefault(service, {})
+        if (ids.get(key) or {}).get("id") != code:
+            for group in ("who", "who_tried"):
+                (s.get(group) or {}).get(service, {}).pop(key, None)
+        ids[key] = {"id": code, "at": time.time()}
+    update_state(change)
+
+
+def identity_at(service: str, account: int, state: dict | None = None) -> float:
+    """上次認出這個帳號登入的是哪一個，是什麼時候（沒有就 0）"""
+    state = load_state() if state is None else state
+    return ((state.get("ids") or {}).get(service, {}).get(str(account)) or {}).get("at", 0)
+
+
+def twins(service: str, account: int, state: dict | None = None) -> list[int]:
+    """在這個服務登入同一個帳號的其他編號（沒登入的、停用的不算）"""
+    state = load_state() if state is None else state
+    ids = (state.get("ids") or {}).get(service, {})
+    mine = (ids.get(str(account)) or {}).get("id")
+    if not mine or known_no_login(service, account, state):
+        return []
+    return [n for n in enabled_accounts(state) if n != account and (ids.get(str(n)) or {}).get("id") == mine
+            and not known_no_login(service, n, state)]
+
+
+def same_as(service: str, account: int, state: dict | None = None) -> int | None:
+    """這個帳號重複登入了嗎：跟哪個編號比較小的帳號是同一個（沒有就 None）。
+    兩個編號是同一份額度，只用編號小的那個，不要當成兩個帳號輪流、同時用"""
+    return next((n for n in twins(service, account, state) if n < account), None)
+
+
+def who_due(service: str, account: int, every: float = 24 * 3600) -> bool:
+    """該去讀登入的是誰了嗎：還不知道，而且一天內沒試過（讀不到的不要每次都試）"""
+    state = load_state()
+    tried = (state.get("who_tried") or {}).get(service, {}).get(str(account), 0)
+    return not who_of(service, account, state) and time.time() - tried > every
+
+
+def mark_who_tried(service: str, account: int) -> None:
+    update_state(lambda s: s.setdefault("who_tried", {}).setdefault(service, {}).__setitem__(str(account), time.time()))
+
+
+def forget_login(account: int, service: str, also: tuple[str, ...] = ()) -> None:
+    """登出了一個服務（runner.sign_out）：清掉它的用量、用完紀錄、登入的是誰，記成沒登入。別的服務不動。
+    also：共用這個登入的其他服務（NotebookLM 用 Gemini 的）"""
+    key, names = str(account), (service, *also)
+
+    def change(state):
+        for group in ("usage", "spent", "login", "used", "usage_tried", "who", "who_tried", "ids", "visited"):
+            for name, per_service in (state.get(group) or {}).items():
+                if name.split(":")[0] in names:  # "gemini:video"：影片另外記的用完紀錄
+                    per_service.pop(key, None)
+        state.setdefault("login", {}).setdefault(service, {})[key] = {"ok": False, "at": time.time()}
+    update_state(change)
+
+
 def save_who(service: str, account: int, who: str) -> None:
-    """記下這個帳號在這個服務登入的是誰（Google 信箱）：卡片、kit accounts 顯示，使用者才分得出是哪個帳號。
+    """記下這個帳號在這個服務登入的是誰（信箱）：卡片、kit accounts 顯示，使用者才分得出是哪個帳號。
     只存在這台電腦的狀態檔裡；換了別的帳號登入，下次檢查就換成新的"""
     if not who:
         return
@@ -345,7 +412,7 @@ def forget(account: int) -> None:
     def change(state):
         (state.get("names") or {}).pop(key, None)
         state["disabled"] = [n for n in state.get("disabled", []) if int(n) != account]
-        for group in ("usage", "spent", "login", "used", "usage_tried", "who", "visited"):
+        for group in ("usage", "spent", "login", "used", "usage_tried", "who", "who_tried", "ids", "visited"):
             for per_service in (state.get(group) or {}).values():
                 per_service.pop(key, None)
     update_state(change)

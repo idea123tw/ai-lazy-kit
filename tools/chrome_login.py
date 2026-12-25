@@ -280,10 +280,12 @@ class NoLogin(LoginError):
 
 
 def probe_page(url: str, account: int, want, need_cookie: tuple[str, str] | None = None,
-               timeout: float = 30) -> tuple[str | None, str]:
+               timeout: float = 30, then=None) -> tuple[str | None, str]:
     """用第 account 個帳號的專用 Chrome（背景）打開 url，等網頁自己發出的 POST 回應裡有 want(內容) 為真的那一筆。
     回傳 (那筆回應的內容，沒等到就是 None, 頁面上的文字)。只讀資料，不按任何按鈕。
-    need_cookie＝(網址, cookie 名稱)：開網頁前先確認有登入，沒有就丟 NoLogin（不用白等）。"""
+    need_cookie＝(網址, cookie 名稱)：開網頁前先確認有登入，沒有就丟 NoLogin（不用白等）。
+    then(read)：讀完、Chrome 關掉之前，順便再讀別的（失敗不影響這次的結果）。read(js, url=None, wait=0)＝
+    在頁面裡跑 js 回傳結果；有 url 就先換到那一頁，最多等 wait 秒，直到 js 的結果不是空的"""
     with _debug_chrome(account, "about:blank") as port:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=10) as res:
             page = next(t for t in json.load(res) if t.get("type") == "page")
@@ -316,6 +318,21 @@ def probe_page(url: str, account: int, want, need_cookie: tuple[str, str] | None
                         break
             text = session.call("Runtime.evaluate", {"expression": "document.body ? document.body.innerText : ''",
                                                      "returnByValue": True}, on_event=on_event)
+            if then:
+                def read(js: str, url: str | None = None, wait: float = 0):
+                    if url:
+                        session.call("Page.navigate", {"url": url})
+                    until = time.time() + wait
+                    while True:
+                        got = session.call("Runtime.evaluate", {"expression": js, "awaitPromise": True, "returnByValue": True})
+                        value = got.get("result", {}).get("value")
+                        if value or time.time() >= until:
+                            return value
+                        time.sleep(1)
+                try:
+                    then(read)
+                except Exception:  # noqa: BLE001  順便讀的，讀不到就算了
+                    pass
             return found, (text.get("result", {}).get("value") or "")
         finally:
             session.close()
@@ -427,6 +444,29 @@ def clear_cookies(account: int) -> None:
         try:
             session.call("Storage.clearCookies", check=True)
             if session.call("Storage.getCookies", check=True).get("cookies"):
+                raise LoginError("登入沒有清乾淨")
+        finally:
+            session.close()
+
+
+def sign_out(account: int, sites: str, origins: list[str]) -> None:
+    """只登出一個服務：清掉網域符合 sites（正規表示式）的 cookie，和 origins 這些網站存的資料；別的網站的登入不動。
+    沒清乾淨丟 LoginError"""
+    def mine(c: dict) -> bool:
+        return bool(re.search(sites, c["domain"].lstrip(".")))
+    with _debug_chrome(account, "about:blank") as port:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=10) as res:
+            page = next(t for t in json.load(res) if t.get("type") == "page")
+        session = _Session(page["webSocketDebuggerUrl"])
+        try:
+            for c in session.call("Storage.getCookies", check=True).get("cookies", []):
+                if mine(c):
+                    session.call("Network.deleteCookies", {
+                        "name": c["name"], "domain": c["domain"], "path": c.get("path", "/"),
+                        **({"partitionKey": c["partitionKey"]} if c.get("partitionKey") else {})}, check=True)
+            for origin in origins:
+                session.call("Storage.clearDataForOrigin", {"origin": origin, "storageTypes": "all"})
+            if any(mine(c) for c in session.call("Storage.getCookies", check=True).get("cookies", [])):
                 raise LoginError("登入沒有清乾淨")
         finally:
             session.close()

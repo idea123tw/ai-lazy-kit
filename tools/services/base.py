@@ -52,6 +52,9 @@ class Service:
     login_key = ""     # 登入紀錄跟哪個服務共用（空的＝自己的）：NotebookLM 跟 Gemini 是同一個 Google 帳號
     has_usage = True   # 讀不讀得到還剩多少（False：挑帳號前不用先去查）
     who_label = ""     # 讀得到登入的是誰（accounts.save_who）時，卡片上寫的名字，例如 "Google"；空的＝讀不到
+    # 單獨登出這個服務要清掉的網站（runner.sign_out）：cookie 的網域（正規表示式）、另外要清資料的網站
+    login_sites = ""
+    login_origins: list[str] = []
     video_quota_hidden = False  # True＝影片另外算次數、而且看不到還剩幾支（視窗程式的「做影片」分頁寫「次數看不到」）
     quiet = False      # True＝不要把工具的原始回覆印出來（一次畫好幾張時好幾個帳號同時在畫，印出來會混在一起）
 
