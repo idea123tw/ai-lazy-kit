@@ -31,11 +31,10 @@ def usage(left: int, checked_at: float | None = None) -> dict:
 
 class Base(unittest.TestCase):
     def setUp(self):
-        for n in range(1, accounts.MAX_ACCOUNTS + 1):
-            folder = accounts.profile(n)
-            if folder.exists():
-                folder.rmdir()
         accounts.STATE.unlink(missing_ok=True)
+        for folder in HOME.glob(".ai-chrome*"):
+            if folder.is_dir():
+                folder.rmdir()
 
     def make_accounts(self, *numbers: int) -> None:
         for n in numbers:

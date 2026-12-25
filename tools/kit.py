@@ -1034,6 +1034,10 @@ def main(argv: list[str] | None = None) -> int:
                 emit(notice=line)
             else:
                 print(f"（自動更新：{line}）", file=sys.stderr if "--json" in args else sys.stdout)
+    if args[0] not in (*QUIET, "mcp") and "--account" not in args and not any(a.isdigit() for a in args[1:]):
+        moved = runner.settle_numbers()  # 有寫編號的指令（login 2、accounts remove 2…）先照那個編號做，不要中途改號
+        if moved and EVENTS is None:
+            print("（整理了帳號的編號：" + "、".join(f"帳號 {a} 改叫帳號 {b}" for a, b in moved) + "，不用重新登入）", file=sys.stderr if "--json" in args else sys.stdout)
     try:
         return COMMANDS[args[0]](args[1:])
     finally:

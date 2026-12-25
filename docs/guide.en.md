@@ -107,7 +107,7 @@ They cover the full commands, where files are saved, how long to wait and how to
 
 ## 7. Updates
 
-The kit and the tools it uses check for updates once a day in the background. A new version is **tried first** and only used if it works. Your `img` folder and your accounts are never touched. To update right away, tell your assistant “update the kit”.
+The kit and the tools it uses check for updates once a day in the background. A new version is **tried first** and only used if it works. Your `img` folder and your accounts are never touched. If the window is open when an update arrives, it shows “AI Lazy Kit has been updated”: click **Switch to the new version** and whatever you were typing stays. To update right away, tell your assistant “update the kit”.
 
 If you downloaded the kit with git, use `git pull` instead.
 

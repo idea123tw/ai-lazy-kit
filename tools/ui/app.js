@@ -15,6 +15,8 @@ const ui = {
   drafts: {},            // 輸入框裡打到一半的字
   busy: false,           // 正在送出動作
   gone: false,           // 服務已經結束了
+  run: "",               // 服務這一次執行的代號（換成新版就會變）
+  swapping: 0,           // 正在換成新版：等到什麼時候（毫秒）
   tab: "draw",           // 畫圖／做影片／逐字稿／轉文字／唸稿
   shape: { draw: "16:9", video: "16:9" },
   service: { draw: "auto", video: "auto", transcribe: "auto", ocr: "auto", speak: "auto" },
@@ -269,7 +271,41 @@ async function act(path, body = {}) {
   }
 }
 
+// 換成新版（#2）：同一個視窗重新載入，停在哪個分頁、選了什麼、寫到一半的字都留著
+const KEEP = ["tab", "shape", "service", "speed", "count", "drafts"];
+
+function reloadKept() {
+  try { sessionStorage.setItem("kept", JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, ui[k]])))); } catch (e) { /* 存不了就算了 */ }
+  location.reload();
+}
+
+try {
+  const kept = JSON.parse(sessionStorage.getItem("kept") || "null");
+  sessionStorage.removeItem("kept");
+  for (const k of KEEP) {
+    if (kept && typeof kept[k] === typeof ui[k]) ui[k] = typeof ui[k] === "object" ? { ...ui[k], ...kept[k] } : kept[k];
+  }
+} catch (e) { /* 沒有留下的 */ }
+
+async function swapNow() {
+  ui.swapping = Date.now() + 200000;  // 先確認新版跑得起來，可能要下載套件
+  draw(true);
+  const r = await act("/api/restart");
+  if (r && r.ok) ui.swapping = Date.now() + 60000;
+  else ui.swapping = 0;
+  draw(true);
+}
+
+function staleBanner() {
+  if (ui.swapping) return bannerEl({ tone: "info", icon: "↻", title: t("stale.doing"), text: t("stale.doing_text") });
+  if (!S.stale) return null;
+  return bannerEl({ tone: "info", icon: "↻", title: t("stale.title"), text: t(S.stale === "busy" ? "stale.wait" : "stale.text"),
+    act: S.stale === "busy" ? null : [{ label: t("stale.btn"), primary: true, run: swapNow }] });
+}
+
 async function setState(next) {
+  if (ui.run && next.run && next.run !== ui.run) { reloadKept(); return; }
+  ui.run = next.run || "";
   clock = next.now - Date.now() / 1000;
   if (next.lang && (next.lang !== lang || !L._lang)) {
     try { await loadLang(next.lang); } catch (e) { /* 下一輪再試 */ }
@@ -295,7 +331,7 @@ async function poll() {
     failures = 0;
     draw();
   } catch (e) {
-    if (++failures >= 3 && !ui.gone) { ui.gone = true; draw(true); }
+    if (++failures >= 3 && !ui.gone && Date.now() > ui.swapping) { ui.gone = true; draw(true); }
   }
   if (!ui.gone) setTimeout(poll, S && (S.flow || running()) ? 1000 : 2000);
 }
@@ -360,7 +396,7 @@ function fitBar() {
 function draw(force) {
   if (ui.composing) return;
   if (!force && selectingText()) return;  // 正在選逐字稿的字：不要重畫（選好的字會不見）
-  const key = JSON.stringify([S && { ...S, now: 0 }, ui.menu, ui.editing, ui.confirm, ui.banner, ui.busy, ui.gone, ui.tab,
+  const key = JSON.stringify([S && { ...S, now: 0 }, ui.menu, ui.editing, ui.confirm, ui.banner, ui.busy, ui.gone, ui.swapping, ui.tab,
     ui.shape, ui.service, ui.count, ui.speed, ui.viewer && ui.viewer.name, ui.pick, ui.detail, ui.converting,
     ui.tview && ui.tview.path, ui.textsVer, ui.stopAsk, ui.copied, ui.langs, ui.about, lang, ui.speakers, ui.pop, ui.renaming,
     ui.fix && [ui.fix.count, ui.fix.spots, !ui.drafts["fix-to"], ui.drafts["fix-to"] === ui.drafts["fix-find"]]]);  // 「全部換掉」能不能按
@@ -487,6 +523,8 @@ function homePage(right, job) {
 
   const kind = ui.tab;
   const left = [];
+  const stale = staleBanner();
+  if (stale) left.push(stale);
   if (ui.banner) left.push(bannerEl(ui.banner, () => { ui.banner = null; draw(true); }));
   for (const text of S.notices || []) {
     left.push(bannerEl({ tone: "info", icon: "ⓘ", title: t("notice.title"), text: lang === "zh-TW" ? text : t("notice.text") },
@@ -1968,6 +2006,7 @@ function emptyPage() {
     h("img", { class: "art", src: "/ui/empty-accounts.webp", alt: "" }),
     h("h2", { text: t("empty.title") }),
     h("p", { text: t("empty.text") }),
+    staleBanner(),
     ui.banner ? bannerEl(ui.banner, () => { ui.banner = null; draw(true); }) : null,
     h("button", { class: "btn primary big", disabled: ui.busy, "data-autofocus": true, onclick: () => act("/api/accounts/add") }, t("acct.add")));
 }

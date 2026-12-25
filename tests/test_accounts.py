@@ -15,7 +15,7 @@ from kit_test_env import DAY, Base, usage
 
 import accounts
 import runner
-from services import NotLoggedIn, NotReady
+from services import NotLoggedIn, NotReady, get
 
 
 class OrderTest(Base):
@@ -125,7 +125,7 @@ class OrderTest(Base):
         self.make_accounts(1)
         accounts.mark_used("muse", 1)
         accounts.note_usage_failed("muse", 1)
-        accounts.forget(1)
+        accounts.update_state(lambda s: accounts._forget(s, 1))
         state = accounts.load_state()
         self.assertNotIn("1", state["used"]["muse"])
         self.assertNotIn("1", state["usage_tried"]["muse"])
@@ -142,7 +142,7 @@ class OrderTest(Base):
         rows = [{"account": 2, "name": "", "disabled": False, "services": {},
                  "logins": [{"label": "Google", "who": "user@example.com"}]}]
         self.assertIn("帳號 2　Google：user@example.com", status.render(rows))
-        accounts.forget(2)
+        accounts.update_state(lambda s: accounts._forget(s, 2))
         self.assertEqual(services.logins(2), [])
 
 
@@ -229,11 +229,11 @@ class RemoveTest(Base):
 
     def test_blocked_folder_still_removes_the_account(self):
         self.assertEqual(self.remove(False), ("kept", True))
-        self.assertTrue(accounts.profile(3).is_dir())
+        self.assertTrue(accounts.folder_path(3).is_dir())
         self.assertEqual(accounts.accounts(), [1, 2])
         self.assertEqual(self.order(), [1, 2])
         self.assertEqual(accounts.name_of(3), "")
-        self.assertEqual(accounts.next_free(), 4)  # 刪不掉的編號先不用
+        self.assertEqual(accounts.next_free(), 3)  # 編號馬上空出來
 
     def test_login_not_cleared_is_said_and_retried(self):
         self.assertEqual(self.remove(False, clears=False), ("kept_login", True))
@@ -252,19 +252,117 @@ class RemoveTest(Base):
         self.assertEqual(accounts.removed(), {})
         self.assertEqual(accounts.next_free(), 3)
 
-    def test_leftover_number_is_reused_only_when_full_and_cleared(self):
+    def open_login(self, n: int):
+        """打開登入視窗：chrome_login.open_window 先 claim，Chrome 再建立資料夾"""
+        accounts.claim(n)
+        accounts.profile(n).mkdir(exist_ok=True)
+
+    def test_leftover_folder_does_not_hold_the_number(self):
         self.remove(False)
-        self.make_accounts(*range(4, accounts.MAX_ACCOUNTS + 1))
+        self.open_login(3)
+        self.assertNotEqual(accounts.profile(3), accounts.folder_path(3))  # 新帳號不會用到舊的資料夾
+        self.assertEqual(accounts.accounts(), [1, 2, 3])
+        self.assertEqual(list(accounts.removed()), [3])
+        self.open_login(3)  # 重新登入：還是同一個資料夾
+        self.assertEqual(accounts.load_state()["folders"], {"3": accounts.MAX_ACCOUNTS + 1})
+        with mock.patch.object(accounts, "to_recycle_bin", side_effect=lambda p: p.rmdir() or True):
+            self.assertEqual(accounts.sweep_removed(every=0), [3])  # 只刪舊的，新的帳號還在
+        self.assertEqual(accounts.accounts(), [1, 2, 3])
+        self.assertEqual(self.remove(False), ("kept", True))  # 新的這個也移除：記的是它自己的資料夾
+        self.assertEqual(list(accounts.removed()), [accounts.MAX_ACCOUNTS + 1])
+        self.assertEqual(accounts.accounts(), [1, 2])
         self.assertEqual(accounts.next_free(), 3)
-        accounts._note_removed(3, cleared=False)
+        self.open_login(3)
+        self.assertEqual(accounts.profile(3), accounts.folder_path(3))
+
+    def test_number_is_free_when_every_folder_is_left_over(self):
+        self.make_accounts(*range(4, accounts.MAX_ACCOUNTS + 1))
         self.assertIsNone(accounts.next_free())
-        accounts.revive(3)
-        self.assertIn(3, accounts.accounts())
+        self.remove(False)
+        self.assertEqual(accounts.next_free(), 3)
+
+    def test_clear_login_opens_the_old_folder(self):
+        import chrome_login
+        with mock.patch.object(chrome_login, "clear_cookies") as clear:
+            self.assertTrue(accounts._clear_login(3))
+        clear.assert_called_once_with(accounts.folder_path(3))
 
     def test_window_open_changes_nothing(self):
         with mock.patch.object(accounts, "in_use", return_value=True):
             self.assertEqual(accounts.remove_account(3), "open")
         self.assertEqual(accounts.accounts(), [1, 2, 3])
+
+
+class SettleTest(Base):
+    """只剩一個帳號：它就是帳號 1（#2）"""
+
+    def setUp(self):
+        super().setUp()
+        self.make_accounts(1, 2, 3, 4, 5)
+        gone = {str(n): {"at": 1, "tried": time.time(), "cleared": True} for n in range(1, 5)}
+        self.set_state(removed=gone, names={"5": "公司的"}, usage={"muse": {"5": usage(60)}}, disabled=[5],
+                       who={"muse": {"5": "a@example.com"}, "gemini": {"5": "b@example.com"}}, spent={"gemini:video": {"5": 9e9}})
+
+    def test_lone_account_becomes_one_and_keeps_everything(self):
+        self.assertEqual(accounts.accounts(), [5])
+        self.assertEqual(runner.settle_numbers(), [(5, 1)])
+        self.assertEqual(accounts.accounts(), [1])
+        self.assertEqual(accounts.profile(1), accounts.folder_path(5))
+        state = accounts.load_state()
+        self.assertEqual(accounts.display(1), "帳號 1（公司的）")
+        self.assertEqual(accounts.disabled(), {1})
+        self.assertEqual(accounts.who_of("muse", 1), "a@example.com")
+        self.assertEqual(state["spent"], {"gemini:video": {"1": 9e9}})
+        self.assertEqual(list(state["usage"]["muse"]), ["1"])
+        self.assertEqual(runner.settle_numbers(), [])
+        accounts.claim(5)  # 之後新增到第 5 個：5 號資料夾是帳號 1 的，不能用到同一個
+        self.assertNotEqual(accounts.profile(5), accounts.profile(1))
+        self.assertEqual(accounts.next_free(), 2)
+
+    def test_not_while_it_is_being_used(self):
+        with accounts.file_lock(runner._account_lock(get("muse"), 5), wait=0):
+            self.assertEqual(runner.settle_numbers(), [])
+        with mock.patch.object(runner, "in_use", return_value=True):
+            self.assertEqual(runner.settle_numbers(), [])
+        self.assertEqual(accounts.accounts(), [5])
+
+    def test_not_right_after_a_removal(self):
+        """「移除帳號 1」送了兩次，第二次不能移除剩下的那一個"""
+        accounts.STATE.unlink()
+        for n in (3, 4, 5):
+            accounts.profile(n).rmdir()
+        with mock.patch.object(accounts, "to_recycle_bin", side_effect=lambda p: p.rmdir() or True):
+            self.assertIsNone(accounts.remove_account(1))
+        self.assertEqual(runner.settle_numbers(), [])
+        self.assertEqual(accounts.accounts(), [2])
+        accounts.update_state(lambda s: s.update(last_remove=time.time() - 61))
+        self.assertEqual(runner.settle_numbers(), [(2, 1)])
+
+    def test_skipped_numbers_are_filled_once(self):
+        """1.9.0：移除 1～4、重新登入四個，變成 5～8"""
+        self.make_accounts(6, 7, 8)
+        with mock.patch.object(runner, "in_use", side_effect=lambda n: n == 5):
+            self.assertEqual(runner.settle_numbers(), [])  # 第一個正在用：後面的不能先補上來，順序會亂
+        with mock.patch.object(runner, "in_use", side_effect=lambda n: n == 8):
+            self.assertEqual(runner.settle_numbers(), [(5, 1), (6, 2), (7, 3)])
+        self.assertEqual(runner.settle_numbers(), [(8, 4)])  # 剛才正在用，下次再改
+        self.assertEqual(accounts.accounts(), [1, 2, 3, 4])
+        self.assertEqual([accounts.profile(n) for n in (1, 2, 3, 4)], [accounts.folder_path(k) for k in (5, 6, 7, 8)])
+        self.assertEqual(accounts.next_free(), 5)
+        with mock.patch.object(accounts, "to_recycle_bin", return_value=False), \
+                mock.patch.object(accounts, "_clear_login", return_value=True):
+            accounts.remove_account(1)
+        accounts.update_state(lambda s: s.update(last_remove=0))
+        self.assertEqual(runner.settle_numbers(), [])  # 之後自己移除留下的空號，不會動到別的帳號
+        self.assertEqual(accounts.accounts(), [2, 3, 4])
+        self.assertEqual(accounts.next_free(), 1)
+
+    def test_two_accounts_keep_their_numbers(self):
+        accounts.update_state(lambda s: s.update(numbers_ok=True))
+        accounts.claim(1)
+        accounts.profile(1).mkdir()
+        self.assertEqual(runner.settle_numbers(), [])
+        self.assertEqual(accounts.accounts(), [1, 5])
 
 
 class MakeTest(Base):

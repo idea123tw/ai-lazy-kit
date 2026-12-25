@@ -360,7 +360,7 @@ class StartChromeTest(unittest.TestCase):
             procs.append(FakeProc(run == "exit"))
             return procs[-1]
         with mock.patch.object(chrome_login.subprocess, "Popen", popen), \
-                mock.patch.object(chrome_login, "in_use", return_value=in_use):
+                mock.patch.object(chrome_login, "folder_in_use", return_value=in_use):
             try:
                 return chrome_login._start_chrome("chrome.exe", self.folder, 7, "about:blank")[1], procs
             except chrome_login.LoginError as e:

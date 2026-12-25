@@ -24,12 +24,15 @@
 
   uv run tools/app.py                       打開視窗（kit.ps1 app、桌面圖示都是這個）
   uv run tools/app.py --no-window [--port N] 只開服務、印出網址，不開視窗（開發、測試用）
+  uv run tools/app.py --take PORT           接手還開著的視窗（按「換成新版」時舊的那個叫的，不要自己用）
   uv run tools/app.py --check               只確認跑得起來（kit.ps1 setup 用，順便把要用的套件先下載好）
   uv run tools/app.py --check-pc            打開視窗，一開始就檢查這台電腦（第一次安裝.bat 在安裝有問題時用：被防毒擋住這類，用白話說明）
 """
 import base64
 import binascii
 import ctypes
+import functools
+import hashlib
 import hmac
 import html
 import json
@@ -40,6 +43,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from collections import deque
 from http.cookies import SimpleCookie
@@ -62,7 +66,7 @@ from accounts import (MAX_ACCOUNTS, account_groups, accounts, disabled, enabled_
                       known_no_login, last_login, load_state, name_of, next_free, remaining, remove_account, sweep_removed,
                       same_as, set_disabled, set_name, spent_until, twins)
 from chrome_login import LoginError, chrome_policy_block, find_chrome, open_window  # noqa: E402
-from kitrun import NO_WINDOW, run_kit, stop_tree, stream_kit  # noqa: E402
+from kitrun import NO_WINDOW, kit_env, run_kit, stop_tree, stream_kit  # noqa: E402
 from locks import file_lock  # noqa: E402
 from prompting import MAX_PROMPT, SHAPES, shape_prompt  # noqa: E402
 from i18n import t as T, when_mark  # noqa: E402
@@ -71,10 +75,31 @@ from services import ALL, SERVICES, get, logins, readers, speakers_tts, transcri
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 UI = TOOLS / "ui"
+
+
+def code_files() -> list[Path]:
+    """視窗用到的程式和畫面：這些改了，正在跑的就是舊版"""
+    return sorted([ROOT / "VERSION", *TOOLS.glob("*.py"), *TOOLS.glob("services/*.py"), *(p for p in UI.rglob("*") if p.is_file())])
+
+
+def code_stamp() -> str:
+    """現在硬碟上的程式是哪一版（內容的指紋：git pull、自動更新、退回舊版都看得出來）"""
+    digest = hashlib.sha256()
+    for path in code_files():
+        try:
+            digest.update(path.name.encode() + b"\0" + path.read_bytes())
+        except OSError:  # 正在換檔案
+            digest.update(b"?")
+    return digest.hexdigest()[:16]
+
+
+CODE = code_stamp()                      # 正在跑的是哪一版
 IMG = ROOT / "img"                       # 畫好的圖、影片（runner.IMG）
 HOME = updater.DATA                      # %USERPROFILE%\.ai-image-kit（測試時用 AI_KIT_HOME 換掉）
 APP_PROFILE = HOME / "app-chrome"        # 視窗自己的 Chrome 身分
 APP_INFO = HOME / "app.json"             # 開著的那一個：port、通行碼（第二次點圖示時用）
+TOKEN_ENV = "AI_KIT_APP_TOKEN"          # 換成新版時，舊的把通行碼交給新的（不寫在指令上）
+LOOK_EVERY = 15                          # 幾秒看一次懶人包有沒有更新
 APP_LOCK = HOME / "app.lock"             # 拿得到這個鎖＝現在沒有別的視窗程式在跑
 SPEAK_IN = HOME / "speak-input"          # 唸稿分頁打的長的字：先存成文字檔再交給 kit speak --text（7 天後刪掉）
 PORT = 47820                             # 先試這個 port（被占用就隨便挑一個空的）
@@ -416,8 +441,56 @@ class App:
         self.picking = False                     # 選檔案的視窗開著
         self.last_seen = time.time()
         self.bye_at = 0.0
+        self.run = secrets.token_hex(4)          # 這一次執行的代號：畫面看到它變了，就知道換成新的程式了
+        self.stale = False                       # 懶人包更新了，正在跑的是舊版（#2）
+        self.disk = CODE                         # 上次看到硬碟上的是哪一版
+        self.restarting = threading.Lock()
         self.chrome: subprocess.Popen | None = None
         self.server: ThreadingHTTPServer | None = None
+
+    # ----- 更新之後換成新版（#2）-----
+
+    def working(self) -> bool:
+        """正在畫圖、轉檔、標說話的人"""
+        return any(j and j.phase in ("queued", "running") for j in self.jobs.values()) or \
+            bool(self.labeling and self.labeling["phase"] == "running")
+
+    def occupied(self) -> bool:
+        """現在不能換成新版：正在做事，或使用者正在登入、選檔案"""
+        with self.lock:
+            return self.working() or self.flow is not None or self.picking
+
+    def look_for_new_code(self) -> None:
+        """硬碟上的程式跟正在跑的不一樣嗎。連續兩次看到一樣的內容才算（可能正在換檔案、試用不過又換回來）"""
+        now = code_stamp()
+        self.stale = now != CODE and now == self.disk
+        self.disk = now
+
+    def quit(self) -> dict:
+        """沒有在做事就結束（換成新版）。做事中回 busy"""
+        if self.occupied():
+            return {"ok": False, "code": "busy", "error": T("err.restart_busy")}
+        threading.Timer(0.3, self.server.shutdown).start()  # 等這個回覆送出去
+        return {"ok": True}
+
+    def restart(self) -> dict:
+        """「換成新版」：確認新版跑得起來，請它接手這個視窗（同一個 port、同一個通行碼），這支再結束"""
+        if not self.restarting.acquire(blocking=False):
+            return {"ok": True}  # 已經在換了
+        try:
+            if self.occupied():
+                return {"ok": False, "code": "busy", "error": T("err.restart_busy")}
+            if not new_app_works() or not start_next(self.port, self.token):
+                return {"ok": False, "error": T("err.restart_fail")}
+            return self.quit()
+        finally:
+            self.restarting.release()
+
+    def settle(self) -> None:
+        """整理帳號的編號（runner.settle_numbers）：這次讀到的結果跟著改"""
+        for old, new in runner.settle_numbers():
+            with self.lock:
+                self.live = {(new if n == old else n, key): v for (n, key), v in self.live.items() if n != new}
 
     # ----- 讀剩多少 -----
 
@@ -545,7 +618,8 @@ class App:
             refreshing = bool(self.queue or self.busy)
             notices = list(self.notices)
         return {"title": T("app.title"), "lang": i18n.current(), "lang_setting": i18n.setting(), "langs": i18n.LANGS,
-                "version": _version(), "windows": windows_version(), "accounts": rows, "max": MAX_ACCOUNTS,
+                "version": _version(), "windows": windows_version(), "accounts": rows, "run": self.run,
+                "stale": "" if not self.stale else "busy" if self.occupied() else "ready", "max": MAX_ACCOUNTS,
                 "can_add": next_free() is not None, "refreshing": refreshing,
                 "updated": when_mark(min(fresh), "a") if fresh else "", "flow": flow,
                 "blocked": self.blocked, "pc_checking": self.pc_checking, "notices": notices,
@@ -1903,7 +1977,7 @@ class App:
     # ----- 視窗關掉就結束 -----
 
     def lifecycle(self) -> None:
-        started, last_refresh, swept, window = time.time(), time.time(), 0.0, False
+        started, last_refresh, swept, looked, window = time.time(), time.time(), 0.0, time.time(), False
         while True:
             time.sleep(2)
             now = time.time()
@@ -1912,8 +1986,10 @@ class App:
                 window = True  # 我們開的 Chrome 一直開著＝視窗就是它（同一個身分已經開著時，Chrome 會交給那個、自己馬上結束）
             with self.lock:
                 busy = bool(self.queue or self.busy)
-                working = any(j and j.phase in ("queued", "running") for j in self.jobs.values()) or \
-                    bool(self.labeling and self.labeling["phase"] == "running")
+                working, flow = self.working(), self.flow
+            if now - looked > LOOK_EVERY:
+                looked = now
+                self.look_for_new_code()
             if working:  # 畫到一半視窗關了：等它做完（檔案照樣存進 img），再結束
                 continue
             if self.bye_at and self.bye_at >= self.last_seen and now - self.bye_at > 5:
@@ -1922,6 +1998,8 @@ class App:
                 break  # 那個 Chrome 視窗關了
             if quiet > IDLE_EXIT:  # 縮到工作列時 Chrome 會讓畫面一分鐘才問一次，所以要等久一點
                 break
+            if not busy and flow is None:
+                self.settle()
             if now - last_refresh > 60 and not busy:
                 last_refresh = now
                 due = self.due(load_state(), now)
@@ -1954,6 +2032,10 @@ class App:
             if value != "auto" and value not in i18n.CODES:
                 return {"ok": False, "error": T("err.bad_lang")}
             return {"ok": True, "lang": i18n.choose(value)}
+        if path == "/api/restart":
+            return self.restart()
+        if path == "/api/quit":  # 又點了一次桌面圖示，而這支是舊版、視窗也關了（retire_old）
+            return self.quit()
         if path == "/api/notices/clear":
             with self.lock:
                 self.notices.clear()
@@ -2034,7 +2116,9 @@ class App:
         return {"ok": False, "error": T("err.bad_action")}
 
 
+@functools.cache
 def _version() -> str:
+    """正在跑的是哪一版（打開的時候讀一次：之後更新了，檔案裡的已經是新版的號碼）"""
     try:
         return (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     except OSError:
@@ -2234,8 +2318,8 @@ class _Server(ThreadingHTTPServer):
             super().handle_error(request, client_address)
 
 
-def make_server(port: int | None) -> tuple[ThreadingHTTPServer, App]:
-    token = secrets.token_urlsafe(24)
+def make_server(port: int | None, token: str = "") -> tuple[ThreadingHTTPServer, App]:
+    token = token or secrets.token_urlsafe(24)
     for p in ([port] if port else [PORT, 0]):
         try:
             server = _Server(("127.0.0.1", p), BaseHTTPRequestHandler)
@@ -2455,6 +2539,63 @@ def front_own_dialog(wait: float = 8) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
+def app_command(*args: str) -> list[str] | None:
+    """跑這支程式的指令（跟桌面圖示一樣用 uvw，不會跳出黑色視窗）；找不到 uv 回 None"""
+    uv = updater.find_uv()
+    if not uv:
+        return None
+    uvw = Path(uv).with_name("uvw.exe")
+    return [str(uvw if uvw.is_file() else uv), "run", "-q", str(TOOLS / "app.py"), *args]
+
+
+def new_app_works() -> bool:
+    """硬碟上的新版跑得起來嗎（順便把它要用的套件先下載好）：跑不起來就不要換"""
+    cmd = app_command("--check")
+    try:
+        return bool(cmd) and subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                            env=kit_env(), creationflags=NO_WINDOW, cwd=str(ROOT), timeout=180).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def start_next(port: int, token: str) -> bool:
+    """開新版，請它等這支結束後接手這個 port"""
+    cmd = app_command("--take", str(port))
+    for extra in (0x01000000, 0):  # 先試 CREATE_BREAKAWAY_FROM_JOB：這支結束時不要一起被關掉
+        try:
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True,
+                             env=kit_env(**{TOKEN_ENV: token}), creationflags=NO_WINDOW | 0x00000200 | extra, cwd=str(ROOT))
+            return True
+        except OSError:
+            continue
+    return False
+
+
+def retire_old() -> bool:
+    """背景還在跑的是舊版、而且沒有在做事：請它結束。請好了回 True（它幾秒後就會結束）。
+    視窗關掉後程式會多跑幾秒，更新完馬上又點桌面圖示的話，不能接回舊的那個（#2）"""
+    try:
+        info = json.loads(APP_INFO.read_text(encoding="utf-8"))
+        if info.get("code") == CODE:
+            return False
+        base = f"http://127.0.0.1:{int(info['port'])}"
+
+        def ask(path: str, data: bytes | None = None) -> dict:
+            req = urllib.request.Request(base + path, data=data, headers={
+                "Cookie": f"kit={info['token']}", "Content-Type": "application/json", "Origin": base})
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5) as res:
+                return json.load(res)
+        if "code" in info:
+            return bool(ask("/api/quit", b"{}").get("ok"))
+        state = ask("/api/state")  # 1.9.0 以前的：沒有 quit，跟它說畫面關了，它 5 秒後自己結束
+        jobs = [*(state.get("jobs") or {}).values(), state.get("labeling")]
+        if state.get("flow") or any(j and j.get("phase") in ("queued", "running") for j in jobs):
+            return False
+        return bool(ask("/api/bye", b"").get("ok"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def show_running(no_window: bool) -> int:
     """已經有一個在跑：把它的視窗帶到前面（找不到視窗就再開一個連到它）"""
     info = {}
@@ -2486,17 +2627,35 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     no_window = "--no-window" in args
     port = int(args[args.index("--port") + 1]) if "--port" in args else None
+    token = os.environ.pop(TOKEN_ENV, "")
     HOME.mkdir(parents=True, exist_ok=True)
-    with file_lock(APP_LOCK, wait=0) as mine:
+    if "--take" in args:  # 接手還開著的視窗：等舊的那個結束
+        return serve(int(args[args.index("--take") + 1]), args, token, wait=60)
+    code = serve(port, args)
+    if code is None and not no_window and not find_app_window() and retire_old():
+        code = serve(port, args, wait=20)
+    return show_running(no_window) if code is None else code
+
+
+def serve(port: int | None, args: list[str], token: str = "", wait: float = 0) -> int | None:
+    """開服務和視窗，跑到視窗關掉。已經有一個在跑（等了 wait 秒還在）回 None。
+    有 token：接手還開著的視窗，不另外開（原本的 port 被別人搶走，才開一個新的）"""
+    with file_lock(APP_LOCK, wait=wait) as mine:
         if not mine:
-            return show_running(no_window)
-        server, app = make_server(port)
+            return None
+        no_window = "--no-window" in args
+        try:
+            server, app = make_server(port, token)
+        except OSError:
+            if not token:
+                raise
+            (server, app), token = make_server(None), ""
         url = f"http://127.0.0.1:{app.port}/?t={app.token}"
-        APP_INFO.write_text(json.dumps({"port": app.port, "pid": os.getpid(), "token": app.token}), encoding="utf-8")
+        APP_INFO.write_text(json.dumps({"port": app.port, "pid": os.getpid(), "token": app.token, "code": CODE}), encoding="utf-8")
         try:
             if no_window:
                 print(url, flush=True)
-            else:
+            elif not token:
                 app.chrome = open_app_window(url)
             try:
                 find_chrome()
@@ -2504,6 +2663,7 @@ def main(argv: list[str] | None = None) -> int:
                     app.check_pc()
             except LoginError:
                 app.check_pc()
+            app.settle()
             app.refresh()
             threading.Thread(target=app.lifecycle, daemon=True).start()
             server.serve_forever()

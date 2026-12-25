@@ -26,7 +26,7 @@ from pathlib import Path
 
 import websocket  # websocket-client
 
-from accounts import in_use, profile, revive
+from accounts import claim, folder_in_use, profile
 from locks import file_lock
 import login_pending
 
@@ -142,13 +142,14 @@ def browser_identity() -> dict | None:
 
 
 @contextlib.contextmanager
-def _debug_chrome(account: int, url: str):
-    """在背景開第 account 個帳號的專用 Chrome（看不到視窗），回傳 DevTools 的 port；離開時關掉"""
+def _debug_chrome(account: int, url: str, folder: Path | None = None):
+    """在背景開第 account 個帳號的專用 Chrome（看不到視窗），回傳 DevTools 的 port；離開時關掉。
+    folder：直接指定身分資料夾（已經移除的帳號，編號可能給別人用了）"""
     chrome = find_chrome()
     blocked = chrome_policy_block()
     if blocked:
         raise LoginError(blocked)
-    folder = profile(account)
+    folder = folder or profile(account)
     if not folder.is_dir():
         if account == 1:
             raise LoginError("還沒有專用的 Chrome 身分：請跟 AI 說「幫我設定」（或執行 tools/kit.ps1 login），登入好再關掉視窗")
@@ -189,7 +190,7 @@ def _start_chrome(chrome: str, folder: Path, account: int, url: str) -> tuple[su
                 break
             time.sleep(0.2)
         # 同一個身分的視窗還開著時，Chrome 會把工作交給那個視窗、自己馬上結束
-        if proc.poll() is not None and in_use(account):
+        if proc.poll() is not None and folder_in_use(folder):
             which = "" if account == 1 else f"第 {account} 個帳號的"
             raise WindowOpen(f"{which}專用的 Chrome 視窗還開著：請先關掉那個視窗（登入好就要關掉），再試一次")
         _stop(proc, wait=0)
@@ -434,10 +435,10 @@ def save_cookies(account: int, cookies: list[dict]) -> None:
             session.close()
 
 
-def clear_cookies(account: int) -> None:
-    """把第 account 個帳號的專用 Chrome 裡的登入（全部的 cookie）清掉。沒清乾淨丟 LoginError。
+def clear_cookies(folder: Path) -> None:
+    """把這個專用 Chrome 身分裡的登入（全部的 cookie）清掉。沒清乾淨丟 LoginError。
     移除帳號時資料夾刪不掉就用這個（#6）：留下的資料夾不會再有登入"""
-    with _debug_chrome(account, "about:blank") as port:
+    with _debug_chrome(0, "about:blank", folder) as port:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=10) as res:
             ws_url = json.load(res)["webSocketDebuggerUrl"]
         session = _Session(ws_url)
@@ -567,7 +568,7 @@ def download_with_chrome(url: str, account: int, dest: Path, origin: str | None 
 def open_window(account: int, urls: list[str]) -> subprocess.Popen:
     """打開第 account 個帳號的專用 Chrome「看得到的視窗」（讓使用者登入）。不等它關掉；程式結束後視窗也會留著。"""
     chrome = find_chrome()
-    revive(account)
+    claim(account)
     login_pending.drop(account)  # 要重新登入了：之前沒存成功的舊登入不要再蓋上去
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     return subprocess.Popen(

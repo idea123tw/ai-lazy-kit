@@ -676,7 +676,7 @@ def background_main() -> int:
     try:  # 移除了、資料夾還刪不掉的帳號：順便再試一次
         from accounts import sweep_removed
         for n in sweep_removed():
-            log(f"帳號 {n} 留下的資料夾刪掉了")
+            log(f"移除的帳號留下的資料夾（第 {n} 個）刪掉了")
     except Exception as e:  # noqa: BLE001
         log(f"清帳號留下的資料夾出錯：{type(e).__name__}: {e}")
     for tool in TOOLS:

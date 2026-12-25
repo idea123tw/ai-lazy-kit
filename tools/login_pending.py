@@ -71,6 +71,15 @@ def load(account: int) -> list[dict]:
     return data.get("cookies") or []
 
 
+def move(old: int, new: int) -> None:
+    """帳號 old 改叫帳號 new 了（accounts.renumber）"""
+    drop(new)
+    try:
+        os.replace(_file(old), _file(new))
+    except OSError:
+        pass  # 沒有還沒存回去的
+
+
 def drop(account: int) -> None:
     try:
         _file(account).unlink(missing_ok=True)

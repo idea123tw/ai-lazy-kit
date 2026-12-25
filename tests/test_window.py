@@ -1,5 +1,6 @@
 """視窗（tools/app.py）：這次沒讀到剩多少時留著上次的數字、什麼時候再讀一次（#9）、標題的版本號（#8）、
 移除帳號（#6）、「關於」的連結（#11）。不開視窗、不連網路。"""
+import io
 import time
 import unittest
 from unittest import mock
@@ -98,6 +99,64 @@ class RemoveTest(Base):
         self.assertEqual([r["account"] for r in a.snapshot()["accounts"]], [1])
         with mock.patch.object(app, "remove_account", return_value="open"):
             self.assertEqual(a.handle("/api/accounts/1/remove", {}), {"ok": False, "code": "open"})
+
+
+class UpdatedTest(Base):
+    """懶人包更新了，正在跑的是舊版（#2）"""
+
+    def setUp(self):
+        super().setUp()
+        i18n._current = "zh-TW"
+        self.app = app.App(0, "t")
+        self.app.server = mock.Mock()
+
+    def look(self, stamp):
+        with mock.patch.object(app, "code_stamp", return_value=stamp):
+            self.app.look_for_new_code()
+        return self.app.snapshot()["stale"]
+
+    def test_said_only_when_the_files_stopped_changing(self):
+        self.assertEqual(self.look(app.CODE), "")
+        self.assertEqual(self.look("half"), "")
+        self.assertEqual(self.look("new"), "")
+        self.assertEqual(self.look("new"), "ready")
+        self.app.flow = mock.Mock(results={}, phase="waiting", account=1, started=0, message="", new=True)
+        self.assertEqual(self.look("new"), "busy")
+        self.app.flow = None
+        self.assertEqual(self.look(app.CODE), "")  # 試用不過，換回來了
+
+    def test_restart_hands_over_or_stays(self):
+        with mock.patch.object(app, "new_app_works", return_value=False), mock.patch.object(app, "start_next") as start:
+            self.assertFalse(self.app.handle("/api/restart", {})["ok"])
+            start.assert_not_called()
+        self.app.picking = True
+        self.assertEqual(self.app.handle("/api/restart", {})["code"], "busy")
+        self.assertEqual(self.app.handle("/api/quit", {})["code"], "busy")
+        self.app.picking = False
+        with mock.patch.object(app, "new_app_works", return_value=True), mock.patch.object(app, "start_next", return_value=True) as start, \
+                mock.patch.object(app.threading, "Timer") as timer:
+            self.assertTrue(self.app.handle("/api/restart", {})["ok"])
+            start.assert_called_once_with(0, "t")
+            timer.assert_called_once()
+
+    def test_retire_only_an_older_program(self):
+        app.HOME.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(app.APP_INFO.unlink, missing_ok=True)
+        app.APP_INFO.write_text(app.json.dumps({"port": 1, "token": "x", "code": app.CODE}))
+        with mock.patch.object(app.urllib.request, "build_opener") as opener:
+            self.assertFalse(app.retire_old())
+            opener.assert_not_called()
+
+        def replies(*bodies):
+            opened = mock.MagicMock()
+            opened.return_value.open.return_value.__enter__.side_effect = [io.BytesIO(b) for b in bodies]
+            return opened
+        app.APP_INFO.write_text(app.json.dumps({"port": 1, "token": "x"}))  # 1.9.0 以前
+        for state, want in (({"jobs": {"draw": None}}, True), ({"jobs": {"draw": {"phase": "running"}}}, False),
+                            ({"jobs": {}, "flow": {"phase": "waiting"}}, False)):
+            with self.subTest(state), mock.patch.object(app.urllib.request, "build_opener",
+                                                        replies(app.json.dumps(state).encode(), b'{"ok": true}')):
+                self.assertEqual(app.retire_old(), want)
 
 
 class TitleTest(unittest.TestCase):

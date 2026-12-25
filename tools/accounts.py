@@ -1,6 +1,7 @@
 """帳號：一個帳號一個「專用的 Chrome 身分」，加上每個帳號的狀態（剩餘額度、哪個服務用完了到什麼時候…）。
 
 第 1 個帳號的身分資料夾是 %USERPROFILE%\\.ai-chrome，第 2 個是 .ai-chrome-2，依此類推（kit.ps1 login 2 開第 2 個）。
+編號和資料夾不一定一樣（#2）：移除的帳號資料夾刪不掉時，編號照樣給新帳號用，新帳號換一個資料夾，記在狀態的 folders（{"1": 5}＝帳號 1 用 .ai-chrome-5）。
 每個身分裡登入一組各服務的帳號（Muse、Google…）。畫圖時有剩的帳號輪流用（最久沒用的先用），快用完的等別的都不行才用；
 用完的帳號記下真正恢復的時間（Muse 每週、Gemini 5 小時或每週），在那之前排到最後；確定沒登入的排在最最後，等重新登入。
 狀態記在 .ai-chrome-state.json（帳號編號、數字、時間，和每個帳號登入的信箱這類資料；沒有登入資料）。
@@ -8,6 +9,7 @@
 """
 import datetime
 import hashlib
+import itertools
 import json
 import os
 import time
@@ -22,17 +24,46 @@ LOW = 20  # 剩不到 20% 算「快用完」：別的帳號都不行才用它（
 # 登入的事（換發、刪掉、檢查的結果變了）記在這裡：時間、哪個帳號、發生什麼事，沒有登入資料。常常被登出時看這個找原因
 LOGIN_LOG = Path(os.environ.get("AI_KIT_HOME") or Path.home() / ".ai-image-kit") / "login.log"
 LOGIN_LOG_MAX = 256 * 1024
+# 狀態裡「每個服務、每個帳號一筆」的資料：{服務: {編號: …}}
+PER_SERVICE = ("usage", "spent", "login", "used", "usage_tried", "who", "who_tried", "ids", "visited")
+
+
+def folder_path(k: int) -> Path:
+    """第 k 個專用 Chrome 身分資料夾（k 是資料夾的號碼，平常跟帳號編號一樣，見 folder_of）"""
+    return PROFILE if k == 1 else PROFILE.with_name(f"{PROFILE.name}-{k}")
+
+
+def _folders(state: dict) -> dict[int, int]:
+    """資料夾號碼跟編號不一樣的帳號：{帳號: 資料夾號碼}"""
+    return {int(n): int(k) for n, k in (state.get("folders") or {}).items()}
+
+
+def folder_of(account: int, state: dict | None = None) -> int:
+    """這個帳號用第幾個資料夾。還沒建立的帳號：同號的資料夾被別的帳號用著、或是移除了刪不掉的，就換一個沒用過的
+    （從 MAX_ACCOUNTS 後面開始，不會跟別的編號弄混）"""
+    state = load_state() if state is None else state
+    folders = _folders(state)
+    if account in folders:
+        return folders[account]
+    taken, gone = set(folders.values()), removed(state)
+    if account not in taken and not (account in gone and folder_path(account).exists()):
+        return account
+    return next(k for k in itertools.count(MAX_ACCOUNTS + 1)
+                if k not in taken and k not in gone and not folder_path(k).exists())
 
 
 def profile(account: int = 1) -> Path:
     """第幾個帳號的專用 Chrome 身分資料夾"""
-    return PROFILE if account == 1 else PROFILE.with_name(f"{PROFILE.name}-{account}")
+    return folder_path(folder_of(account))
 
 
-def accounts() -> list[int]:
+def accounts(state: dict | None = None) -> list[int]:
     """已經建立過專用 Chrome 身分的帳號編號（照順序）；移除了、只是資料夾還刪不掉的不算"""
-    gone = removed()
-    return [n for n in range(1, MAX_ACCOUNTS + 1) if n not in gone and profile(n).is_dir()]
+    state = load_state() if state is None else state
+    folders, gone = _folders(state), removed(state)
+    taken = set(folders.values())
+    return [n for n in range(1, MAX_ACCOUNTS + 1)
+            if (n in folders or (n not in taken and n not in gone)) and folder_path(folders.get(n, n)).is_dir()]
 
 
 def _tomorrow() -> float:
@@ -259,16 +290,29 @@ def enabled_accounts(state: dict | None = None) -> list[int]:
 
 def next_free() -> int | None:
     """新增帳號用的編號：最小的空號（移除後留下的空號可以再用）；滿了就 None。
-    移除了但資料夾還刪不掉的編號先不用；沒有別的空號、而且裡面的登入已經清掉了，才拿來用"""
-    free = next((n for n in range(1, MAX_ACCOUNTS + 1) if not profile(n).exists()), None)
-    if free is None:
-        free = next((n for n, info in sorted(removed().items()) if info.get("cleared")), None)
-    return free
+    移除了但資料夾還刪不掉的，編號一樣可以用（新帳號會換一個資料夾，見 folder_of）"""
+    have = accounts()
+    return next((n for n in range(1, MAX_ACCOUNTS + 1) if n not in have), None)
+
+
+def claim(account: int) -> None:
+    """要打開這個帳號的登入視窗了：還沒建立的帳號，先記好它用哪個資料夾"""
+    def change(state):
+        k = folder_of(account, state)
+        (state.get("removed") or {}).pop(str(k), None)  # 資料夾已經不在了、只剩紀錄的
+        if k != account:
+            state.setdefault("folders", {})[str(account)] = k
+    update_state(change)
 
 
 def in_use(account: int) -> bool:
-    """這個帳號的專用 Chrome 現在開著嗎（Chrome 開著時會把身分資料夾裡的 lockfile 鎖住）"""
-    lock = profile(account) / "lockfile"
+    """這個帳號的專用 Chrome 現在開著嗎"""
+    return folder_in_use(profile(account))
+
+
+def folder_in_use(folder: Path) -> bool:
+    """這個身分資料夾的 Chrome 現在開著嗎（Chrome 開著時會把裡面的 lockfile 鎖住）"""
+    lock = folder / "lockfile"
     if not lock.exists():
         return False
     try:
@@ -382,7 +426,7 @@ def forget_login(account: int, service: str, also: tuple[str, ...] = ()) -> None
     key, names = str(account), (service, *also)
 
     def change(state):
-        for group in ("usage", "spent", "login", "used", "usage_tried", "who", "who_tried", "ids", "visited"):
+        for group in PER_SERVICE:
             for name, per_service in (state.get(group) or {}).items():
                 if name.split(":")[0] in names:  # "gemini:video"：影片另外記的用完紀錄
                     per_service.pop(key, None)
@@ -405,17 +449,44 @@ def who_of(service: str, account: int, state: dict | None = None) -> str:
     return ((load_state() if state is None else state).get("who") or {}).get(service, {}).get(str(account), "")
 
 
-def forget(account: int) -> None:
-    """移除帳號後，把它的名字、停用、用量、用完紀錄、登入紀錄、登入的信箱都清掉"""
+def _forget(state: dict, account: int) -> None:
+    """移除帳號後，把它的名字、停用、用量、用完紀錄、登入紀錄、登入的信箱、用哪個資料夾都清掉"""
     key = str(account)
+    for group in ("names", "folders"):
+        (state.get(group) or {}).pop(key, None)
+    state["disabled"] = [n for n in state.get("disabled", []) if int(n) != account]
+    for group in PER_SERVICE:
+        for per_service in (state.get(group) or {}).values():
+            per_service.pop(key, None)
+
+
+def renumber(old: int, new: int) -> bool:
+    """帳號 old 改叫帳號 new（new 要是空號）：名字、停用、用量、登入紀錄都跟著走，資料夾不動。改好了回 True。
+    呼叫的人要先確定沒有人在用它（runner.settle_numbers）"""
+    done = []
 
     def change(state):
-        (state.get("names") or {}).pop(key, None)
-        state["disabled"] = [n for n in state.get("disabled", []) if int(n) != account]
-        for group in ("usage", "spent", "login", "used", "usage_tried", "who", "who_tried", "ids", "visited"):
+        have = accounts(state)
+        if old not in have or new in have:
+            return
+        k = folder_of(old, state)
+        _forget(state, new)  # 空號留下的舊資料
+        for group in PER_SERVICE:
             for per_service in (state.get(group) or {}).values():
-                per_service.pop(key, None)
+                if str(old) in per_service:
+                    per_service[str(new)] = per_service.pop(str(old))
+        for group in ("names", "folders"):
+            (state.get(group) or {}).pop(str(new), None)
+        if (state.get("names") or {}).get(str(old)):
+            state["names"][str(new)] = state["names"].pop(str(old))
+        if old in disabled(state):
+            state["disabled"] = sorted((disabled(state) - {old}) | {new})
+        (state.get("folders") or {}).pop(str(old), None)
+        if k != new:
+            state.setdefault("folders", {})[str(new)] = k
+        done.append(True)
     update_state(change)
+    return bool(done)
 
 
 # ---- 移除了、但資料夾刪不掉的帳號（#6）----
@@ -424,22 +495,16 @@ def forget(account: int) -> None:
 # 請 Chrome 自己把裡面的登入清掉；剩下的資料夾之後再試著刪（sweep_removed）。
 
 def removed(state: dict | None = None) -> dict[int, dict]:
-    """移除了、資料夾還在的帳號：{編號: {"at": 什麼時候移除的, "tried": 上次試著刪的時間, "cleared": 登入清掉了嗎}}"""
+    """移除了、資料夾還在的：{資料夾號碼（folder_of）: {"at": 什麼時候移除的, "tried": 上次試著刪的時間, "cleared": 登入清掉了嗎}}"""
     items = (load_state() if state is None else state).get("removed") or {}
     return {int(n): info for n, info in items.items() if str(n).isdigit() and isinstance(info, dict)}
 
 
-def revive(account: int) -> None:
-    """這個編號又要用了（重新登入、新增帳號用到它）：不再算「移除了」"""
-    if account in removed():
-        update_state(lambda s: (s.get("removed") or {}).pop(str(account), None))
-
-
-def _clear_login(account: int) -> bool:
-    """請 Chrome 把這個帳號裡的登入清掉。清好了回 True"""
+def _clear_login(k: int) -> bool:
+    """請 Chrome 把第 k 個資料夾裡的登入清掉。清好了回 True"""
     from chrome_login import clear_cookies  # chrome_login 要用這支的 profile()：用到時才載入
     try:
-        clear_cookies(account)
+        clear_cookies(folder_path(k))
         return True
     except Exception:  # noqa: BLE001  Chrome 開不起來這類：下次再清
         return False
@@ -458,53 +523,56 @@ def remove_account(account: int) -> str | None:
     """移除帳號（kit accounts remove、視窗程式共用）：專用 Chrome 身分丟到資源回收筒，再清掉它的狀態。
     None＝整個移除了；"open"＝那個帳號的專用 Chrome 視窗還開著，沒有移除；
     "kept"＝帳號移除了、登入清掉了，只是資料夾刪不掉；"kept_login"＝一樣，但登入也還沒清掉（之後會再試）"""
-    folder = profile(account)
+    k = folder_of(account)
+    folder = folder_path(k)
     lock = folder.with_name(folder.name + ".lock")  # chrome_login.py 排隊用的鎖：背景正在讀這個帳號就等它讀完
     with file_lock(lock, wait=120):
         if in_use(account):
             return "open"
         import login_pending  # 它要用這支的 LOGIN_LOG：用到時才載入
-        gone = to_recycle_bin(folder)
-        forget(account)
+        gone, now = to_recycle_bin(folder), time.time()
+
+        def change(state):
+            if not gone:  # 先記下來：接下來清登入要幾秒，中途被關掉，帳號也不會又跑出來
+                state.setdefault("removed", {})[str(k)] = {"at": now, "tried": now, "cleared": False}
+            _forget(state, account)
+            state["last_remove"] = now
+        update_state(change)
         login_pending.drop(account)
-        if not gone:  # 先記下來：接下來清登入要幾秒，中途被關掉，帳號也不會又跑出來
-            now = time.time()
-            update_state(lambda s: s.setdefault("removed", {}).__setitem__(
-                str(account), {"at": now, "tried": now, "cleared": False}))
     if gone:
         _drop_locks(folder)
         return None
-    if not _clear_login(account):
+    if not _clear_login(k):
         return "kept_login"
-    _note_removed(account, cleared=True)
+    _note_removed(k, cleared=True)
     return "kept"
 
 
-def _note_removed(account: int, **info) -> None:
+def _note_removed(k: int, **info) -> None:
     def change(s):
-        if str(account) in (s.get("removed") or {}):
-            s["removed"][str(account)].update(info)
+        if str(k) in (s.get("removed") or {}):
+            s["removed"][str(k)].update(info)
     update_state(change)
 
 
 def sweep_removed(every: float = 24 * 3600) -> list[int]:
-    """再試著刪移除了、資料夾還在的帳號（一個帳號 every 秒最多試一次）；登入還沒清掉的也再清一次。回傳這次刪掉的編號"""
+    """再試著刪移除了、資料夾還在的帳號（一個帳號 every 秒最多試一次）；登入還沒清掉的也再清一次。回傳這次刪掉的資料夾號碼"""
     done = []
     for n, info in sorted(removed().items()):
-        folder = profile(n)
+        folder = folder_path(n)
         if folder.exists():
             if time.time() - float(info.get("tried") or 0) < every:
                 continue
             _note_removed(n, tried=time.time())
             with file_lock(folder.with_name(folder.name + ".lock"), wait=5) as got:
-                if not got or n not in removed() or in_use(n):  # 正在用、或剛剛又拿來用了：不動它
+                if not got or n not in removed() or folder_in_use(folder):  # 正在用、或剛剛又拿來用了：不動它
                     continue
                 gone = to_recycle_bin(folder)
             if not gone:
                 if not info.get("cleared") and _clear_login(n):
                     _note_removed(n, cleared=True)
                 continue
-        revive(n)
+        update_state(lambda s, n=n: (s.get("removed") or {}).pop(str(n), None))
         _drop_locks(folder)
         done.append(n)
     return done

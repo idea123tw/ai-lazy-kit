@@ -23,8 +23,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from accounts import (account_groups, accounts, disabled, display, enabled_accounts, forget_login, last_usage_try, load_state,
-                      login_hint, mark_spent, mark_used, note_login, note_usage_failed, profile, record_login,
-                      same_as, save_usage)
+                      in_use, login_hint, mark_spent, mark_used, note_login, note_usage_failed, profile, record_login,
+                      removed, renumber, same_as, save_usage, update_state)
 from locks import file_lock
 from projects import in_img
 from services import ALL, SERVICES, NotLoggedIn, NotReady, Result, Service, transcribers
@@ -79,6 +79,7 @@ def _no_step(kind: str, account: int | None = None, item: int | None = None, **e
 # 同一個服務的同一個帳號，一次只做一件事：另一個 kit 指令、視窗、別的專案的 AI（MCP）同時要畫時排隊。
 # Muse 同時收到兩句話會併成一輪回覆，圖會混在一起（#18）；chrome_login.py 的鎖只管讀登入狀態那幾秒，不夠。
 # 鎖檔在帳號的專用 Chrome 身分旁邊（.ai-chrome-2.muse.lock），程式結束 Windows 會自己放開。
+SETTLE_AFTER = 60  # 移除帳號多久之後，才整理編號（settle_numbers）
 WAIT_OTHER = 15 * 60  # 最多等別人多久（做影片最久大約 10 分鐘）；等不到也照做，不要整個卡住
 
 
@@ -446,6 +447,49 @@ def _schedule(svc: Service, pieces: list[Piece], out_dir: Path, job: str, spent_
             if waiting or running:
                 cond.wait(timeout=5)
     return tried_any
+
+
+def _renumber_idle(n: int, new: int) -> bool:
+    """帳號 n 改叫帳號 new。有人正在用它（畫圖、讀登入、登入視窗開著）就不改，回 False"""
+    import login_pending
+    folder = profile(n)
+    with contextlib.ExitStack() as held:
+        locks = [folder.with_name(folder.name + ".lock"), *(_account_lock(s, n) for s in ALL)]
+        if not all([held.enter_context(file_lock(p, wait=0)) for p in locks]) or in_use(n) or not renumber(n, new):
+            return False
+        login_pending.move(n, new)
+    note_login("kit", new, f"從帳號 {n} 改叫帳號 {new}")
+    return True
+
+
+def settle_numbers() -> list[tuple[int, int]]:
+    """整理帳號的編號（#2）：名字、用量、登入都跟著走。回傳改了哪些 [(原本的編號, 新的)]；現在不能改的下次再改。
+    - 只剩一個帳號：它就是帳號 1。
+    - 1.9.0 以前，移除了、資料夾刪不掉的編號不能再用，重新登入的四個帳號會變成 5～8：往前補到那些編號（只做一次）。
+    剛移除帳號的一分鐘內先不改：同一個「移除帳號 1」如果又送了一次，不能變成移除別的帳號"""
+    state = load_state()
+    if time.time() - float(state.get("last_remove") or 0) < SETTLE_AFTER:
+        return []
+    found = accounts(state)
+    moved = []
+    if not state.get("numbers_ok"):
+        skipped = False
+        have, gone = set(found), sorted(removed(state))
+        for n in found:
+            new = next((k for k in gone if k < n and k not in have), None)
+            if new is None:
+                continue
+            if not _renumber_idle(n, new):
+                skipped = True
+                break  # 後面的先不要補上來，帳號的順序才不會變
+            have = (have - {n}) | {new}
+            moved.append((n, new))
+        if not skipped:
+            update_state(lambda s: s.__setitem__("numbers_ok", True))
+        found = sorted(have)
+    if len(found) == 1 and found[0] != 1 and _renumber_idle(found[0], 1):
+        moved.append((found[0], 1))
+    return moved
 
 
 def same_text(svc: Service, n: int) -> str:

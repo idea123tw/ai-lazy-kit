@@ -29,6 +29,8 @@ Most problems can be solved by telling your AI assistant, in the kit’s folder,
 | What you see | What to do |
 |---|---|
 | An account can’t be removed | Versions before 1.8.0 did this when an antivirus protected the folder. Update, and it leaves the list as soon as you click Remove. The leftover folder is deleted later by itself |
+| Only one account is left, but it is called “Account 5” | Versions up to 1.9.0 did this when a removed account’s folder could not be deleted. Update, and it becomes Account 1 again by itself. You don’t need to sign in again |
+| The kit was updated but the window still looks old | Up to 1.9.0, close the window and open it again from the desktop icon. Later versions show “AI Lazy Kit has been updated”: click **Switch to the new version** |
 | A card says Duplicate | The same account is signed in twice, and it has only one allowance. Click Sign out on that card, then sign in to a different account |
 | A number is from earlier because this reading failed | The last known number is kept. You don’t need to sign in again. It retries by itself, or click **Refresh** |
 | Two accounts show the same percentage and reset time | They are probably the same Muse account signed in twice. See [Several accounts](guide.en.md#5-several-accounts) |
