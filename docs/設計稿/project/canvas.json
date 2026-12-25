@@ -319,6 +319,22 @@
    "h": 969,
    "title": "#6 移除了，資料夾還在",
    "page": "accounts"
+  },
+  "n32_add_dup.dc.html": {
+   "x": 3660,
+   "y": 4200,
+   "w": 1140,
+   "h": 944,
+   "title": "#1 新增帳號：已經登入過了",
+   "page": "login"
+  },
+  "n33_who_signout.dc.html": {
+   "x": 3660,
+   "y": 2800,
+   "w": 1140,
+   "h": 944,
+   "title": "#1 登入的是誰、重複登入、單獨登出",
+   "page": "accounts"
   }
  },
  "order": [
@@ -354,7 +370,9 @@
   "n28_speak.dc.html",
   "n29_speak_done.dc.html",
   "n30_about.dc.html",
-  "n31_removed_kept.dc.html"
+  "n31_removed_kept.dc.html",
+  "n32_add_dup.dc.html",
+  "n33_who_signout.dc.html"
  ],
  "notes": {},
  "designSystems": []
