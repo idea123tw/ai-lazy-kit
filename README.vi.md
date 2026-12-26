@@ -86,7 +86,7 @@ Mở trợ lý AI trong thư mục của bộ công cụ và nói điều bạn 
 - [Hướng dẫn sử dụng (tiếng Anh)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): cài đặt từng bước, cách dùng từng tính năng, dùng từ dự án khác
 - [Câu hỏi thường gặp (tiếng Anh)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): thông báo lạ, lỗi đăng nhập, lỗi cài đặt
 - [Cách hoạt động (tiếng Anh)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): từng chương trình làm gì, vì sao cần Chrome riêng, có rủi ro gì
-- [Quyền riêng tư và ký mã](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (tiếng Anh): kết nối tới đâu và tệp chương trình được tạo ra thế nào
+- [Quyền riêng tư và ký mã (Code signing policy)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (tiếng Anh): kết nối tới đâu và tệp chương trình được tạo ra thế nào
 
 ## Cùng làm cho tốt hơn
 

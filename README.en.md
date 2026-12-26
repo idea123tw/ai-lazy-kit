@@ -86,7 +86,7 @@ Open your AI assistant in the kit’s folder and tell it what you want in plain 
 - [User guide](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): step-by-step setup, how to use each feature, using it from other projects
 - [FAQ](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): strange messages, sign-in problems, installation problems
 - [How it works](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): what each program does, why there is a separate Chrome, what the risks are
-- [Privacy and code signing](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md): what it connects to and how the program file is built
+- [Privacy and Code signing policy](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md): what it connects to and how the program file is built
 
 ## Help make it better
 

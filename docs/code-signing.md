@@ -6,6 +6,8 @@
 
 **Status: not signed yet.** `AI-Lazy-Kit.exe` has no digital signature at the moment, so Windows may show “Windows protected your PC”. We plan to apply for the free certificate that SignPath Foundation offers to open-source projects. This page will be updated if it is granted.
 
+If the application is approved, this statement will apply: *Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).* **It does not apply yet.**
+
 - **What would be signed**: only `AI-Lazy-Kit.exe`, which is built from this repository. Python, uv and the other bundled tools come unchanged from their own projects.
 - **How it is built**: GitHub Actions builds the release from the tagged source ([build script](https://github.com/idea123tw/ai-lazy-kit/blob/main/tools/windows/build.ps1), [workflow](https://github.com/idea123tw/ai-lazy-kit/blob/main/.github/workflows/windows.yml)) and opens it on a clean Windows before publishing. Nobody uploads files by hand.
 - **Team**: author, reviewer and approver is [idea123tw](https://github.com/idea123tw).

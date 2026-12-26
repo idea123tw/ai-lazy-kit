@@ -37,7 +37,7 @@
 "more_guide": "[Hướng dẫn sử dụng (tiếng Anh)]({guide}): cài đặt từng bước, cách dùng từng tính năng, dùng từ dự án khác",
 "more_faq": "[Câu hỏi thường gặp (tiếng Anh)]({faq}): thông báo lạ, lỗi đăng nhập, lỗi cài đặt",
 "more_how": "[Cách hoạt động (tiếng Anh)]({how}): từng chương trình làm gì, vì sao cần Chrome riêng, có rủi ro gì",
-"more_sign": "[Quyền riêng tư và ký mã]({sign}) (tiếng Anh): kết nối tới đâu và tệp chương trình được tạo ra thế nào",
+"more_sign": "[Quyền riêng tư và ký mã (Code signing policy)]({sign}) (tiếng Anh): kết nối tới đâu và tệp chương trình được tạo ra thế nào",
 "help_h": "Cùng làm cho tốt hơn",
 "help": "Gặp lỗi, muốn thêm tính năng hay thấy bản dịch lạ tai? Hãy [mở một issue]({issues}). Nếu thấy hữu ích, hãy tặng ⭐ và chia sẻ cho bạn bè.",
 "lic_h": "Giấy phép và lưu ý",

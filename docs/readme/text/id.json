@@ -37,7 +37,7 @@
 "more_guide": "[Panduan (bahasa Inggris)]({guide}): pemasangan langkah demi langkah, cara memakai tiap fitur, memakai dari proyek lain",
 "more_faq": "[Tanya jawab (bahasa Inggris)]({faq}): pesan aneh, masalah masuk, masalah pemasangan",
 "more_how": "[Cara kerja (bahasa Inggris)]({how}): tugas tiap program, alasan Chrome terpisah, dan risikonya",
-"more_sign": "[Privasi dan penandatanganan kode]({sign}) (bahasa Inggris): terhubung ke mana saja dan bagaimana berkas programnya dibuat",
+"more_sign": "[Privasi dan penandatanganan kode (Code signing policy)]({sign}) (bahasa Inggris): terhubung ke mana saja dan bagaimana berkas programnya dibuat",
 "help_h": "Bantu menjadikannya lebih baik",
 "help": "Menemukan masalah, ingin fitur baru, atau ada terjemahan yang janggal? [Buat issue]({issues}). Jika suka, beri ⭐ dan bagikan ke teman.",
 "lic_h": "Lisensi dan catatan",

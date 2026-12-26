@@ -86,7 +86,7 @@
 - [使用说明（英文）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md)：一步一步的安装、每个功能怎么用、在别的项目用
 - [常见问题（英文）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md)：看到奇怪的消息、登录不了、装不上
 - [程序说明（英文）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md)：每个程序在做什么、为什么要专用的 Chrome、有什么风险
-- [隐私和代码签名](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md)（英文）：会连到哪些地方、执行文件是怎么做出来的
+- [隐私和代码签名（Code signing policy）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md)（英文）：会连到哪些地方、执行文件是怎么做出来的
 
 ## 一起让它更好
 

@@ -64,6 +64,8 @@ jobs:
             echo "$changes"
             echo
             echo "已經裝好的懶人包會自己更新（每天看一次），不用另外下載。**第一次用：下載 ai-lazy-kit-windows.zip，全部解壓縮，點兩下裡面的 AI-Lazy-Kit 就能用，不用安裝。**（ai-lazy-kit.zip 是給 AI 助手和自動更新用的）"
+            echo
+            echo "**Code signing policy**: AI-Lazy-Kit.exe is not signed yet; we plan to apply to SignPath Foundation. See the [code signing and privacy policy](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/code-signing.md)（[中文](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/隱私和簽章.md)）."
             if [ -n "$prev" ]; then echo; echo "完整的變更：https://github.com/$GITHUB_REPOSITORY/compare/$prev...$GITHUB_REF_NAME"; fi
           } > dist/notes.md
           cat dist/notes.md

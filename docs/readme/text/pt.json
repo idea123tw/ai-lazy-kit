@@ -37,7 +37,7 @@
 "more_guide": "[Guia de uso (em inglês)]({guide}): instalação passo a passo, como usar cada função, uso em outros projetos",
 "more_faq": "[Perguntas frequentes (em inglês)]({faq}): mensagens estranhas, problemas de login ou de instalação",
 "more_how": "[Como funciona (em inglês)]({how}): o que cada programa faz, por que um Chrome separado e quais são os riscos",
-"more_sign": "[Privacidade e assinatura de código]({sign}) (em inglês): a que ele se conecta e como o programa é gerado",
+"more_sign": "[Privacidade e assinatura de código (Code signing policy)]({sign}) (em inglês): a que ele se conecta e como o programa é gerado",
 "help_h": "Ajude a melhorar",
 "help": "Encontrou um problema, quer um recurso ou viu uma tradução esquisita? [Abra uma issue]({issues}). Se gostou, deixe uma ⭐ e compartilhe.",
 "lic_h": "Licença e avisos",

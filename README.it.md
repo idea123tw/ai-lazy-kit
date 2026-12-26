@@ -86,7 +86,7 @@ Apri il tuo assistente IA nella cartella del kit e digli che cosa vuoi, con paro
 - [Guida (in inglese)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): installazione passo passo, come usare ogni funzione, uso da altri progetti
 - [Domande frequenti (in inglese)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): messaggi strani, problemi di accesso o di installazione
 - [Come funziona (in inglese)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): che cosa fa ogni programma, perché un Chrome separato, quali rischi ci sono
-- [Privacy e firma del codice](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (in inglese): a cosa si collega e come viene creato il programma
+- [Privacy e firma del codice (Code signing policy)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (in inglese): a cosa si collega e come viene creato il programma
 
 ## Aiutaci a migliorarlo
 

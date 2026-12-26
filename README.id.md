@@ -86,7 +86,7 @@ Buka asisten AI di folder kit ini dan katakan keinginan Anda dengan bahasa sehar
 - [Panduan (bahasa Inggris)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): pemasangan langkah demi langkah, cara memakai tiap fitur, memakai dari proyek lain
 - [Tanya jawab (bahasa Inggris)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): pesan aneh, masalah masuk, masalah pemasangan
 - [Cara kerja (bahasa Inggris)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): tugas tiap program, alasan Chrome terpisah, dan risikonya
-- [Privasi dan penandatanganan kode](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (bahasa Inggris): terhubung ke mana saja dan bagaimana berkas programnya dibuat
+- [Privasi dan penandatanganan kode (Code signing policy)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (bahasa Inggris): terhubung ke mana saja dan bagaimana berkas programnya dibuat
 
 ## Bantu menjadikannya lebih baik
 

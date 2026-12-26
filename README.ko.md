@@ -86,7 +86,7 @@ https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zi
 - [사용 설명서(영어)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): 단계별 설치, 기능별 사용법, 다른 프로젝트에서 쓰기
 - [자주 묻는 질문(영어)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): 낯선 메시지, 로그인 문제, 설치 문제
 - [작동 방식(영어)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): 각 프로그램이 하는 일, 전용 Chrome을 쓰는 이유, 위험
-- [개인정보와 코드 서명](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md)(영어): 어디에 연결하는지, 실행 파일을 어떻게 만드는지
+- [개인정보와 코드 서명 (Code signing policy)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md)(영어): 어디에 연결하는지, 실행 파일을 어떻게 만드는지
 
 ## 함께 더 좋게
 
