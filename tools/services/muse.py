@@ -18,7 +18,7 @@ from pathlib import Path
 
 import speech
 import transcript
-from accounts import (login_hint, looks_like_limit, mark_visit, mark_who_tried, note_login, save_identity, save_who, visit_due,
+from accounts import (login_hint, limit_said, looks_like_limit, mark_visit, mark_who_tried, note_login, save_identity, save_who, visit_due,
                       who_due)
 import login_pending
 from chrome_login import (LoginError, NoLogin, Refused, WindowOpen, browser_identity, parse_set_cookie, probe_page, read_cookies,
@@ -712,7 +712,8 @@ class Muse(Service):
         if new:
             return Result("ok", new)
         if looks_like_limit(out):
-            return Result("limit", message=f"{self.label(account)}：看起來額度用完了，換下一個帳號")
+            return Result("limit", message=f"{self.label(account)}：看起來額度用完了，換下一個帳號",
+                          said=limit_said(out))
         return Result("fail", message=f"{self.label(account)}：沒有收到圖，換下一個帳號試試")
 
     def video(self, account: int, prompt: str, out_dir: Path, say) -> Result:
@@ -726,7 +727,8 @@ class Muse(Service):
         if new:  # 給的是圖片：留在 img 裡，但不算成功
             return Result("fail", message=f"{self.label(account)}：給的是圖片不是影片（圖片留在 img 裡），換下一個帳號試試")
         if looks_like_limit(out):
-            return Result("limit", message=f"{self.label(account)}：看起來額度用完了，換下一個帳號")
+            return Result("limit", message=f"{self.label(account)}：看起來額度用完了，換下一個帳號",
+                          said=limit_said(out))
         return Result("fail", message=f"{self.label(account)}：沒有收到影片，換下一個帳號試試")
 
     def speak(self, account: int, prompt: str, out_dir: Path, say) -> Result:
@@ -744,7 +746,8 @@ class Muse(Service):
             note = f"{self.label(account)}：少了 {len(missing)} 句（{'、'.join(missing[:8])}{'…' if len(missing) > 8 else ''}）" if missing else ""
             return Result("ok", done, message=note)
         if looks_like_limit(out):
-            return Result("limit", message=f"{self.label(account)}：看起來額度用完了，換下一個帳號")
+            return Result("limit", message=f"{self.label(account)}：看起來額度用完了，換下一個帳號",
+                          said=limit_said(out))
         if new:
             return Result("fail", message=f"{self.label(account)}：給的不是這批要的語音檔，換下一個帳號試試")
         return Result("fail", message=f"{self.label(account)}：沒有收到語音檔，換下一個帳號試試")
@@ -773,7 +776,8 @@ class Muse(Service):
                         res, out = first()
                     if res is None or not res.get("sent"):
                         if looks_like_limit(out):
-                            return Result("limit", message=f"{label}：看起來額度用完了，換下一個帳號")
+                            return Result("limit", message=f"{label}：看起來額度用完了，換下一個帳號",
+                                          said=limit_said(out))
                         last = out.strip().splitlines()[-1] if out.strip() else "沒有回應"
                         return Result("fail", message=f"{label}：錄音傳不上去（{last[:200]}），換下一個帳號試試")
                     uploaded = res.get("uploaded") or []
@@ -784,11 +788,13 @@ class Muse(Service):
                             "大約只能轉幾分鐘的錄音），不用再試別的 Muse 帳號"))
                     if not text:
                         if looks_like_limit(out):
-                            return Result("limit", message=f"{label}：看起來額度用完了，換下一個帳號")
+                            return Result("limit", message=f"{label}：看起來額度用完了，換下一個帳號",
+                                          said=limit_said(out))
                         why = "等太久沒有回覆" if not res.get("replies") else "回覆裡沒有逐字稿"
                         return Result("fail", message=f"{label}：{why}，換下一個帳號試試")
                     if len(text) < 300 and looks_like_limit(text):
-                        return Result("limit", message=f"{label}：看起來額度用完了，換下一個帳號")
+                        return Result("limit", message=f"{label}：看起來額度用完了，換下一個帳號",
+                                      said=limit_said(text))
                     if transcript.not_a_transcript(text):
                         return Result("fail", message=f"{label}：回的不是逐字稿（{text[:80]}），換下一個帳號試試")
                     parts.append(text)

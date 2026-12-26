@@ -350,6 +350,11 @@ function tick() {
 }
 setInterval(tick, 1000);
 
+// 切回視窗：太舊的「剩多少」重新讀（別台電腦、網頁上也可能用過）
+const lookAgain = () => { if (!document.hidden && !ui.gone) api("/api/refresh", { old: true }).catch(() => {}); };
+document.addEventListener("visibilitychange", lookAgain);
+window.addEventListener("focus", lookAgain);
+
 window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", ""));
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;

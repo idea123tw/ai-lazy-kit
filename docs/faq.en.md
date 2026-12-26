@@ -39,6 +39,8 @@ Most problems can be solved by telling your AI assistant, in the kit’s folder,
 
 | What you see | What to do |
 |---|---|
+| A card says “used up” although there is quota left | Versions before 1.9.2 did this after one refused drawing. Update the kit: the card now shows the real number and says how long the account is resting |
+| Two computers show different numbers | Check that the email under the account name is the same, then press “Refresh” on both |
 | Muse answers with text but no picture | Say clearly that you want a picture, or use Gemini. The quota may also be used up |
 | Gemini refuses to draw | The free quota may be used up, or the description was refused (real people, brands) |
 | PowerPoint won’t accept a `.webp` | Click **Convert to PNG** in the window |

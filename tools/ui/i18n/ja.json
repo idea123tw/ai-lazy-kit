@@ -279,7 +279,7 @@
  "svc.stale": "{when}の数字です（今回は読み取れませんでした）",
  "svc.reset": "{when}に回復",
  "svc.reset_unknown": "回復する時間はわかりません",
- "svc.window_reset": "{label}回復 · {when}",
+ "svc.rest": "さきほど上限と言われたため、{when}まで休ませます",
  "svc.no_login": "ログインしていません",
  "svc.no_login_foot": "{name} だけ使うなら気にしなくて大丈夫です",
  "svc.not_ready": "今は読み取れません",

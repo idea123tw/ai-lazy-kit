@@ -12,6 +12,7 @@ import hashlib
 import itertools
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -23,6 +24,7 @@ STATE = PROFILE.with_name(PROFILE.name + "-state.json")
 LOW = 20  # 剩不到 20% 算「快用完」：別的帳號都不行才用它（20% 以上的帳號輪流用）
 # 登入的事（換發、刪掉、檢查的結果變了）記在這裡：時間、哪個帳號、發生什麼事，沒有登入資料。常常被登出時看這個找原因
 LOGIN_LOG = Path(os.environ.get("AI_KIT_HOME") or Path.home() / ".ai-image-kit") / "login.log"
+LIMIT_LOG = LOGIN_LOG.with_name("limit.log")
 LOGIN_LOG_MAX = 256 * 1024
 # 狀態裡「每個服務、每個帳號一筆」的資料：{服務: {編號: …}}
 PER_SERVICE = ("usage", "spent", "login", "used", "usage_tried", "who", "who_tried", "ids", "visited")
@@ -64,6 +66,11 @@ def accounts(state: dict | None = None) -> list[int]:
     taken = set(folders.values())
     return [n for n in range(1, MAX_ACCOUNTS + 1)
             if (n in folders or (n not in taken and n not in gone)) and folder_path(folders.get(n, n)).is_dir()]
+
+
+REST = 30 * 60   # 被說額度用完、但用量還有剩：先休息這麼久再試（不停到隔天，#3）
+NEAR_OUT = 5     # 剩這麼多 % 以下，才相信「用完了」要等到用量恢復的時間
+OWN_COUNT = {"gemini:video"}  # 次數另外算、用量上看不到的：不能拿用量判斷是不是真的用完
 
 
 def _tomorrow() -> float:
@@ -114,10 +121,26 @@ def cached_usage(service: str, account: int) -> dict | None:
     return load_state().get("usage", {}).get(service, {}).get(str(account))
 
 
+def _is_midnight(ts: float) -> bool:
+    at = datetime.datetime.fromtimestamp(ts)
+    return at.time() == datetime.time()
+
+
+def has_left(service: str, account: int, state: dict | None = None) -> bool:
+    """記下的用量明明還有剩嗎（不知道、或快沒了就 False）。service 可以是「muse:video」這種另外記的名字"""
+    if service in OWN_COUNT:
+        return False
+    state = load_state() if state is None else state
+    left = remaining(state.get("usage", {}).get(service.split(":")[0], {}).get(str(account)))
+    return left is not None and left > NEAR_OUT
+
+
 def spent_until(service: str, account: int, state: dict | None = None) -> float:
     """這個帳號這個服務「用完了」要到什麼時候（unix 秒；0＝沒有用完的紀錄）"""
     state = load_state() if state is None else state
     value = state.get("spent", {}).get(service, {}).get(str(account))
+    if value is not None and _is_midnight(float(value)) and has_left(service, account, state):
+        return 0  # 1.9.1 以前猜的「明天 0 點」，但讀到的用量還有剩：不算（#3）
     if value is None:  # 舊版的紀錄：{"muse": {"1": "2026-12-13"}}＝那天用完，隔天恢復
         legacy = state.get(service, {}).get(str(account))
         if isinstance(legacy, str):
@@ -206,9 +229,13 @@ def _reset_guess(usage: dict | None, now: float) -> float | None:
 
 
 def mark_spent(service: str, account: int, until: float | None = None) -> None:
-    """記下這個帳號這個服務額度用完了，到 until 才恢復（沒給就從記下的用量猜，猜不到就當作隔天）"""
+    """記下這個帳號這個服務額度用完了，到 until 才恢復。沒給的話：
+    用量還有剩就只休息 REST（回覆可能看錯、或只是暫時的限制）；快沒了就等到用量恢復；看不到用量就當作隔天"""
     now = time.time()
-    until = until or _reset_guess(cached_usage(service, account), now) or _tomorrow()
+    if not until and has_left(service, account):
+        until = now + REST
+    usage = None if service in OWN_COUNT else cached_usage(service.split(":")[0], account)
+    until = until or _reset_guess(usage, now) or _tomorrow()
 
     def change(state):
         state.setdefault("spent", {}).setdefault(service, {})[str(account)] = until
@@ -342,13 +369,25 @@ def record_login(service: str, account: int, ok: bool) -> None:
 
 
 def note_login(service: str, account: int, text: str) -> None:
-    """登入的事記進 login.log（一行：時間、服務、帳號、發生什麼事）。檔案太大就留後面一半"""
+    """登入的事記進 login.log（一行：時間、服務、帳號、發生什麼事）"""
+    _note(LOGIN_LOG, service, account, text)
+
+
+def note_limit(service: str, account: int, said: str) -> None:
+    """被說額度用完時，那句話記進 limit.log（只留在這台電腦）：顯示不對時查得到為什麼（#3）"""
+    left = remaining(cached_usage(service.split(":")[0], account))
+    seen = "看不到" if left is None else f"剩 {left}%"
+    _note(LIMIT_LOG, service, account, f"被說額度用完（用量{seen}）：{said or '（服務直接回報用完，沒有文字）'}")
+
+
+def _note(log: Path, service: str, account: int, text: str) -> None:
+    """紀錄檔加一行。檔案太大就留後面一半"""
     try:
-        LOGIN_LOG.parent.mkdir(parents=True, exist_ok=True)
-        if LOGIN_LOG.exists() and LOGIN_LOG.stat().st_size > LOGIN_LOG_MAX:
-            lines = LOGIN_LOG.read_text(encoding="utf-8", errors="replace").splitlines()
-            LOGIN_LOG.write_text("\n".join(lines[len(lines) // 2:]) + "\n", encoding="utf-8")
-        with LOGIN_LOG.open("a", encoding="utf-8") as f:
+        log.parent.mkdir(parents=True, exist_ok=True)
+        if log.exists() and log.stat().st_size > LOGIN_LOG_MAX:
+            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+            log.write_text("\n".join(lines[len(lines) // 2:]) + "\n", encoding="utf-8")
+        with log.open("a", encoding="utf-8") as f:
             f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {service} 帳號 {account}：{text}\n")
     except OSError:
         pass
@@ -595,13 +634,31 @@ def to_recycle_bin(path: Path) -> bool:
     return rc == 0 and not op.fAnyOperationsAborted and not path.exists()
 
 
-LIMIT_WORDS = ("limit", "quota", "credit", "insufficient", "exceed", "token", "額度", "用完", "上限", "不足", "已達")
+# 要明確說「額度／次數用完了」才算。只看「limit」「token」「不足」這種單一個字會把別的回覆（光線不足、檔案大小上限…）也當成用完（#3）
+_GAP = r"[^。！？.!?\n]{0,24}?"
+_WHAT = r"(?:額度|额度|配額|配额|用量|次數|次数|點數|点数|quota|credits?|usage|allowance)"
+LIMIT_SAID = re.compile("|".join((
+    rf"{_WHAT}{_GAP}(?:用完|用盡|用尽|用光|耗盡|耗尽|不足|不夠|不够|已達|已达|達到|达到|超過|超过)",
+    rf"(?:用完|用盡|用尽|用光|耗盡|耗尽|超過|超过){_GAP}{_WHAT}",
+    rf"(?:已達|已达|達到|达到|超過|超过|到達|到达){_GAP}(?:生成|產生|产生|建立|使用|每日|每週|每周|每天|今天|今日|方案){_GAP}(?:上限|限制)",
+    rf"(?:生成|使用|每日|每週|每周|每天|今天|今日|方案){_GAP}(?:已達|已达|達到|达到|到達|到达){_GAP}(?:上限|限制)",
+    rf"(?:今天|今日){_GAP}(?:無法|无法|不能|沒辦法|没办法)(?:再|繼續|继续){_GAP}(?:圖|图|影片|视频)",
+    rf"\b(?:reached|exceeded|hit|over){_GAP}\b(?:limits?|quota)\b",
+    r"\b(?:usage|rate|daily|weekly|monthly|plan|generation|image|video|message|quota|credit)[ _-]limits?[ _-](?:has been |was |is )?(?:reached|exceeded|hit)",
+    r"\bquota[ _-](?:has been |is |was )?(?:exceeded|exhausted|reached)",
+    r"\b(?:insufficient|not enough|out of|no more|run out of|no)[ _-](?:remaining[ _-])?(?:usage[ _-])?(?:credits?|quota|tokens?|balance)\b",
+)), re.I)
+
+
+def limit_said(text: str) -> str:
+    """回覆裡說額度用完的那一小段（記進 limit.log 用）；沒說就空字串"""
+    m = LIMIT_SAID.search(text or "")
+    return " ".join(text[max(0, m.start() - 60):m.end() + 60].split()) if m else ""
 
 
 def looks_like_limit(text: str) -> bool:
-    """回覆看起來是額度用完（不是描述被拒絕）"""
-    low = (text or "").lower()
-    return any(w in low for w in LIMIT_WORDS)
+    """回覆明確說額度用完（不是描述被拒絕）"""
+    return bool(limit_said(text))
 
 
 def login_hint(account: int = 1) -> str:

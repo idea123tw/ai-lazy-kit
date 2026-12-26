@@ -279,7 +279,7 @@
  "svc.stale": "{when}的數字，這次沒讀到",
  "svc.reset": "{when}恢復",
  "svc.reset_unknown": "恢復時間看不到",
- "svc.window_reset": "{label}恢復 · {when}",
+ "svc.rest": "剛才被說額度用完，先休息到{when}",
  "svc.no_login": "沒有登入",
  "svc.no_login_foot": "只用 {name} 可以不管",
  "svc.not_ready": "現在讀不到",

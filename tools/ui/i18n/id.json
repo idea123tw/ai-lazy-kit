@@ -279,7 +279,7 @@
  "svc.stale": "data dari: {when}; kali ini tidak terbaca",
  "svc.reset": "pulih {when}",
  "svc.reset_unknown": "Tidak terlihat kapan pulihnya",
- "svc.window_reset": "batas {label} pulih · {when}",
+ "svc.rest": "baru saja dibilang kuotanya habis; istirahat sampai {when}",
  "svc.no_login": "Belum masuk",
  "svc.no_login_foot": "Tidak apa-apa jika Anda hanya pakai {name}",
  "svc.not_ready": "Tidak bisa dibaca sekarang",

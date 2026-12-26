@@ -286,7 +286,7 @@
  "svc.stale": "dato di: {when}; questa volta non è stato possibile leggerlo",
  "svc.reset": "torna {when}",
  "svc.reset_unknown": "Non si vede quando torna",
- "svc.window_reset": "rinnovo {label} · {when}",
+ "svc.rest": "ha appena segnalato il limite raggiunto; in pausa fino a: {when}",
  "svc.no_login": "Accesso non eseguito",
  "svc.no_login_foot": "Puoi ignorarlo se usi solo {name}",
  "svc.not_ready": "Non leggibile ora",

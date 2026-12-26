@@ -28,12 +28,14 @@ class Result:
     """用一個帳號做一次的結果。
     status：ok＝成功；limit＝額度用完（換下一個帳號、記下用完）；fail＝其他失敗（換下一個帳號）
     message：要印給使用者看的一句話（已經帶好「Muse 帳號 2：」這類前綴），沒有就不印
+    said：說額度用完的那一小段原文（status 是 limit 時記進 limit.log，不印給使用者看）
     final：換別的帳號也一樣（例如錄音太長，這個服務轉不了）：不用再試這個服務的其他帳號
     """
     status: str
     files: list[Path] = field(default_factory=list)
     message: str = ""
     final: bool = False
+    said: str = ""
 
 
 @dataclass

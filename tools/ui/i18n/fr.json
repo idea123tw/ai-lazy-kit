@@ -285,7 +285,7 @@
  "svc.stale": "relevé : {when} ; lecture impossible cette fois",
  "svc.reset": "de retour {when}",
  "svc.reset_unknown": "Date de retour inconnue",
- "svc.window_reset": "se renouvelle chaque {label} · {when}",
+ "svc.rest": "vient de signaler une limite atteinte ; en pause jusqu’à : {when}",
  "svc.no_login": "Non connecté",
  "svc.no_login_foot": "Sans importance si vous n’utilisez que {name}",
  "svc.not_ready": "Lecture impossible pour l’instant",

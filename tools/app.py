@@ -62,7 +62,7 @@ import speech  # noqa: E402
 import status  # noqa: E402
 import transcript  # noqa: E402
 import updater  # noqa: E402
-from accounts import (MAX_ACCOUNTS, account_groups, accounts, disabled, enabled_accounts, identity_at, in_use,  # noqa: E402
+from accounts import (MAX_ACCOUNTS, NEAR_OUT, account_groups, accounts, disabled, enabled_accounts, has_left, identity_at, in_use,  # noqa: E402
                       known_no_login, last_login, load_state, name_of, next_free, remaining, remove_account, sweep_removed,
                       same_as, set_disabled, set_name, spent_until, twins)
 from chrome_login import LoginError, chrome_policy_block, find_chrome, open_window  # noqa: E402
@@ -103,7 +103,7 @@ LOOK_EVERY = 15                          # 幾秒看一次懶人包有沒有更�
 APP_LOCK = HOME / "app.lock"             # 拿得到這個鎖＝現在沒有別的視窗程式在跑
 SPEAK_IN = HOME / "speak-input"          # 唸稿分頁打的長的字：先存成文字檔再交給 kit speak --text（7 天後刪掉）
 PORT = 47820                             # 先試這個 port（被占用就隨便挑一個空的）
-REFRESH_AFTER = 10 * 60                  # 打開視窗時，超過 10 分鐘沒讀的帳號重新讀一次
+REFRESH_AFTER = 3 * 60                   # 打開、切回視窗時，超過 3 分鐘沒讀的帳號重新讀一次（別台電腦也可能用過，#3）
 REFRESH_EVERY = 30 * 60                  # 視窗一直開著：每 30 分鐘再看一次
 REFRESH_SOON = 10 * 60                   # 帳號被用過（AI 的指令、別的專案也算）、或上次沒讀到：隔 10 分鐘就再看一次
 LINKS = {"site": "https://idea123tw.github.io/ai-lazy-kit/",  # 「關於」裡的連結（#11）：只打得開這幾個
@@ -314,18 +314,16 @@ def _describe(info: dict, primary: bool, spent_at: float, now: float) -> dict:
             return {**out, "word": T("svc.unknown"), "foot": T("svc.unknown_foot")}
         low = min(wins, key=lambda w: w["remaining"])
         left, when = low["remaining"], when_mark(low.get("resets_at"))
-        if spent_at > now and left > 0:  # 畫圖時發現用完了（例如 Gemini 每天能畫幾張，用量上看不到）
+        rest = spent_at > now and left > NEAR_OUT  # 剛才被說用完，但真的讀到的還有剩：照實顯示，另外寫一句（#3）
+        if spent_at > now and not rest:
             when = when_mark(spent_at)
             left = 0
         if left <= 0:
             return {**out, "word": T("left.none"), "tone": "r", "bar": 0, "when": when, "spent": True,
                     "foot": _reset_words(when) or T("svc.reset_unknown")}
-        if len(wins) == 1:
-            label = low.get("label") or ""
-            foot = (T("svc.window_reset", label=window_label(label), when=when) if when and label in ("每週", "每月")
-                    else _reset_words(when))
-        else:
-            foot = joined(f"{window_label(w['label'])} {w['remaining']}%" for w in wins) + (f" · {when}" if when else "")
+        foot = joined(f"{window_label(w.get('label') or '')} {w['remaining']}%".strip() for w in wins) + (f" · {when}" if when else "")
+        if rest:
+            foot += " · " + T("svc.rest", when=when_mark(spent_at))
         tone = "g" if left >= 40 else "y" if left >= 15 else "r"
         return {**out, "word": left_words(left), "tone": tone, "bar": left, "foot": foot, "when": when}
     if st == "no_login":
@@ -524,7 +522,8 @@ class App:
         state, now = load_state(), time.time()
         targets = which or enabled_accounts(state)
         if not force:
-            targets = [n for n in targets if now - self.freshness(n, state) > REFRESH_AFTER]
+            tried = {n: max((self.live.get((n, svc.key), ({}, 0))[1] for svc in SERVICES), default=0) for n in targets}
+            targets = [n for n in targets if now - max(tried[n], self.freshness(n, state)) > REFRESH_AFTER]
         with self.lock:
             self.queue += [n for n in targets if n not in self.queue and n not in self.busy]
             if self.queue and not (self.worker and self.worker.is_alive()):
@@ -687,7 +686,7 @@ class App:
                         continue
                     usage = usage_all.get(str(n))
                     until = spent_until(spent_key, n, state)
-                    if not (until > now or remaining(usage, now) == 0):
+                    if remaining(usage, now) != 0 and (until <= now or has_left(spent_key, n, state)):  # 只是休息的還有剩（#3）
                         free = True
                         break
                     spent_any = True
@@ -2017,7 +2016,7 @@ class App:
         parts = path.strip("/").split("/")  # api/accounts/2/name
         if path == "/api/refresh":
             n = body.get("account")
-            self.refresh([int(n)] if isinstance(n, int) else None, force=True)
+            self.refresh([int(n)] if isinstance(n, int) else None, force=not body.get("old"))  # old：切回視窗，只讀太舊的
             return {"ok": True}
         if path == "/api/link":  # 用平常的瀏覽器打開（不是視窗自己的 Chrome）
             url = LINKS.get(str(body.get("name")))

@@ -114,6 +114,60 @@ class OrderTest(Base):
         self.assertTrue(accounts.last_login("muse", 1, state)["ok"])
         self.assertIn("1", state["used"]["muse"])
 
+    # ----- 還有剩卻顯示「用完了」（#3） -----
+
+    def test_limit_with_plenty_left_only_rests(self):
+        self.make_accounts(1, 2)
+        for service in ("muse", "gemini"):
+            with self.subTest(service):
+                self.set_state(usage={service: {"1": usage(98), "2": usage(50)}})
+                for key in (service, "muse:video") if service == "muse" else (service,):
+                    accounts.mark_spent(key, 1)
+                    self.assertAlmostEqual(accounts.spent_until(key, 1), time.time() + accounts.REST, delta=5)
+                self.assertEqual(self.order(service), [2, 1])  # 休息時還是先用別的
+
+    def test_limit_when_really_out_waits_for_the_reset(self):
+        self.make_accounts(1)
+        out = usage(2)
+        self.set_state(usage={"muse": {"1": out}})
+        accounts.mark_spent("muse", 1)
+        self.assertEqual(accounts.spent_until("muse", 1), out["windows"][0]["resets_at"])
+
+    def test_limit_without_visible_usage_waits_until_tomorrow(self):
+        self.make_accounts(1)
+        self.set_state(usage={"gemini": {"1": usage(98)}})
+        for key in ("gemini:video", "notebooklm"):  # 次數另外算、或看不到用量
+            accounts.mark_spent(key, 1)
+            self.assertEqual(accounts.spent_until(key, 1), accounts._tomorrow())
+
+    def test_old_guess_of_midnight_is_dropped_when_there_is_plenty_left(self):
+        self.make_accounts(1, 2)
+        self.set_state(usage={"gemini": {"1": usage(98), "2": usage(0)}},
+                       spent={"gemini": {"1": accounts._tomorrow(), "2": accounts._tomorrow()}})
+        self.assertEqual(accounts.spent_until("gemini", 1), 0)
+        self.assertEqual(accounts.spent_until("gemini", 2), accounts._tomorrow())
+
+    def test_only_a_clear_statement_counts_as_limit(self):
+        for text in ("您今天的圖片生成次數已達上限，請明天再試", "你的額度已經用完了", "已達到今日的使用上限", "今天無法再為你生成更多圖片",
+                     "You've reached your daily limit for image generation.", "Usage limit reached", "quota exceeded",
+                     "error: insufficient credits", "You have run out of credits", "rate_limit_exceeded", "今日额度不足",
+                     "You've hit your weekly usage limit"):
+            with self.subTest(text):
+                self.assertTrue(accounts.looks_like_limit(text))
+        for text in ("", "這張照片光線不足，我沒辦法畫", "檔案大小上限是 100 MB", "invalid token", "There is no limit to creativity!",
+                     "I can't create images of real people.", '{"token": "x", "credit": "photo"}', "Photo credit: someone",
+                     "我無法生成真實人物的圖片", "Limited edition poster"):
+            with self.subTest(text):
+                self.assertFalse(accounts.looks_like_limit(text))
+
+    def test_what_was_said_is_logged(self):
+        self.make_accounts(1)
+        self.set_state(usage={"gemini": {"1": usage(98)}})
+        accounts.note_limit("gemini", 1, accounts.limit_said("嗨。你今天的額度已經用完了。"))
+        line = accounts.LIMIT_LOG.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertIn("gemini 帳號 1：被說額度用完（用量剩 98%）", line)
+        self.assertIn("額度已經用完了", line)
+
     def test_legacy_spent_record_cleared(self):
         self.make_accounts(1)
         self.set_state(muse={"1": "2099-01-01"})

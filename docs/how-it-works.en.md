@@ -14,7 +14,7 @@ Everything is open source. You can read any of it in Notepad.
 | `tools/app.py`, `tools/ui/` | The window: a small web service that only this PC can reach (127.0.0.1 with a one-time key), shown in Chrome’s app mode |
 | `tools/chrome_login.py` | **The important one.** Starts the separate Chrome in the background, reads the site’s sign-in from it, and closes it. Cookies stay in memory. Sign-ins that Muse renews are saved back to that Chrome |
 | `tools/login_pending.py` | If a renewed sign-in can’t be saved right away, keeps it encrypted with Windows DPAPI (only your user on this PC can open it) for up to 3 days, then deletes it |
-| `tools/accounts.py` | Which accounts exist, how much each has left and when it resets. Stores numbers and times, no sign-in data |
+| `tools/accounts.py` | Which accounts exist, how much each has left and when it resets. Stores numbers and times, no sign-in data. When a service says the quota is used up, its message is kept in `limit.log` on your computer |
 | `tools/runner.py` | Picks the account to use and moves on to the next one when needed |
 | `tools/status.py` | Reads how much is left on each account |
 | `tools/services/` | One file per service: Muse, Gemini, NotebookLM |

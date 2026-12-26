@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import transcript
-from accounts import login_hint, looks_like_limit, save_identity, save_usage, save_who
+from accounts import limit_said, login_hint, looks_like_limit, save_identity, save_usage, save_who
 from chrome_login import LoginError, download_with_chrome, fetch_with_chrome, read_cookies
 
 from .base import Check, NotLoggedIn, NotReady, Result, Service
@@ -54,6 +54,16 @@ def remember_usage(client, account: int) -> None:
             save_usage("gemini", account, u)
     except Exception:  # noqa: BLE001
         pass
+
+
+async def close_client(client, account: int) -> None:
+    """做完了：再讀一次用量（連上時記的是開始做之前的數字，#3），然後關掉。讀不到不影響結果"""
+    try:
+        await asyncio.wait_for(client._fetch_usage_info(), 15)
+        remember_usage(client, account)
+    except Exception:  # noqa: BLE001
+        pass
+    await client.close()
 
 
 # Gemini 網頁裡寫著登入的 Google 信箱（WIZ_global_data 的 oPEP7c）
@@ -214,7 +224,8 @@ class Gemini(Service):
                 else:
                     resp = await client.generate_content(f"請生成一張圖片：{prompt}")
             except UsageLimitExceededError:
-                return Result("limit", message=f"{label}：今天的額度用完了，換下一個帳號")
+                return Result("limit", message=f"{label}：今天的額度用完了，換下一個帳號",
+                              said="UsageLimitExceededError")
             except TemporarilyBlockedError:
                 return Result("fail", message=f"{label}：Google 暫時擋住太多次的請求，換下一個帳號")
             except Exception as e:  # noqa: BLE001  網路或 Gemini 那邊的錯：換下一個帳號試
@@ -223,7 +234,8 @@ class Gemini(Service):
                 text = resp.text or "（空的）"
                 say(f"{label} 沒有給圖，回的是：\n{text}")
                 if looks_like_limit(text):
-                    return Result("limit", message="看起來是額度用完了，換下一個帳號")
+                    return Result("limit", message="看起來是額度用完了，換下一個帳號",
+                                  said=limit_said(text))
                 return Result("fail", message="可能是描述被拒絕，先換下一個帳號試試")
             try:
                 saved = await save_image(resp.images[0], account, out_dir)
@@ -231,7 +243,7 @@ class Gemini(Service):
                 return Result("fail", message=f"{label}：{e}，換下一個帳號")
             return Result("ok", [saved])
         finally:
-            await client.close()
+            await close_client(client, account)
 
     def video(self, account: int, prompt: str, out_dir: Path, say) -> Result:
         return asyncio.run(self._video(account, prompt, out_dir, say))
@@ -251,7 +263,8 @@ class Gemini(Service):
             try:
                 resp = await client.generate_content(f"請生成一段影片：{prompt}")
             except UsageLimitExceededError:
-                return Result("limit", message=f"{label}：今天的影片額度用完了，換下一個帳號")
+                return Result("limit", message=f"{label}：今天的影片額度用完了，換下一個帳號",
+                              said="UsageLimitExceededError")
             except TemporarilyBlockedError:
                 return Result("fail", message=f"{label}：Google 暫時擋住太多次的請求，換下一個帳號")
             except Exception as e:  # noqa: BLE001
@@ -261,7 +274,8 @@ class Gemini(Service):
                 text = resp.text or "（空的）"
                 say(f"{label} 沒有給影片，回的是：\n{text}")
                 if looks_like_limit(text):
-                    return Result("limit", message="看起來是影片額度用完了（或這個帳號的方案不能做影片），換下一個帳號")
+                    return Result("limit", message="看起來是影片額度用完了（或這個帳號的方案不能做影片），換下一個帳號",
+                                  said=limit_said(text))
                 return Result("fail", message="可能是描述被拒絕，先換下一個帳號試試")
             try:
                 saved = await save_video(videos[0], account, out_dir)
@@ -269,7 +283,7 @@ class Gemini(Service):
                 return Result("fail", message=f"{label}：{e}，換下一個帳號")
             return Result("ok", [saved])
         finally:
-            await client.close()
+            await close_client(client, account)
 
     # 2026-12 實測：3 小時 85 MB 的 M4A 第一段 97 秒、10 分鐘的 28 秒；接著寫一段 20～30 秒。
     # 偶爾一個請求會一直沒有回應：每一段限時，逾時就當作出錯（有寫好的先存起來）
@@ -308,7 +322,8 @@ class Gemini(Service):
                 except UsageLimitExceededError:
                     if parts:
                         break
-                    return Result("limit", message=f"{label}：今天的額度用完了，換下一個帳號")
+                    return Result("limit", message=f"{label}：今天的額度用完了，換下一個帳號",
+                                  said="UsageLimitExceededError")
                 except TemporarilyBlockedError:
                     if parts:
                         break
@@ -325,7 +340,8 @@ class Gemini(Service):
                 if not text:
                     break
                 if round_ == 1 and looks_like_limit(text) and len(text) < 300:
-                    return Result("limit", message="看起來是額度用完了，換下一個帳號")
+                    return Result("limit", message="看起來是額度用完了，換下一個帳號",
+                                  said=limit_said(text))
                 if round_ == 1 and transcript.not_a_transcript(text):  # 例如「目前沒有看到附加的錄音檔」
                     return Result("fail", message=f"{label}：回的不是逐字稿（{text[:80]}），換下一個帳號試試")
                 parts.append(text)
@@ -337,7 +353,7 @@ class Gemini(Service):
             path = transcript.save(audio, transcript.join(parts), out_dir)
             return Result("ok", [path], "" if done else transcript.incomplete_note(label, len(parts)))
         finally:
-            await client.close()
+            await close_client(client, account)
 
     def all_failed_transcript_text(self) -> str:
         return "每個 Gemini 帳號都沒有轉出逐字稿：可能是額度用完了，或錄音太長、格式不支援。"
@@ -375,7 +391,8 @@ class Gemini(Service):
                 except UsageLimitExceededError:
                     if answers:
                         break
-                    return Result("limit", message=f"{label}：今天的額度用完了，換下一個帳號")
+                    return Result("limit", message=f"{label}：今天的額度用完了，換下一個帳號",
+                                  said="UsageLimitExceededError")
                 except TemporarilyBlockedError:
                     if answers:
                         break
@@ -392,7 +409,8 @@ class Gemini(Service):
                 if not text:
                     break
                 if round_ == 1 and looks_like_limit(text) and len(text) < 300:
-                    return Result("limit", message="看起來是額度用完了，換下一個帳號")
+                    return Result("limit", message="看起來是額度用完了，換下一個帳號",
+                                  said=limit_said(text))
                 if round_ == 1 and ocr.not_a_document(text):  # 例如「目前沒有看到附加的檔案」
                     return Result("fail", message=f"{label}：回的不是檔案裡的字（{text[:80]}），換下一個帳號試試")
                 answers.append(text)
@@ -407,7 +425,7 @@ class Gemini(Service):
                                     "可能少了後面的部分（存下來的是寫好的部分）")
             return Result("ok", [path], note)
         finally:
-            await client.close()
+            await close_client(client, account)
 
     def usage(self, account: int) -> dict:
         async def run():

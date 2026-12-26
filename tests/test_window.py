@@ -44,6 +44,31 @@ class UsageTest(Base):
                 self.assertIn("這次沒讀到", shown["foot"])
                 self.assertFalse(shown["relogin"])
 
+    def test_real_number_wins_over_a_limit_message(self):
+        """被說額度用完、但讀到的還有剩：照實顯示，另外寫休息到什麼時候（#3）"""
+        shown = app.describe(self.info(), True, self.now + 1800, self.now)
+        self.assertEqual((shown["bar"], shown["spent"]), (60, False))
+        self.assertIn("每週 60%", shown["foot"])
+        self.assertIn("先休息到", shown["foot"])
+        accounts.mark_spent("muse", 1)
+        accounts.mark_spent("muse", 2)
+        self.assertNotIn("muse", self.app.outlook(accounts.load_state(), self.now)["draw"])  # 不是「每個帳號都用完了」
+        out = {"status": "ok", "windows": [{"label": "每週", "remaining": 2, "resets_at": self.now + 9999}]}
+        self.assertTrue(app.describe(out, True, self.now + 9999, self.now)["spent"])  # 真的快沒了：照舊寫用完了
+
+    def test_coming_back_reads_only_old_numbers(self):
+        asked = []
+        self.app._work = lambda: (asked.extend(self.app.queue), self.app.queue.clear())
+        def look():
+            self.app.handle("/api/refresh", {"old": True})
+            self.app.worker and self.app.worker.join()
+        self.state(60)
+        look()
+        self.assertEqual(asked, [])
+        self.state(app.REFRESH_AFTER + 60)
+        look()
+        self.assertEqual(asked, [1, 2])
+
     def test_really_logged_out_is_said(self):
         accounts.record_login("muse", 1, False)
         info = self.info({"status": "no_login"})

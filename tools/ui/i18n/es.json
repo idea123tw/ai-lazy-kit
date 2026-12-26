@@ -285,7 +285,7 @@
  "svc.stale": "dato de: {when}; esta vez no se pudo leer",
  "svc.reset": "se renueva {when}",
  "svc.reset_unknown": "No se ve cuándo se renueva",
- "svc.window_reset": "renovación {label} · {when}",
+ "svc.rest": "acaba de avisar de que no queda cuota; en pausa hasta: {when}",
  "svc.no_login": "Sin sesión iniciada",
  "svc.no_login_foot": "Puedes ignorarlo si solo usas {name}",
  "svc.not_ready": "No se puede leer ahora",

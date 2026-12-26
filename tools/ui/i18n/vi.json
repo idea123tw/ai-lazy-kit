@@ -279,7 +279,7 @@
  "svc.stale": "số liệu lúc: {when}; lần này không đọc được",
  "svc.reset": "có lại {when}",
  "svc.reset_unknown": "Không xem được khi nào có lại",
- "svc.window_reset": "làm mới {label} · {when}",
+ "svc.rest": "vừa báo hết hạn mức; tạm nghỉ đến {when}",
  "svc.no_login": "Chưa đăng nhập",
  "svc.no_login_foot": "Không sao nếu bạn chỉ dùng {name}",
  "svc.not_ready": "Lúc này không đọc được",

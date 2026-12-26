@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from accounts import (account_groups, accounts, disabled, display, enabled_accounts, forget_login, last_usage_try, load_state,
-                      in_use, login_hint, mark_spent, mark_used, note_login, note_usage_failed, profile, record_login,
+                      in_use, login_hint, mark_spent, mark_used, note_limit, note_login, note_usage_failed, profile, record_login,
                       removed, renumber, same_as, save_usage, update_state)
 from locks import file_lock
 from projects import in_img
@@ -230,6 +230,7 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
         if result.status == "limit":
             if getattr(svc, "has_usage", True):
                 refresh_usage(svc, n)  # 讀一下真正的用量，才知道什麼時候恢復
+            note_limit(spent_key, n, result.said)
             mark_spent(spent_key, n)
         elif not result.final:
             failed = True
@@ -394,6 +395,7 @@ def _schedule(svc: Service, pieces: list[Piece], out_dir: Path, job: str, spent_
                     step(outcome, n, piece.index)
                 if outcome == "limit":
                     refresh_usage(svc, n)  # 讀一下真正的用量，才知道什麼時候恢復
+                    note_limit(spent_key, n, result.said)
                     mark_spent(spent_key, n)
                 elif outcome == "ok":
                     mark_used(svc.key, n, spent_key)

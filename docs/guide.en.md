@@ -52,7 +52,7 @@ Double-click **AI Lazy Kit** on your desktop.
   - Use **Fix a word** to replace a misheard word everywhere.
 - **To text**: choose images or PDFs (several at once is fine, and you can reorder them). You get a Word file and a text file next to the first file.
 - **Read aloud**: paste text or choose a text file, pick a speed and, if you like, a voice. Long texts are split up, read by several accounts at the same time and joined into one mp3.
-- **My accounts**: each card shows how much is left. **The fuller the bar, the more is left.** Every card says when it was last updated, and it refreshes by itself after an account has been used. “Couldn’t read it this time” means the number is from an earlier check. You don’t need to sign in again.
+- **My accounts**: each card shows how much is left. **The fuller the bar, the more is left.** Every card says when it was last updated, and it refreshes by itself after an account has been used, or when you come back to the window. The numbers show what is **left**; Gemini’s own page shows what is **used**. “Couldn’t read it this time” means the number is from an earlier check. You don’t need to sign in again.
 - **Email addresses on a card** show which Muse and Google account is signed in. **Duplicate** means the same account is already on another card, so this one isn’t used: click Sign out, then sign in to a different account.
 - **⋯ on a card**: rename, sign in again, turn off for now, sign out of just Muse or just Gemini, or remove the account.
 - **Top right**: change the language, or open **About** for the version and links.

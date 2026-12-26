@@ -285,7 +285,7 @@
  "svc.stale": "Stand: {when}; diesmal nicht lesbar",
  "svc.reset": "wieder verfügbar ab {when}",
  "svc.reset_unknown": "Unbekannt, wann wieder verfügbar",
- "svc.window_reset": "erneuert sich {label} · {when}",
+ "svc.rest": "meldete gerade „Limit erreicht“; pausiert bis {when}",
  "svc.no_login": "Nicht angemeldet",
  "svc.no_login_foot": "Egal, wenn Sie nur {name} nutzen",
  "svc.not_ready": "Gerade nicht lesbar",

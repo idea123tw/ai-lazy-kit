@@ -284,7 +284,7 @@
  "svc.stale": "from {when}; couldn’t read it this time",
  "svc.reset": "back {when}",
  "svc.reset_unknown": "Can't see when it comes back",
- "svc.window_reset": "resets {label} · {when}",
+ "svc.rest": "was told the limit is used up; resting until {when}",
  "svc.no_login": "Not signed in",
  "svc.no_login_foot": "Fine to ignore if you only use {name}",
  "svc.not_ready": "Can't read it now",
