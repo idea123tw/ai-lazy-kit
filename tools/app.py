@@ -2000,12 +2000,23 @@ class App:
 
     # ----- 視窗關掉就結束 -----
 
+    def closed(self, now: float, window: bool) -> bool:
+        """視窗關了嗎（關了程式才結束）。window：我們開的那個 Chrome 就是視窗"""
+        quiet = now - self.last_seen
+        if window and self.chrome.poll() is not None and quiet > 5:
+            return True  # 那個 Chrome 視窗關了
+        said_bye = self.bye_at and self.bye_at >= self.last_seen and now - self.bye_at > 5  # 重新整理的話幾秒內就會回來
+        if not said_bye and quiet <= IDLE_EXIT:
+            return False
+        # 很久沒消息不一定是關了：視窗放在背景久了，Chrome 會讓畫面整個停下來。視窗還在就等它回來，
+        # 不然使用者切回來只會看到「這個視窗已經沒有在用了」（#6）
+        return find_app_window() is None
+
     def lifecycle(self) -> None:
         started, last_refresh, swept, looked, window = time.time(), time.time(), 0.0, time.time(), False
         while True:
             time.sleep(2)
             now = time.time()
-            quiet = now - self.last_seen
             if self.chrome is not None and self.chrome.poll() is None and now - started > 8:
                 window = True  # 我們開的 Chrome 一直開著＝視窗就是它（同一個身分已經開著時，Chrome 會交給那個、自己馬上結束）
             with self.lock:
@@ -2016,11 +2027,7 @@ class App:
                 self.look_for_new_code()
             if working:  # 畫到一半視窗關了：等它做完（檔案照樣存進 img），再結束
                 continue
-            if self.bye_at and self.bye_at >= self.last_seen and now - self.bye_at > 5:
-                break  # 畫面說它關了，而且之後沒有再出現（重新整理的話幾秒內就會回來）
-            if window and self.chrome.poll() is not None and quiet > 5:
-                break  # 那個 Chrome 視窗關了
-            if quiet > IDLE_EXIT:  # 縮到工作列時 Chrome 會讓畫面一分鐘才問一次，所以要等久一點
+            if self.closed(now, window):
                 break
             if not busy and flow is None:
                 self.settle()

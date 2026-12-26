@@ -348,11 +348,12 @@ async function poll() {
   try {
     await setState(await api("/api/state"));
     failures = 0;
+    ui.gone = false;  // 剛才斷線，現在又連上了
     draw();
   } catch (e) {
     if (++failures >= 3 && !ui.gone && Date.now() > ui.swapping) { ui.gone = true; draw(true); }
   }
-  if (!ui.gone) setTimeout(poll, S && (S.flow || running()) ? 1000 : 2000);
+  setTimeout(poll, S && !ui.gone && (S.flow || running()) ? 1000 : 2000);  // 斷線也一直試，連回來就自己恢復（#6）
 }
 
 // 「已經 24 秒」這類一直在變的字：每秒改字就好，不用整個重畫

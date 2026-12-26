@@ -203,6 +203,30 @@ class UpdatedTest(Base):
                 self.assertEqual(app.retire_old(), want)
 
 
+class ClosedTest(Base):
+    """什麼時候當作視窗關了、程式自己結束（#6）"""
+    def closed(self, quiet, there, bye=None, chrome=None):
+        a, now = app.App(0, "t"), time.time()
+        a.last_seen = now - quiet
+        a.bye_at = now - bye if bye is not None else 0.0
+        a.chrome = mock.Mock(poll=lambda: chrome)
+        with mock.patch.object(app, "find_app_window", return_value=1 if there else None):
+            return a.closed(now, chrome is not None)
+
+    def test_frozen_window_in_the_background_is_not_closed(self):
+        self.assertFalse(self.closed(app.IDLE_EXIT * 100, True))
+        self.assertFalse(self.closed(30, True, bye=20))
+
+    def test_closed_window_ends_the_program(self):
+        self.assertTrue(self.closed(app.IDLE_EXIT + 1, False))
+        self.assertTrue(self.closed(20, False, bye=10))
+        self.assertTrue(self.closed(6, True, chrome=0))  # 我們開的 Chrome 結束了
+
+    def test_short_silence_is_nothing(self):
+        self.assertFalse(self.closed(60, False))
+        self.assertFalse(self.closed(2, False, bye=2))
+
+
 class TitleTest(unittest.TestCase):
     def test_title_has_the_version_and_is_recognised(self):
         self.assertRegex(app._version(), r"^\d+\.\d+\.\d+$")
