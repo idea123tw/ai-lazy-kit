@@ -351,6 +351,14 @@
    "h": 969,
    "title": "#3 還有剩就照實寫",
    "page": "accounts"
+  },
+  "n36_check_update.dc.html": {
+   "x": 2440,
+   "y": -1300,
+   "w": 1140,
+   "h": 1007,
+   "title": "#4 關於：檢查更新",
+   "page": "ui"
   }
  },
  "order": [
@@ -390,7 +398,8 @@
   "n32_add_dup.dc.html",
   "n33_who_signout.dc.html",
   "n34_updated.dc.html",
-  "n35_real_left.dc.html"
+  "n35_real_left.dc.html",
+  "n36_check_update.dc.html"
  ],
  "notes": {},
  "designSystems": []
