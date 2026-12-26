@@ -42,7 +42,10 @@ function Open-Kit([string]$Kit, [string]$What) {
 }
 
 Open-Kit "$spot\ai-lazy-kit" "第一次"
-if (@(Get-ChildItem $desk -Filter *.lnk).Count -ne 1) { throw "沒有桌面圖示" }
+$icon = @(Get-ChildItem $desk -Filter *.lnk)
+if ($icon.Count -ne 1) { throw "沒有桌面圖示" }
+$goes = (New-Object -ComObject Shell.Application).NameSpace($desk).ParseName($icon[0].Name).GetLink.Path
+if ($goes -ne "$spot\ai-lazy-kit\AI-Lazy-Kit.exe") { throw "桌面圖示指到別的地方：$goes" }
 for ($i = 0; -not (Test-Path "$Work\moved"); $i++) {  # 剛關掉的程式可能還占著資料夾幾秒
   try { Move-Item "$spot\ai-lazy-kit" "$Work\moved" } catch { if ($i -ge 15) { throw }; Start-Sleep 1 }
 }

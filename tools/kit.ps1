@@ -136,23 +136,35 @@ function New-DesktopShortcut {
   $lnk = Join-Path $desktop "AI 懶人包.lnk"
   $oldLnk = Join-Path $desktop "AI 畫圖.lnk"  # 1.3 以前的名字
   try {
-    $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
     $uvw = Find-Uvw
+    $style = 1
     if ($Portable -and (Test-Path -LiteralPath $PortableExe)) {
-      $s.TargetPath = $PortableExe
-      $s.Arguments = ""
+      $target = $PortableExe
+      $arguments = ""
     } elseif ($uvw) {
-      $s.TargetPath = $uvw
-      $s.Arguments = "run -q `"$Kit\tools\app.py`""
+      $target = $uvw
+      $arguments = "run -q `"$Kit\tools\app.py`""
     } else {  # 舊版 uv 沒有 uvw：改用 PowerShell（會閃一下黑色視窗）
-      $s.TargetPath = Join-Path $PSHOME "powershell.exe"
-      $s.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Kit\tools\kit.ps1`" app"
-      $s.WindowStyle = 7
+      $target = Join-Path $PSHOME "powershell.exe"
+      $arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Kit\tools\kit.ps1`" app"
+      $style = 7
     }
-    $s.WorkingDirectory = $Kit
-    $s.IconLocation = "$Kit\tools\ui\icon.ico,0"
-    $s.Description = "AI 懶人包：畫圖、做影片、錄音轉逐字稿"
-    $s.Save()
+    # 不用 WScript.Shell 存：英文版這類 Windows 存不了中文的檔名和路徑。先放一個空的檔案，再用檔案總管的物件填內容
+    $new = Join-Path $desktop "ai-lazy-kit-new.lnk"
+    [IO.File]::WriteAllBytes($new, [byte[]]@())
+    try {
+      $s = (New-Object -ComObject Shell.Application).NameSpace($desktop).ParseName("ai-lazy-kit-new.lnk").GetLink
+      $s.Path = $target
+      $s.Arguments = $arguments
+      $s.WorkingDirectory = $Kit
+      $s.SetIconLocation("$Kit\tools\ui\icon.ico", 0)
+      $s.Description = "AI 懶人包：畫圖、做影片、錄音轉逐字稿"
+      $s.ShowCommand = $style
+      $s.Save()
+      Move-Item -LiteralPath $new -Destination $lnk -Force -ErrorAction Stop
+    } finally {
+      if (Test-Path -LiteralPath $new) { Remove-Item -LiteralPath $new -ErrorAction SilentlyContinue }
+    }
     if (Test-Path -LiteralPath $oldLnk) {  # 舊名字的圖示換成新的，不要留兩個（打開懶人包視窗的才刪）
       $old = (New-Object -ComObject WScript.Shell).CreateShortcut($oldLnk)
       if ("$($old.Arguments)" -match 'tools\\(app\.py|kit\.ps1)') { Remove-Item -LiteralPath $oldLnk -ErrorAction SilentlyContinue }
