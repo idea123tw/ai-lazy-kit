@@ -83,6 +83,6 @@ $files = Get-ChildItem $kit -Recurse -File -Force
 $long = ($files | ForEach-Object { $_.FullName.Length - $Out.Length - 1 } | Measure-Object -Maximum).Maximum
 Write-Output ("{0} 個檔案，{1:N0} MB，最長的路徑 {2} 個字" -f $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB), $long)
 if ($long -gt 170) { throw "路徑太長：Windows 解壓縮會失敗" }
-Push-Location $Out
-try { Invoke-Checked "$env:WINDIR\System32\tar.exe" @("-a", "-c", "-f", "ai-lazy-kit-windows.zip", "ai-lazy-kit") } finally { Pop-Location }
+# 用附的 Python 壓縮：中文檔名會標成 UTF-8（Windows Server 內建的 tar.exe 碰到中文檔名會當掉）
+Invoke-Checked "$rt\python\python.exe" @("-c", "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2], 'ai-lazy-kit')", "$Out\ai-lazy-kit-windows", $Out)
 Write-Output ("好了：{0:N0} MB" -f ((Get-Item "$Out\ai-lazy-kit-windows.zip").Length / 1MB))

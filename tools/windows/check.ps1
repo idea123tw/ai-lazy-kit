@@ -9,8 +9,7 @@ if (Test-Path $Work) { throw "$Work 已經有了" }
 $Work = (New-Item -ItemType Directory $Work).FullName
 $user = "$Work\home"; $desk = "$Work\desk"; $spot = "$Work\下載 test"
 New-Item -ItemType Directory $desk, $spot, "$user\AppData\Roaming", "$user\AppData\Local" | Out-Null
-& "$env:WINDIR\System32\tar.exe" -x -f $Zip -C $spot
-if ($LASTEXITCODE) { throw "解壓縮失敗" }
+Expand-Archive $Zip $spot
 
 $env:USERPROFILE = $user; $env:APPDATA = "$user\AppData\Roaming"; $env:LOCALAPPDATA = "$user\AppData\Local"
 $env:AI_KIT_HOME = "$user\.ai-image-kit"; $env:AI_KIT_DESKTOP = $desk; $env:AI_KIT_NO_AUTO_UPDATE = "1"
@@ -18,6 +17,7 @@ $env:Path = "$env:WINDIR\System32;$env:WINDIR;$env:WINDIR\System32\WindowsPowerS
 
 function Open-Kit([string]$Kit, [string]$What) {
   $watch = [Diagnostics.Stopwatch]::StartNew()
+  $before = @(Get-Process chrome -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
   $start = New-Object Diagnostics.ProcessStartInfo "$Kit\AI-Lazy-Kit.exe"
   $start.UseShellExecute = $false
   $p = [Diagnostics.Process]::Start($start)
@@ -31,7 +31,12 @@ function Open-Kit([string]$Kit, [string]$What) {
   }
   Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like "*$Work*" -and $_.Name -match "uv|python|chrome|AI-Lazy|powershell" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  Start-Sleep 1
+  # Chrome 的主程式看不到指令內容，用「這次才開的懶人包視窗」來認，關掉不要留在畫面上
+  for ($i = 0; $i -lt 10; $i++) {
+    $mine = @(Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id -and $_.MainWindowTitle -match "^AI (Lazy Kit|懶人包|懒人包)" })
+    if ($mine) { $mine | ForEach-Object { [void]$_.CloseMainWindow() }; Start-Sleep 1; break }
+    Start-Sleep -Milliseconds 500
+  }
   if (-not $up) { throw "$What：視窗沒有打開" }
   Write-Output ("{0}：打開了（{1:N1} 秒）" -f $What, $watch.Elapsed.TotalSeconds)
 }
