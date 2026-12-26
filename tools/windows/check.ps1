@@ -34,7 +34,7 @@ function Open-Kit([string]$Kit, [string]$What) {
   # Chrome 的主程式看不到指令內容，用「這次才開的懶人包視窗」來認，關掉不要留在畫面上
   for ($i = 0; $i -lt 10; $i++) {
     $mine = @(Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id -and $_.MainWindowTitle -match "^AI (Lazy Kit|懶人包|懒人包)" })
-    if ($mine) { $mine | ForEach-Object { [void]$_.CloseMainWindow() }; Start-Sleep 1; break }
+    if ($mine) { $mine | Stop-Process -Force -ErrorAction SilentlyContinue; break }  # 可能開了不只一個視窗，整個結束
     Start-Sleep -Milliseconds 500
   }
   if (-not $up) { throw "$What：視窗沒有打開" }
