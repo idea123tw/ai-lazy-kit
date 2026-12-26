@@ -6,6 +6,7 @@
 只用暫存資料夾，不會碰到真的專用 Chrome 身分、也不會開 Chrome。
 """
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -146,6 +147,14 @@ class OrderTest(Base):
                        spent={"gemini": {"1": accounts._tomorrow(), "2": accounts._tomorrow()}})
         self.assertEqual(accounts.spent_until("gemini", 1), 0)
         self.assertEqual(accounts.spent_until("gemini", 2), accounts._tomorrow())
+
+    def test_record_is_kept_while_someone_is_reading_the_file(self):
+        self.make_accounts(1)
+        self.set_state(used={})
+        reader = accounts.STATE.open(encoding="utf-8")
+        threading.Timer(0.15, reader.close).start()
+        accounts.record_login("muse", 1, False)
+        self.assertTrue(accounts.known_no_login("muse", 1))
 
     def test_only_a_clear_statement_counts_as_limit(self):
         for text in ("您今天的圖片生成次數已達上限，請明天再試", "你的額度已經用完了", "已達到今日的使用上限", "今天無法再為你生成更多圖片",

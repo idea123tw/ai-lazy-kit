@@ -91,7 +91,14 @@ def save_state(state: dict) -> None:
     try:
         tmp = STATE.with_name(STATE.name + ".tmp")
         tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, STATE)
+        for left in range(25, -1, -1):  # 別的程式剛好在讀這個檔時，Windows 不給換：等一下再試，不然這筆紀錄會不見
+            try:
+                os.replace(tmp, STATE)
+                break
+            except PermissionError:
+                if not left:
+                    raise
+                time.sleep(0.02)
     except OSError:
         pass  # 記不下來只是下次會先試到用完的帳號，不影響畫圖
 
