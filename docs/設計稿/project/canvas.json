@@ -343,6 +343,14 @@
    "h": 1371,
    "title": "#2 更新好了，換成新版",
    "page": "errors"
+  },
+  "n35_real_left.dc.html": {
+   "x": 4880,
+   "y": 2800,
+   "w": 1140,
+   "h": 969,
+   "title": "#3 還有剩就照實寫",
+   "page": "accounts"
   }
  },
  "order": [
@@ -381,7 +389,8 @@
   "n31_removed_kept.dc.html",
   "n32_add_dup.dc.html",
   "n33_who_signout.dc.html",
-  "n34_updated.dc.html"
+  "n34_updated.dc.html",
+  "n35_real_left.dc.html"
  ],
  "notes": {},
  "designSystems": []
