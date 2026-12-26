@@ -85,6 +85,31 @@ def _reset_from_text(text: str) -> int | None:
     return int(datetime.datetime.combine(day, datetime.time()).timestamp())
 
 
+TOPUP_RATE = 25  # topupBalance 的 1 ＝ 網頁上的 25 個符元（2026-12 實測：40000000 顯示「10 億」）
+UNITS = {"億": 1e8, "亿": 1e8, "萬": 1e4, "万": 1e4, "B": 1e9, "M": 1e6}
+
+
+def parse_extra(body: str | None) -> dict | None:
+    """額外符元（兌換邀請碼送的、或買的，永不過期）：{"left": 剩幾 %, "tokens": 剩幾個}。沒有就 None。
+    Muse 先扣每週的，每週用完才扣這個（2026-12 實測：每週 100% 的帳號開始扣了，37% 的一點都沒動）"""
+    num = {k: int(m[1]) for k in ("topupBalance", "topupTotal") if (m := re.search(rf'"{k}":\s*(\d+)', body or ""))}
+    left, total = num.get("topupBalance", 0), num.get("topupTotal", 0)
+    if left <= 0 or total <= 0 or re.search(r'"topupEligible":\s*false', body or ""):
+        return None
+    label = re.search(r'"topupRowValueLabel":\s*"([^"]*)"', body)
+    label = label[1] if label else ""
+    try:
+        label = label.encode("latin-1").decode("utf-8")  # 回應沒寫編碼，Chrome 當成 latin-1
+    except UnicodeError:
+        pass
+    shown = re.search(r"([\d.,]+)\s*([億亿萬万BM])", label)  # 跟網頁上寫的一樣；讀不懂才自己換算
+    try:
+        tokens = float(shown[1].replace(",", "")) * UNITS[shown[2]] if shown else left * TOPUP_RATE
+    except ValueError:
+        tokens = left * TOPUP_RATE
+    return {"left": max(1, min(100, round(left * 100 / total))), "tokens": int(tokens)}
+
+
 def parse_usage(body: str | None, text: str) -> dict:
     tier = re.search(r'"tierId":\s*"([^"]+)"', body or "")
     tier = tier.group(1) if tier else None
@@ -94,8 +119,10 @@ def parse_usage(body: str | None, text: str) -> dict:
     used = re.search(r'"percentUsed":\s*([0-9.]+)', body or "")
     if used:
         resets = re.search(r'"resetsAt":\s*([0-9]{9,})', body)
-        return {"plan": plan, "windows": [{"label": label, "used": round(float(used.group(1))),
-                                           "resets_at": int(resets.group(1)) if resets else None}]}
+        usage = {"plan": plan, "windows": [{"label": label, "used": round(float(used.group(1))),
+                                            "resets_at": int(resets.group(1)) if resets else None}]}
+        extra = parse_extra(body)
+        return {**usage, "extra": extra} if extra else usage
     used = re.search(r"已使用\s*(\d+)\s*%", text) or re.search(r"(\d+)\s*%\s*used", text, re.I)
     if used:
         return {"plan": plan, "windows": [{"label": label, "used": int(used.group(1)), "resets_at": _reset_from_text(text)}]}

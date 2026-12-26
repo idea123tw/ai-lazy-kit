@@ -148,6 +148,28 @@ class OrderTest(Base):
         self.assertEqual(accounts.spent_until("gemini", 1), 0)
         self.assertEqual(accounts.spent_until("gemini", 2), accounts._tomorrow())
 
+    def test_extra_tokens_are_used_after_the_weekly_ones(self):
+        """每週用完、還有額外符元：照樣能用，排在每週還有剩的後面、真的用完的前面（#7）"""
+        self.make_accounts(1, 2, 3, 4)
+        extra = {"left": 99, "tokens": 24_900_000_000}
+        self.set_state(usage={"muse": {"1": {**usage(0), "extra": extra}, "2": usage(60), "3": usage(10), "4": usage(0)}})
+        self.assertEqual(accounts.account_groups("muse"), ([2, 3, 1], [4]))
+        self.assertEqual(accounts.remaining(accounts.cached_usage("muse", 1)), 99)
+        # 每週還有剩的：剩多少照每週的算
+        self.assertEqual(accounts.remaining({**usage(60), "extra": extra}), 60)
+
+    def test_old_spent_record_does_not_block_extra_tokens(self):
+        self.make_accounts(1)
+        full = {**usage(0), "extra": {"left": 99, "tokens": 10 ** 10}}
+        reset = time.time() + 2 * 86400
+        self.set_state(usage={"muse": {"1": full}}, spent={"muse": {"1": reset}})
+        self.assertEqual(accounts.spent_until("muse", 1), 0)
+        accounts.mark_spent("muse", 1)  # 還有額外的卻被說用完：只休息一下
+        self.assertLess(accounts.spent_until("muse", 1), time.time() + accounts.REST + 5)
+        self.assertGreater(accounts.spent_until("muse", 1), time.time())
+        self.set_state(usage={"muse": {"1": usage(0)}}, spent={"muse": {"1": reset}})  # 沒有額外的：等每週恢復
+        self.assertEqual(accounts.spent_until("muse", 1), reset)
+
     def test_record_is_kept_while_someone_is_reading_the_file(self):
         self.make_accounts(1)
         self.set_state(used={})

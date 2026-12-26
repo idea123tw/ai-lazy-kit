@@ -146,6 +146,7 @@ class Service:
     def usage(self, account: int) -> dict:
         """這個帳號的剩餘額度。格式（存檔、kit status --json、視窗程式都用這個）：
         {"plan": "免費方案", "windows": [{"label": "每週", "used": 49, "resets_at": 1797476045}], "unlimited": False}
+        有額外送的（時段用完才扣，Muse 的額外符元）多一個 "extra": {"left": 剩幾 %, "tokens": 剩幾個}
         used＝用了幾 %（0～100），resets_at＝什麼時候重置（unix 秒，不知道就 None）。
         沒登入丟 NotReady；這個服務做不到丟 Unsupported；其他讀不到的情況丟一般的例外。"""
         raise Unsupported

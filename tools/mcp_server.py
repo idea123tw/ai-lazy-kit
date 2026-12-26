@@ -165,7 +165,7 @@ TOOLS = [
          "required": ["job"], "additionalProperties": False},
      "annotations": {"readOnlyHint": True, "openWorldHint": False}},
     {"name": "check_quota", "title": "查還剩多少",
-     "description": "每個帳號、每個服務還剩多少、什麼時候恢復（Muse 每週恢復；Gemini 有 5 小時和每週兩種）。"
+     "description": "每個帳號、每個服務還剩多少、什麼時候恢復（Muse 每週恢復，每週用完後會用額外符元；Gemini 有 5 小時和每週兩種）。"
                     "預設看上次記下的數字（馬上回）；refresh=true 重新讀（一個帳號大約 15 秒）。",
      "inputSchema": {"type": "object", "properties": {"refresh": {"type": "boolean", "default": False}},
                      "additionalProperties": False},

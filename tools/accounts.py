@@ -146,8 +146,9 @@ def spent_until(service: str, account: int, state: dict | None = None) -> float:
     """這個帳號這個服務「用完了」要到什麼時候（unix 秒；0＝沒有用完的紀錄）"""
     state = load_state() if state is None else state
     value = state.get("spent", {}).get(service, {}).get(str(account))
-    if value is not None and _is_midnight(float(value)) and has_left(service, account, state):
-        return 0  # 1.9.1 以前猜的「明天 0 點」，但讀到的用量還有剩：不算（#3）
+    if value is not None and has_left(service, account, state) and (
+            _is_midnight(float(value)) or (on_extra(service, account, state) and float(value) > time.time() + REST)):
+        return 0  # 1.9.1 以前猜的「明天 0 點」、或還不認得額外符元時記的「等每週恢復」，但讀到的還有剩：不算（#3、#7）
     if value is None:  # 舊版的紀錄：{"muse": {"1": "2026-12-13"}}＝那天用完，隔天恢復
         legacy = state.get(service, {}).get(str(account))
         if isinstance(legacy, str):
@@ -160,7 +161,25 @@ def spent_until(service: str, account: int, state: dict | None = None) -> float:
     return float(value)
 
 
+def extra_left(usage: dict | None) -> int:
+    """額外的（時段用完才扣，Muse 的額外符元）還剩幾 %；沒有就 0"""
+    return int(((usage or {}).get("extra") or {}).get("left") or 0)
+
+
+def on_extra(service: str, account: int, state: dict) -> bool:
+    """時段的額度沒了，現在用的是額外的嗎"""
+    usage = state.get("usage", {}).get(service.split(":")[0], {}).get(str(account))
+    left = window_left(usage)
+    return left is not None and left <= NEAR_OUT and extra_left(usage) > 0
+
+
 def remaining(usage: dict | None, now: float | None = None) -> int | None:
+    """還剩幾 %：時段的（window_left）；時段快沒了、還有額外的就看額外的"""
+    left = window_left(usage, now)
+    return left if left is None or left > NEAR_OUT else max(left, extra_left(usage))
+
+
+def window_left(usage: dict | None, now: float | None = None) -> int | None:
     """記下的用量裡最少的那個時段還剩幾 %（已經過了重置時間的時段當作 100）；沒有資料就 None"""
     if not usage or usage.get("unlimited"):
         return None if not usage else 100
@@ -191,15 +210,16 @@ def account_groups(service: str, spent_key: str | None = None, login_key: str | 
     1. 有剩的（20% 以上，或不知道剩多少）輪流用：最久沒用的先用（沒用過的最先），一樣就剩多的、編號小的先。
        剩多少的數字一天才重新讀一次，用「剩最多的先」會一整天都用同一個帳號，所以有剩的就輪流。
     2. 快用完的（不到 20%）：剩多的先。
+    3. 每週用完、但還有額外符元的（#7）：額外的不會過期，所以排在每週還有剩的後面；最久沒用的先。
     最後才試的（別的都不行才試；一次畫好幾張時也不會先拿來同時畫）：
-    3. 用完的（有用完的紀錄還沒到恢復時間，或記下的用量是 0）：最快恢復的先（全部用完也還是會試，可能已經恢復）。
-    4. 確定沒登入的（known_no_login）：最後，等重新登入。
+    4. 用完的（有用完的紀錄還沒到恢復時間，或記下的用量是 0）：最快恢復的先（全部用完也還是會試，可能已經恢復）。
+    5. 確定沒登入的（known_no_login）：最後，等重新登入。
     spent_key：「用完」另外記的名字（影片的次數跟畫圖分開算，例如 "gemini:video"），剩多少、登入、輪流還是看 service 的。
     login_key：登入紀錄看哪個服務的（NotebookLM 跟 Gemini 共用同一個 Google 登入）。"""
     state, now = load_state(), time.time()
     usage = state.get("usage", {}).get(service, {})
     used = state.get("used", {}).get(service, {})
-    ready, low, spent, no_login = [], [], [], []
+    ready, low, extra, spent, no_login = [], [], [], [], []
     for n in enabled_accounts(state):
         if same_as(login_key or service, n, state):  # 跟前面的帳號是同一個：同一份額度，只用前面那個
             continue
@@ -210,6 +230,8 @@ def account_groups(service: str, spent_key: str | None = None, login_key: str | 
             no_login.append((n,))
         elif until > now or left == 0:
             spent.append((until, n))
+        elif on_extra(service, n, state):
+            extra.append((last, n))
         elif left is not None and left < LOW:
             low.append((-left, last, n))
         else:
@@ -217,7 +239,7 @@ def account_groups(service: str, spent_key: str | None = None, login_key: str | 
 
     def flat(*groups):
         return [item[-1] for group in groups for item in sorted(group)]
-    return flat(ready, low), flat(spent, no_login)
+    return flat(ready, low, extra), flat(spent, no_login)
 
 
 def account_order(service: str, spent_key: str | None = None) -> list[int]:

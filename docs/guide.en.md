@@ -87,6 +87,7 @@ Good to know:
 
 Click **＋ Add account** in the window, or tell your assistant “I have another account”. Each account gets its own separate Chrome.
 
+- **Extra Muse tokens** (from an invite code; they never expire) are only used after the weekly limit runs out. The card then says “Using extra tokens”. The kit uses accounts with weekly quota left first.
 - Accounts with plenty left **take turns**. Those with less than 20% left are kept for last, and used-up accounts wait until they reset (weekly for Muse, every 5 hours and weekly for Gemini).
 - With several accounts, several pictures are drawn at the same time.
 - If two accounts always show the same percentage and the same reset time, they are probably the same Muse account signed in twice. Choose **⋯** → **Sign in again**, sign out of Muse first, then sign in with the other account.

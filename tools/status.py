@@ -43,6 +43,11 @@ def bar(remaining: int) -> str:
     return "█" * full + "░" * (BAR - full)
 
 
+def tokens_text(n: int) -> str:
+    """「249 億」「3500 萬」（跟 Muse 網頁一樣去掉零頭）"""
+    return f"{n // 10 ** 8} 億" if n >= 10 ** 8 else f"{n // 10 ** 4} 萬"
+
+
 def _enrich(usage: dict) -> dict:
     """幫每個時段補上 remaining（剩幾 %）、words（白話）、resets_text（恢復時間的白話）"""
     now = time.time()
@@ -147,6 +152,9 @@ def render(rows: list[dict], services=None) -> str:
                     reset = (f"{text} 恢復" if text[-1:].isdigit() else f"{text}恢復") if text else ""
                     lines.append(prefix + _pad(w["label"], 8) + bar(w["remaining"]) + "  "
                                  + _pad(f"剩 {w['remaining']}%", 9) + _pad(w["words"], 12) + reset)
+                if extra := info.get("extra"):
+                    lines.append(" " * (2 + name_w + 10) + _pad("額外", 8) + bar(extra["left"]) + "  " + _pad(f"剩 {extra['left']}%", 9)
+                                 + f"{tokens_text(extra['tokens'])}個符元，不會過期（每週的用完才扣）")
             elif status == "no_login":
                 lines.append(head + "沒有登入")
             elif status == "not_ready":

@@ -44,6 +44,32 @@ class UsageTest(Base):
                 self.assertIn("這次沒讀到", shown["foot"])
                 self.assertFalse(shown["relogin"])
 
+    def test_extra_tokens(self):
+        """Muse 的額外符元（#7）：每週還有剩時多寫一句；每週用完就換成顯示額外的"""
+        extra = {"left": 99, "tokens": 24_990_000_000}
+        week = lambda left: {"status": "ok", "extra": extra,  # noqa: E731
+                             "windows": [{"label": "每週", "remaining": left, "resets_at": self.now + 9e5}]}
+        shown = app.describe(week(60), True, 0, self.now)
+        self.assertEqual(shown["bar"], 60)
+        self.assertIn("額外符元 249 億", shown["foot"])
+        shown = app.describe(week(0), True, 0, self.now)
+        self.assertEqual((shown["word"], shown["bar"], shown["spent"]), ("用額外符元", 99, False))
+        self.assertIn("每週 0%", shown["foot"])
+        self.assertIn("休息", app.describe(week(0), True, self.now + 900, self.now)["foot"])
+        for lang, want in (("en", "24.9B"), ("de", "24,9 Mrd."), ("ja", "249億"), ("vi", "24,9 tỷ")):
+            i18n._current = lang
+            self.assertEqual(app.big_number(extra["tokens"]), want)
+
+    def test_reading_extra_tokens(self):
+        from services import muse
+        body = ('{"usage":{"state":"METERED","percentUsed":100,"resetsAt":1798351776},"topupBalance":999654805,"topupTotal":1000000000,'
+                '"topupRowValueLabel":"%s","topupEligible":%s}')
+        label = "已使用 0%（剩餘 249 億個符元）".encode().decode("latin-1")
+        self.assertEqual(muse.parse_usage(body % (label, "true"), "")["extra"], {"left": 100, "tokens": 24_900_000_000})
+        self.assertEqual(muse.parse_extra(body % ("?", "true"))["tokens"], 999654805 * 25)
+        self.assertIsNone(muse.parse_extra(body % (label, "false")))
+        self.assertNotIn("extra", muse.parse_usage('{"percentUsed":37,"topupBalance":0,"topupTotal":0}', ""))
+
     def test_real_number_wins_over_a_limit_message(self):
         """被說額度用完、但讀到的還有剩：照實顯示，另外寫休息到什麼時候（#3）"""
         shown = app.describe(self.info(), True, self.now + 1800, self.now)

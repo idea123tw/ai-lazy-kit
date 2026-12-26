@@ -290,6 +290,15 @@ def window_label(label: str) -> str:
     return T(WINDOW_KEYS[label]) if label in WINDOW_KEYS else label
 
 
+def big_number(n: int) -> str:
+    """249 億、24.9B、24,9 Mrd.：每種語言自己的大單位（num.units：大的|小的），去掉零頭"""
+    big, small = T("num.units").split("|")
+    east = i18n.current().startswith(("zh", "ja", "ko"))
+    size, unit = ((10 ** 8, big) if n >= 10 ** 8 else (10 ** 4, small)) if east else ((10 ** 9, big) if n >= 10 ** 9 else (10 ** 6, small))
+    value = str(n // size) if east or n // size >= 100 else f"{n * 10 // size / 10:g}"
+    return (value if i18n.current() in ("en", "th") else value.replace(".", ",")) + unit
+
+
 def describe(info: dict, primary: bool, spent_at: float, now: float) -> dict:
     """卡片上的樣子（_describe）；用的是上次的數字時（這次沒讀到），小字多寫一句那是什麼時候的"""
     out = _describe(info, primary, spent_at, now)
@@ -315,6 +324,13 @@ def _describe(info: dict, primary: bool, spent_at: float, now: float) -> dict:
             return {**out, "word": T("svc.unknown"), "foot": T("svc.unknown_foot")}
         low = min(wins, key=lambda w: w["remaining"])
         left, when = low["remaining"], when_mark(low.get("resets_at"))
+        extra = info.get("extra") or {}
+        more = T("svc.extra", n=big_number(extra["tokens"])) if extra.get("left") else ""
+        if more and left <= NEAR_OUT:  # 每週的用完了，Muse 接著扣額外的（#7）
+            week = f"{window_label(low.get('label') or '')} {left}%".strip() + (f" · {when}" if when else "")
+            bar = extra["left"]
+            return {**out, "word": T("left.extra"), "tone": "g" if bar >= 40 else "y" if bar >= 15 else "r", "bar": bar, "when": when,
+                    "foot": f"{more} · {week}" + (" · " + T("svc.rest", when=when_mark(spent_at)) if spent_at > now else "")}
         rest = spent_at > now and left > NEAR_OUT  # 剛才被說用完，但真的讀到的還有剩：照實顯示，另外寫一句（#3）
         if spent_at > now and not rest:
             when = when_mark(spent_at)
@@ -323,6 +339,8 @@ def _describe(info: dict, primary: bool, spent_at: float, now: float) -> dict:
             return {**out, "word": T("left.none"), "tone": "r", "bar": 0, "when": when, "spent": True,
                     "foot": _reset_words(when) or T("svc.reset_unknown")}
         foot = joined(f"{window_label(w.get('label') or '')} {w['remaining']}%".strip() for w in wins) + (f" · {when}" if when else "")
+        if more:
+            foot += " · " + more
         if rest:
             foot += " · " + T("svc.rest", when=when_mark(spent_at))
         tone = "g" if left >= 40 else "y" if left >= 15 else "r"
