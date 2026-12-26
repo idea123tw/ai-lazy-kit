@@ -150,6 +150,25 @@ class UpdatedTest(Base):
         self.app.flow = None
         self.assertEqual(self.look(app.CODE), "")  # 試用不過，換回來了
 
+    def test_check_for_updates(self):
+        """「檢查更新」（#4）：結果寫在關於裡；換好了馬上可以按「換成新版」"""
+        def check(out, stamp=app.CODE):
+            with mock.patch.object(app, "run_kit", return_value=(0, out, "")) as kit, \
+                    mock.patch.object(app, "code_stamp", return_value=stamp), \
+                    mock.patch.object(app.threading, "Thread", side_effect=lambda target, daemon: mock.Mock(start=target)):
+                self.app.handle("/api/update", {})
+                kit.assert_called_once()
+            snap = self.app.snapshot()
+            return snap["update"]["state"], snap["stale"]
+        self.assertEqual(check('{"state": "latest", "version": "1.0.0"}\n'), ("latest", ""))
+        self.assertEqual(check('{"state": "git", "version": "9.0.0"}'), ("git", ""))
+        self.assertEqual(check("壞掉了"), ("later", ""))
+        self.assertEqual(check('{"state": "updated", "version": "9.0.0"}', "new"), ("updated", "ready"))
+        self.app.update = {"state": "checking", "version": ""}
+        with mock.patch.object(app, "run_kit") as kit:  # 按兩次只檢查一次
+            self.app.handle("/api/update", {})
+            kit.assert_not_called()
+
     def test_restart_hands_over_or_stays(self):
         with mock.patch.object(app, "new_app_works", return_value=False), mock.patch.object(app, "start_next") as start:
             self.assertFalse(self.app.handle("/api/restart", {})["ok"])

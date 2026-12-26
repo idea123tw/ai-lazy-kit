@@ -660,9 +660,35 @@ def run_updates(say=print, only: list[str] | None = None) -> dict[str, str]:
             say("另一個更新正在跑，這次先跳過")
             return {}
         results = {t.key: check_tool(t, say) for t in TOOLS if only is None or t.key in only}
-    wait = RETRY_AFTER if "retry" in results.values() else CHECK_EVERY
-    change(lambda s: s.__setitem__("next_check", time.time() + wait))
+    if only is None:  # 只看懶人包自己（視窗的「檢查更新」）時，其他工具每天那次照舊
+        wait = RETRY_AFTER if "retry" in results.values() else CHECK_EVERY
+        change(lambda s: s.__setitem__("next_check", time.time() + wait))
     return results
+
+
+def check_kit(say=print) -> dict:
+    """視窗的「檢查更新」（#4）：馬上看懶人包有沒有新版，有就先試用、能用才換。回傳 {"state", "version"}：
+    updated＝換好了（version 是新版）、latest＝已經是最新版、git＝有新版，但這是 git 下載的資料夾，要自己 git pull、
+    held＝有新版，但在這台電腦試用沒過、offline＝連不上 GitHub、busy＝背景正在更新、later＝這次換不了，之後再試"""
+    kit = next(t for t in TOOLS if t.key == "kit")
+    current = kit.installed() or ""
+    if kit.skip_reason():
+        try:
+            latest = kit.latest()
+        except Exception as e:  # noqa: BLE001
+            say(f"連不上 GitHub（{type(e).__name__}）")
+            return {"state": "offline", "version": current}
+        return {"state": "git", "version": latest} if newer(latest, current) else {"state": "latest", "version": current}
+    kit.release = {}
+    result = run_updates(say, only=["kit"]).get("kit", "busy")
+    latest = kit.release.get("version", "")
+    if result == "updated":
+        return {"state": "updated", "version": latest}
+    if result == "latest":
+        return {"state": "held", "version": latest} if newer(latest, current) else {"state": "latest", "version": current}
+    if result == "retry":
+        return {"state": "later" if latest else "offline", "version": latest or current}
+    return {"state": "busy" if result == "busy" else "later", "version": current}
 
 
 def background_main() -> int:

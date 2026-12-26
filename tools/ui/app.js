@@ -208,13 +208,32 @@ function aboutDialog() {
     h("div", { class: "dialog about", role: "dialog", "aria-modal": "true", "aria-label": t("about.button") },
       h("div", { class: "about-head" }, h("img", { src: "/ui/app-icon.webp", alt: "" }),
         h("div", {}, h("h3", {}, t("app.title"), " ", h("span", { class: "ver", text: S.version })), h("p", { text: t("about.tagline") }))),
+      updateRow(),
       h("h4", { text: t("about.author") }),
       h("p", { text: t("about.hello") }), h("p", { text: t("about.why") }), h("p", { text: t("about.free") }),
-      h("div", { class: "about-links" }, link("site", "about.site"), link("source", "about.source"), link("issues", "about.issues"),
+      h("div", { class: "about-links" }, link("video", "about.video"), link("site", "about.site"), link("source", "about.source"), link("issues", "about.issues"),
         link("author", "about.github")),
       h("p", { class: "small", text: t("about.license") }),
       h("div", { class: "row" }, h("button", { class: "btn", text: t("about.copy"), onclick: copy }),
         h("button", { class: "btn primary", text: t("common.close"), "data-autofocus": true, onclick: close }))));
+}
+
+// 「檢查更新」（#4）：平常每天自己看一次，這裡可以馬上看
+function updateRow() {
+  const u = S.update || {};
+  const v = { version: u.version };
+  const row = (...kids) => h("div", { class: "about-update", role: "status" }, ...kids);
+  if (ui.swapping) return row(h("span", { class: "spin" }), h("span", { text: t("stale.doing") }));
+  if (u.state === "checking") return row(h("span", { class: "spin" }), h("span", { text: t("update.checking") }));
+  if (S.stale === "ready") {
+    return row(h("span", { text: t("stale.title") }), h("button", { class: "btn small primary", text: t("stale.btn"), onclick: swapNow }));
+  }
+  if (S.stale) return row(h("span", {}, t("stale.title"), " · ", t("stale.wait")));
+  const said = u.state === "latest" ? t("update.latest", v) : u.state === "git" ? t("update.git", v)
+    : u.state === "held" ? t("update.held", v) : u.state === "offline" ? t("update.offline")
+      : u.state === "busy" ? t("update.busy") : u.state === "updated" ? t("stale.title") : u.state ? t("update.later") : "";
+  return row(h("button", { class: "btn small", text: t("update.check"), disabled: ui.busy, onclick: () => act("/api/update") }),
+    said ? h("span", { text: said }) : null);
 }
 
 // ---------- 小工具 ----------

@@ -202,6 +202,8 @@ main { flex: 1; min-height: 0; overflow: hidden auto; }
 .about-head { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
 .about-head img { width: 64px; height: 64px; border-radius: 16px; flex: none; }
 .about-head h3, .about-head p { margin: 0; }
+.about-update { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 15px; }
+.about-update .btn { flex: none; }
 .about h4 { margin: 0 0 4px; font-size: 18px; }
 .about-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0; }
 .about .row { margin-top: 14px; }

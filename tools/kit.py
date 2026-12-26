@@ -960,6 +960,9 @@ def cmd_muse(args: list[str]) -> int:
 def cmd_update(args: list[str]) -> int:
     if "--background" in args:
         return updater.background_main()
+    if "--kit" in args:  # 視窗的「檢查更新」：只看懶人包自己，結果印成一行 JSON（說明印到 stderr）
+        print(json.dumps(updater.check_kit(say=lambda m: print(m, file=sys.stderr)), ensure_ascii=False))
+        return 0
     print("看看懶人包、Muse 工具（muse-cli）、Gemini 工具（gemini-webapi）有沒有新版；有的話先試用，能用才換（可能要一兩分鐘）…")
     results = updater.run_updates(say=print)
     if "updated" in results.values():

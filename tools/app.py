@@ -107,6 +107,7 @@ REFRESH_AFTER = 3 * 60                   # 打開、切回視窗時，超過 3 �
 REFRESH_EVERY = 30 * 60                  # 視窗一直開著：每 30 分鐘再看一次
 REFRESH_SOON = 10 * 60                   # 帳號被用過（AI 的指令、別的專案也算）、或上次沒讀到：隔 10 分鐘就再看一次
 LINKS = {"site": "https://idea123tw.github.io/ai-lazy-kit/",  # 「關於」裡的連結（#11）：只打得開這幾個
+         "video": "https://www.youtube.com/watch?v=vBqI0r_NKPg",
          "source": "https://github.com/idea123tw/ai-lazy-kit",
          "issues": "https://github.com/idea123tw/ai-lazy-kit/issues",
          "author": "https://github.com/idea123tw"}
@@ -442,6 +443,7 @@ class App:
         self.run = secrets.token_hex(4)          # 這一次執行的代號：畫面看到它變了，就知道換成新的程式了
         self.stale = False                       # 懶人包更新了，正在跑的是舊版（#2）
         self.disk = CODE                         # 上次看到硬碟上的是哪一版
+        self.update: dict = {}                   # 「檢查更新」（#4）：{"state": checking／updated／latest…, "version"}
         self.restarting = threading.Lock()
         self.chrome: subprocess.Popen | None = None
         self.server: ThreadingHTTPServer | None = None
@@ -463,6 +465,29 @@ class App:
         now = code_stamp()
         self.stale = now != CODE and now == self.disk
         self.disk = now
+
+    def check_update(self) -> dict:
+        """「檢查更新」：馬上看懶人包有沒有新版（updater.check_kit），有就試用、換好，畫面再給「換成新版」"""
+        with self.lock:
+            if self.update.get("state") == "checking":
+                return {"ok": True}
+            self.update = {"state": "checking", "version": ""}
+
+        def run():
+            result = {"state": "later", "version": ""}
+            try:
+                _, out, _ = run_kit(["update", "--kit"], timeout=1200)
+                got = json.loads(out.strip().splitlines()[-1])
+                result = {"state": str(got["state"]), "version": str(got["version"])}
+                if result["state"] == "updated":  # 換好、試跑過了：不用等下一輪才發現
+                    self.disk = code_stamp()
+                    self.stale = self.disk != CODE
+            except (ValueError, KeyError, TypeError, IndexError):
+                pass
+            finally:
+                self.update = result
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True}
 
     def quit(self) -> dict:
         """沒有在做事就結束（換成新版）。做事中回 busy"""
@@ -618,7 +643,7 @@ class App:
             notices = list(self.notices)
         return {"title": T("app.title"), "lang": i18n.current(), "lang_setting": i18n.setting(), "langs": i18n.LANGS,
                 "version": _version(), "windows": windows_version(), "accounts": rows, "run": self.run,
-                "stale": "" if not self.stale else "busy" if self.occupied() else "ready", "max": MAX_ACCOUNTS,
+                "update": self.update, "stale": "" if not self.stale else "busy" if self.occupied() else "ready", "max": MAX_ACCOUNTS,
                 "can_add": next_free() is not None, "refreshing": refreshing,
                 "updated": when_mark(min(fresh), "a") if fresh else "", "flow": flow,
                 "blocked": self.blocked, "pc_checking": self.pc_checking, "notices": notices,
@@ -2031,6 +2056,8 @@ class App:
             if value != "auto" and value not in i18n.CODES:
                 return {"ok": False, "error": T("err.bad_lang")}
             return {"ok": True, "lang": i18n.choose(value)}
+        if path == "/api/update":
+            return self.check_update()
         if path == "/api/restart":
             return self.restart()
         if path == "/api/quit":  # 又點了一次桌面圖示，而這支是舊版、視窗也關了（retire_old）

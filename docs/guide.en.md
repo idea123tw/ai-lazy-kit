@@ -55,7 +55,7 @@ Double-click **AI Lazy Kit** on your desktop.
 - **My accounts**: each card shows how much is left. **The fuller the bar, the more is left.** Every card says when it was last updated, and it refreshes by itself after an account has been used, or when you come back to the window. The numbers show what is **left**; Gemini’s own page shows what is **used**. “Couldn’t read it this time” means the number is from an earlier check. You don’t need to sign in again.
 - **Email addresses on a card** show which Muse and Google account is signed in. **Duplicate** means the same account is already on another card, so this one isn’t used: click Sign out, then sign in to a different account.
 - **⋯ on a card**: rename, sign in again, turn off for now, sign out of just Muse or just Gemini, or remove the account.
-- **Top right**: change the language, or open **About** for the version and links.
+- **Top right**: change the language, or open **About** for the version, links and **Check for updates**.
 
 ## 4. Asking your AI assistant
 
@@ -107,7 +107,7 @@ They cover the full commands, where files are saved, how long to wait and how to
 
 ## 7. Updates
 
-The kit and the tools it uses check for updates once a day in the background. A new version is **tried first** and only used if it works. Your `img` folder and your accounts are never touched. If the window is open when an update arrives, it shows “AI Lazy Kit has been updated”: click **Switch to the new version** and whatever you were typing stays. To update right away, tell your assistant “update the kit”.
+The kit and the tools it uses check for updates once a day in the background. A new version is **tried first** and only used if it works. Your `img` folder and your accounts are never touched. If the window is open when an update arrives, it shows “AI Lazy Kit has been updated”: click **Switch to the new version** and whatever you were typing stays. To update right away, open **About** and click **Check for updates**, or tell your assistant “update the kit”.
 
 If you downloaded the kit with git, use `git pull` instead.
 
