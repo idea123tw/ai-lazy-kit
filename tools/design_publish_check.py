@@ -34,7 +34,8 @@ def public_files() -> list[pathlib.Path]:
     files = [DESIGN / "設計稿.html", DESIGN / "README.md", ROOT / "docs" / "art-style.md"]
     for folder, pattern in (("板", "*.html"), ("book", "*.html"), ("project", "*.dc.html"), ("說明", "*.md")):
         files += sorted((DESIGN / folder).glob(pattern))
-    files += [*sorted(ROOT.glob("README*.md")), *sorted((ROOT / "docs").glob("*.md")), *sorted((ROOT / "docs" / "readme" / "text").glob("*.json"))]
+    files += [*sorted(ROOT.glob("README*.md")), *sorted((ROOT / "docs").glob("*.md")), *sorted((ROOT / "docs" / "readme" / "text").glob("*.json")),
+              ROOT / "docs" / "site" / "page.html", *sorted((ROOT / "docs" / "site" / "text").glob("*.json"))]
     return [f for f in dict.fromkeys(files) if f.is_file()]
 
 

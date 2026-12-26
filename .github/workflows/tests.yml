@@ -4,9 +4,9 @@ name: tests
 
 on:
   push:
-    paths: ["tools/**", "tests/**", "README*.md", "LICENSE", "docs/*.md", "docs/readme/**", ".github/workflows/tests.yml"]
+    paths: ["tools/**", "tests/**", "README*.md", "LICENSE", "docs/*.md", "docs/readme/**", "docs/site/**", ".github/workflows/tests.yml"]
   pull_request:
-    paths: ["tools/**", "tests/**", "README*.md", "LICENSE", "docs/*.md", "docs/readme/**", ".github/workflows/tests.yml"]
+    paths: ["tools/**", "tests/**", "README*.md", "LICENSE", "docs/*.md", "docs/readme/**", "docs/site/**", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<title>{{title}}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="{{desc}}">
+<meta name="theme-color" content="#FC7347">
+<link rel="canonical" href="{{url}}">
+{{alts}}
+<meta property="og:type" content="website"><meta property="og:title" content="{{title}}"><meta property="og:description" content="{{desc}}"><meta property="og:url" content="{{url}}"><meta property="og:image" content="{{base}}asset/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{up}}asset/icon.webp" type="image/webp">
+<link rel="preload" href="{{up}}asset/head-{{font}}.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Head;src:url({{up}}asset/head-{{font}}.woff2) format("woff2");font-display:swap}</style>
+<link rel="stylesheet" href="{{up}}site.css?v={{ver}}">
+<script type="application/ld+json">{{ld}}</script>
+</head>
+<body class="{{kind}}">
+<a class="skip" href="#main">{{skip}}</a>
+<header class="top">
+  <a class="brand" href="#"><img src="{{up}}asset/icon.webp" alt="" width="40" height="40"><span>{{foot_kit}}</span></a>
+  <nav><a href="#do">{{nav_do}}</a><a href="#start">{{nav_start}}</a><a href="#video">{{nav_video}}</a><a href="#faq">{{nav_faq}}</a></nav>
+  <details class="langs"><summary aria-label="Language">{{langname}}</summary><div>{{langs}}</div></details>
+  <a class="gh" href="{{repo}}">GitHub</a>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="scene" aria-hidden="true"><img src="{{up}}asset/day.webp" alt="" width="2048" height="1152" fetchpriority="high"><b class="z z1">z</b><b class="z z2">z</b><b class="z z3">z</b></div>
+  <div class="words">
+    <h1><span>{{h1a}}</span><span>{{h1b}}</span></h1>
+    <p>{{lead}}</p>
+    <div class="go"><a class="btn" href="{{win}}">{{dl}}</a><a class="ghost" href="#video">{{watch}}</a></div>
+    <small>{{dl_note}}</small>
+  </div>
+</section>
+
+<section class="say band" id="do">
+  <div class="in">
+    <h2>{{say_h}}</h2><p class="sub">{{say_p}}</p>
+    <div class="talk">
+      <div class="lines" role="tablist" aria-label="{{say_h}}">
+        <button role="tab" id="s1" aria-controls="r1">{{s1}}</button><button role="tab" id="s2" aria-controls="r2">{{s2}}</button><button role="tab" id="s3" aria-controls="r3">{{s3}}</button><button role="tab" id="s4" aria-controls="r4">{{s4}}</button><button role="tab" id="s5" aria-controls="r5">{{s5}}</button><button role="tab" id="s6" aria-controls="r6">{{s6}}</button>
+      </div>
+      <div class="stage">
+        <div class="res" id="r1" role="tabpanel" aria-labelledby="s1"><div class="four"><img src="{{up}}asset/p1.webp" alt="" loading="lazy"><img src="{{up}}asset/p2.webp" alt="" loading="lazy"><img src="{{up}}asset/p3.webp" alt="" loading="lazy"><img src="{{up}}asset/p4.webp" alt="" loading="lazy"></div><p>{{r1}}</p></div>
+        <div class="res" id="r2" role="tabpanel" aria-labelledby="s2"><video src="{{up}}asset/shiba.mp4" poster="{{up}}asset/shiba.webp" controls playsinline loop preload="none"></video><p>{{r2}}</p></div>
+        <div class="res" id="r3" role="tabpanel" aria-labelledby="s3"><div class="paper talkers">{{meeting}}</div><p>{{r3}}</p></div>
+        <div class="res" id="r4" role="tabpanel" aria-labelledby="s4"><div class="paper doc">{{doc}}</div><p>{{r4}}</p></div>
+        <div class="res" id="r5" role="tabpanel" aria-labelledby="s5"><div class="paper read"><blockquote>{{story}}</blockquote><div class="player"><button id="play" aria-label="{{play}}" data-on="{{pause}}" data-off="{{play}}"><i></i></button><div class="wave" aria-hidden="true"></div><audio src="{{up}}asset/{{lang}}/story.mp3" preload="none"></audio></div></div><p>{{r5}}</p></div>
+        <div class="res" id="r6" role="tabpanel" aria-labelledby="s6"><div class="paper left">
+          <h3>{{acct1}}</h3><div class="q"><span>Muse</span><i style="--w:51%;--c:#2E9A58"></i><em>{{left_half}} · 51%</em></div><div class="q"><span>Gemini</span><i style="--w:80%;--c:#2E9A58"></i><em>{{left_much}} · 80%</em></div>
+          <h3>{{acct2}}</h3><div class="q"><span>Muse</span><i style="--w:6%;--c:#CF4242"></i><em>{{left_low}} · 6%</em></div><div class="q"><span>Gemini</span><i style="--w:72%;--c:#2E9A58"></i><em>{{left_much}} · 72%</em></div></div><p>{{r6}}</p></div>
+      </div>
+    </div>
+    <p class="proof">{{proof}}</p>
+  </div>
+</section>
+
+<section class="win band">
+  <div class="in">
+    <h2>{{win_h}}</h2><p class="sub">{{win_p}}</p>
+    <div class="tabs" role="tablist" aria-label="{{win_h}}"><button role="tab" id="w1" aria-controls="v1">{{t_draw}}</button><button role="tab" id="w2" aria-controls="v2">{{t_video}}</button><button role="tab" id="w3" aria-controls="v3">{{t_tr}}</button><button role="tab" id="w4" aria-controls="v4">{{t_ocr}}</button><button role="tab" id="w5" aria-controls="v5">{{t_sp}}</button></div>
+    <div class="shots">{{shots}}</div>
+  </div>
+</section>
+
+<section class="acc band">
+  <div class="in two">
+    <div><h2>{{acc_h}}</h2><p>{{acc_p}}</p></div>
+    <div class="relay" aria-hidden="true">
+      <div class="cup" style="--h:4%"><i></i><b>1</b><span>{{acc_done}}</span></div>
+      <div class="cup on" style="--h:68%"><i></i><b>2</b><span>{{acc_now}}</span></div>
+      <div class="cup" style="--h:92%"><i></i><b>3</b><span>{{acc_wait}}</span></div>
+    </div>
+  </div>
+  <div class="in more">
+    <div><h3>{{more1_h}}</h3><p>{{more1}}</p></div><div><h3>{{more2_h}}</h3><p>{{more2}}</p></div><div><h3>{{more3_h}}</h3><p>{{more3}}</p></div><div><h3>{{more4_h}}</h3><p>{{more4}}</p></div>
+  </div>
+</section>
+
+<section class="start band" id="start">
+  <div class="in">
+    <h2>{{st_h}}</h2>
+    <ol>
+      <li><div class="pic zip" aria-hidden="true"><div class="folder"><u></u></div><div class="menu"><span>{{st1_open}}</span><span class="hot">{{st1_menu}}</span></div></div><h3>{{st1_h}}</h3><p>{{st1}}</p></li>
+      <li><div class="pic exe" aria-hidden="true"><div><img src="{{up}}asset/icon.webp" alt="" width="92" height="92" loading="lazy"><span>AI-Lazy-Kit</span></div></div><h3>{{st2_h}}</h3><p>{{st2}}</p></li>
+      <li><div class="pic log" aria-hidden="true"><div>{{st3_btn}}</div></div><h3>{{st3_h}}</h3><p>{{st3}}</p></li>
+    </ol>
+    <div class="go"><a class="btn" href="{{win}}">{{dl}}</a><small>{{dl_note}}</small></div>
+    <div class="ai"><h3>{{ai_h}}</h3><div class="copy"><p id="ask">{{ai_say}}</p><button id="copy" data-ok="{{copied}}">{{copy}}</button></div></div>
+  </div>
+</section>
+
+<section class="vid band" id="video">
+  <div class="in two">
+    <button class="yt" id="yt" aria-label="{{vid_play}}"><img src="{{up}}asset/video.webp" alt="" loading="lazy" width="1280" height="720"><i></i></button>
+    <div><h2>{{vid_h}}</h2><p>{{vid_p}}</p><p><a href="https://www.youtube.com/watch?v=vBqI0r_NKPg">{{vid_yt}}</a></p></div>
+  </div>
+</section>
+
+<section class="honest band">
+  <div class="in"><h2>{{pr_h}}</h2>
+    <div class="three"><div><h3>{{pr1_h}}</h3><p>{{pr1}}</p></div><div><h3>{{pr2_h}}</h3><p>{{pr2}}</p></div><div><h3>{{pr3_h}}</h3><p>{{pr3}}</p><p><a href="{{repo}}">{{pr3_a}}</a></p></div></div>
+  </div>
+</section>
+
+<section class="faq band" id="faq">
+  <div class="in two">
+    <div><h2>{{nav_faq}}</h2><p><a href="{{faq}}">{{faq_more}}</a></p><p><a href="{{repo}}/issues">{{issue}}</a></p></div>
+    <div>{{faqs}}</div>
+  </div>
+</section>
+
+<section class="night">
+  <img src="{{up}}asset/night.webp" alt="" width="2048" height="1152" loading="lazy">
+  <div class="words"><h2>{{end_h}}</h2><p>{{end_p}}</p><div class="go"><a class="btn" href="{{win}}">{{dl}}</a></div><small>{{dl_note}}</small></div>
+</section>
+</main>
+<footer class="foot">
+  <div class="in">
+    <div class="maker"><a class="brand" href="#"><img src="{{up}}asset/icon.webp" alt="" width="40" height="40" loading="lazy"><span>{{foot_kit}}</span></a>
+      <a class="co" href="{{co}}{{utm}}" rel="noopener"><span>{{made}}</span><img src="{{up}}asset/idea123-{{cologo}}.svg" alt="{{foot_co}}" width="175" height="55" loading="lazy"></a></div>
+    <nav><h2>{{foot_kit}}</h2><a href="{{guide_url}}">{{guide}}</a><a href="{{repo}}/releases">{{releases}}</a><a href="{{sign}}">{{privacy}}</a><a href="{{repo}}/blob/main/LICENSE">{{license}}</a><a href="{{repo}}/issues">{{issue}}</a></nav>
+    <nav><h2>{{foot_co}}</h2><a href="{{co}}{{utm}}" rel="noopener">{{co_site}}</a><a href="{{co_products}}{{utm}}" rel="noopener">{{co_more}}</a></nav>
+    <nav><h2>{{follow}}</h2><a href="https://www.youtube.com/@idea123tw">YouTube</a><a href="https://facebook.com/idea123tw">Facebook</a><a href="https://www.instagram.com/idea123tw/">Instagram</a><a href="https://www.tiktok.com/@idea123tw">TikTok</a><a href="https://x.com/idea123tw">X</a></nav>
+  </div>
+  <p class="in copyr">© 2026 <a href="{{co}}{{utm}}" rel="noopener">{{company}}</a>・{{foot_kit}}</p>
+</footer>
+<script src="{{up}}site.js?v={{ver}}"></script>
+</body>
+</html>

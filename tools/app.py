@@ -106,7 +106,7 @@ PORT = 47820                             # 先試這個 port（被占用就隨�
 REFRESH_AFTER = 3 * 60                   # 打開、切回視窗時，超過 3 分鐘沒讀的帳號重新讀一次（別台電腦也可能用過，#3）
 REFRESH_EVERY = 30 * 60                  # 視窗一直開著：每 30 分鐘再看一次
 REFRESH_SOON = 10 * 60                   # 帳號被用過（AI 的指令、別的專案也算）、或上次沒讀到：隔 10 分鐘就再看一次
-LINKS = {"site": "https://idea123tw.github.io/ai-lazy-kit/",  # 「關於」裡的連結（#11）：只打得開這幾個
+LINKS = {"site": "https://ai-lazy-kit.idea123.com.tw/",  # 「關於」裡的連結（#11）：只打得開這幾個
          "video": "https://www.youtube.com/watch?v=vBqI0r_NKPg",
          "source": "https://github.com/idea123tw/ai-lazy-kit",
          "issues": "https://github.com/idea123tw/ai-lazy-kit/issues",

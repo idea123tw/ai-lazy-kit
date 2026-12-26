@@ -23,7 +23,7 @@ SYNC = ROOT / "docs" / "readme" / "synced.json"  # 每種語言的每一句，�
 REPO = "https://github.com/idea123tw/ai-lazy-kit"
 BLOB = f"{REPO}/blob/main/"  # 說明檔用完整網址：發版的 zip 不帶 docs/，在電腦上打開 README 也連得到
 SHIELD = "https://img.shields.io"
-SITE = "https://idea123tw.github.io/ai-lazy-kit/"
+SITE = "https://ai-lazy-kit.idea123.com.tw/"
 
 sys.path.insert(0, str(ROOT / "tools"))
 from i18n import LANGS  # noqa: E402

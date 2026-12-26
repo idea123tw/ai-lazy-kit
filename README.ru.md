@@ -10,7 +10,7 @@
   <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2E9A58" alt="MIT License"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/releases/latest"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/stargazers"><img src="https://img.shields.io/github/stars/idea123tw/ai-lazy-kit?color=D69A00" alt="Stars"></a>
-  <a href="https://idea123tw.github.io/ai-lazy-kit/"><img src="https://img.shields.io/badge/website-online-6E6359" alt="Website"></a>
+  <a href="https://ai-lazy-kit.idea123.com.tw/"><img src="https://img.shields.io/badge/website-online-6E6359" alt="Website"></a>
 </p>
 
 <p align="center"><img src="docs/readme/圖/ru/hero.webp" alt="AI Lazy Kit"></p>
@@ -57,7 +57,7 @@
 
 ### Озвучивать тексты
 
-Вставьте статью и получите один mp3. Длинный текст делится на части, несколько аккаунтов читают их одновременно, а затем всё склеивается.
+Вставьте статью и получите один mp3. Длинный текст делится на части, несколько аккаунтов читают их одновременно, а затем всё склеивается. Русский язык озвучка Muse пока не поддерживает.
 
 <p align="center"><img src="docs/readme/圖/ru/sp.webp" alt="Озвучивать тексты" width="820"></p>
 
