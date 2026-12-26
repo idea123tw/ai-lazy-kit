@@ -359,6 +359,14 @@
    "h": 1007,
    "title": "#4 關於：檢查更新",
    "page": "ui"
+  },
+  "n37_extra_tokens.dc.html": {
+   "x": 6100,
+   "y": 2800,
+   "w": 1140,
+   "h": 969,
+   "title": "#7 Muse 的額外符元",
+   "page": "accounts"
   }
  },
  "order": [
@@ -399,7 +407,8 @@
   "n33_who_signout.dc.html",
   "n34_updated.dc.html",
   "n35_real_left.dc.html",
-  "n36_check_update.dc.html"
+  "n36_check_update.dc.html",
+  "n37_extra_tokens.dc.html"
  ],
  "notes": {},
  "designSystems": []
