@@ -6,7 +6,7 @@
 <p align="center"><a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.md">繁體中文</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.zh-CN.md">简体中文</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.en.md">English</a> · <b>日本語</b> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ko.md">한국어</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.es.md">Español</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.fr.md">Français</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.de.md">Deutsch</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.pt.md">Português</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ru.md">Русский</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.it.md">Italiano</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.vi.md">Tiếng Việt</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.th.md">ไทย</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.id.md">Bahasa Indonesia</a></p>
 <p align="center">
   <a href="https://github.com/idea123tw/ai-lazy-kit/releases/latest"><img src="https://img.shields.io/github/v/release/idea123tw/ai-lazy-kit?color=C4502C" alt="Version"></a>
-  <a href="https://github.com/idea123tw/ai-lazy-kit/releases"><img src="https://img.shields.io/github/downloads/idea123tw/ai-lazy-kit/ai-lazy-kit.zip?color=1E7770" alt="Downloads"></a>
+  <a href="https://github.com/idea123tw/ai-lazy-kit/releases"><img src="https://img.shields.io/github/downloads/idea123tw/ai-lazy-kit/total?color=1E7770" alt="Downloads"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2E9A58" alt="MIT License"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/releases/latest"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/stargazers"><img src="https://img.shields.io/github/stars/idea123tw/ai-lazy-kit?color=D69A00" alt="Stars"></a>
@@ -17,8 +17,8 @@
 
 ## 3 ステップで開始
 
-1. **ダウンロード**：[ai-lazy-kit.zip](https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zip) を右クリックして「**すべて展開**」。場所は `C:\ai-lazy-kit` がおすすめです。OneDrive が同期するフォルダー（デスクトップや「ドキュメント」など）は避けてください。
-2. **インストール**：展開したフォルダーを開き、**`第一次安裝`**（「はじめてのセットアップ」）をダブルクリックします。「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」。1〜3 分で終わり、ウィンドウが自動で開きます。
+1. **ダウンロード**：[ai-lazy-kit-windows.zip](https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit-windows.zip) を右クリックして「**すべて展開**」。**インストールは不要**で、必要なものは全部入っています。場所は `C:\ai-lazy-kit` がおすすめです。OneDrive が同期するフォルダー（デスクトップや「ドキュメント」など）は避けてください。
+2. **開く**：展開したフォルダーの **AI-Lazy-Kit** をダブルクリックします。「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」。
 3. **ログイン**：ウィンドウの「**＋ アカウントを追加**」を押し、開いた Chrome で Muse（Gemini も使うなら Google も）にログインします。終わったら**その Chrome を閉じて**ください。
 
 次からはデスクトップの「**AI Lazy Kit**」アイコンから使えます。Windows 10 または 11 と Google Chrome が必要です。
@@ -86,6 +86,7 @@ https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zi
 - [使い方（英語）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md)：手順ごとのセットアップ、各機能の使い方、ほかのプロジェクトでの利用
 - [よくある質問（英語）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md)：見慣れないメッセージ、ログインやインストールの問題
 - [しくみ（英語）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md)：各プログラムの役割、専用 Chrome の理由、リスク
+- [プライバシーとコード署名](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md)（英語）：どこに接続するか、実行ファイルの作り方
 
 ## いっしょに良くする
 

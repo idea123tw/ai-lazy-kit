@@ -1,8 +1,8 @@
 {
 "tagline": "Bilder zeichnen, Videos erstellen, Aufnahmen abtippen, Bilder in Text umwandeln und Texte vorlesen lassen – mit Ihren eigenen Web-Konten. Kostenlos, ohne API-Schlüssel.",
 "q_h": "In drei Schritten startklar",
-"q1": "**Herunterladen**: [ai-lazy-kit.zip]({zip}) mit der rechten Maustaste anklicken und **Alle extrahieren** wählen. Gut geeignet ist `C:\\ai-lazy-kit`. Meiden Sie Ordner, die OneDrive synchronisiert (oft Desktop und Dokumente).",
-"q2": "**Installieren**: Öffnen Sie den entpackten Ordner und doppelklicken Sie auf **`第一次安裝`** („Ersteinrichtung“). Erscheint „Der Computer wurde durch Windows geschützt“, klicken Sie auf **Weitere Informationen** → **Trotzdem ausführen**. Nach 1 bis 3 Minuten öffnet sich das Fenster von selbst.",
+"q1": "**Herunterladen**: [ai-lazy-kit-windows.zip]({win}) mit der rechten Maustaste anklicken und **Alle extrahieren** wählen. **Keine Installation nötig**: Alles Nötige ist enthalten. Gut geeignet ist `C:\\ai-lazy-kit`. Meiden Sie Ordner, die OneDrive synchronisiert (oft Desktop und Dokumente).",
+"q2": "**Öffnen**: Doppelklicken Sie im entpackten Ordner auf **AI-Lazy-Kit**. Erscheint „Der Computer wurde durch Windows geschützt“, klicken Sie auf **Weitere Informationen** → **Trotzdem ausführen**.",
 "q3": "**Anmelden**: Klicken Sie im Fenster auf **＋ Konto hinzufügen**. Melden Sie sich im neuen Chrome bei Muse an (und bei Google, wenn Sie Gemini nutzen möchten) und **schließen Sie dann dieses Chrome-Fenster**.",
 "q_after": "Danach genügt das Symbol **AI Lazy Kit** auf dem Desktop. Sie brauchen Windows 10 oder 11 und Google Chrome.",
 "q_ai": "Sie nutzen schon einen KI-Assistenten (Claude Code, OpenCode …)? Fügen Sie das hier ein, er richtet alles ein:",
@@ -37,6 +37,7 @@
 "more_guide": "[Anleitung (Englisch)]({guide}): Einrichtung Schritt für Schritt, alle Funktionen, Nutzung aus anderen Projekten",
 "more_faq": "[Häufige Fragen (Englisch)]({faq}): seltsame Meldungen, Probleme bei Anmeldung oder Installation",
 "more_how": "[So funktioniert es (Englisch)]({how}): was jedes Programm tut, warum ein eigenes Chrome, welche Risiken es gibt",
+"more_sign": "[Datenschutz und Codesignatur]({sign}) (Englisch): womit es sich verbindet und wie die Programmdatei entsteht",
 "help_h": "Helfen Sie mit",
 "help": "Ein Problem gefunden, ein Wunsch oder eine seltsame Übersetzung? [Eröffnen Sie ein Issue]({issues}). Wenn es Ihnen gefällt, geben Sie einen ⭐ und erzählen Sie es weiter.",
 "lic_h": "Lizenz und Hinweise",

@@ -24,6 +24,7 @@ Everything is open source. You can read any of it in Notepad.
 | `tools/speech.py` | Reading aloud: splitting long texts and matching each part to its audio |
 | `tools/projects.py` | Puts files made from another project into `img/<project name>`, and prints the instructions to paste there |
 | `tools/mcp_server.py`, `tools/mcp_setup.py` | Let AI assistants in other projects use the kit (MCP) |
+| `AI-Lazy-Kit.exe`, `runtime/` (no-install download only) | Double-click to open the window. The EXE only runs `tools/kit.ps1 app`; `runtime` holds uv, Python, muse-cli and the packages, so nothing has to be installed. Built by `tools/windows/build.ps1` on GitHub Actions, which opens it on a clean Windows before publishing |
 | `tools/updater.py` | Automatic updates. The kit’s own update is compared with its SHA-256 and test-run before it replaces anything, and rolled back if it fails |
 | `tools/locks.py` | Makes programs wait for each other when they need the same account |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI assistants |

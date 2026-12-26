@@ -1,8 +1,8 @@
 {
 "tagline": "Buat gambar dan video, transkripsikan rekaman, ubah gambar menjadi teks, dan bacakan tulisan dengan akun web Anda sendiri. Gratis, tanpa kunci API.",
 "q_h": "Mulai dalam tiga langkah",
-"q1": "**Unduh** [ai-lazy-kit.zip]({zip}), klik kanan lalu pilih **Extract All**. Lokasi yang disarankan: `C:\\ai-lazy-kit`. Hindari folder yang disinkronkan OneDrive (sering kali Desktop dan Documents).",
-"q2": "**Pasang**: buka folder hasil ekstrak lalu klik dua kali **`第一次安裝`** (“Pemasangan pertama”). Jika muncul “Windows protected your PC”, klik **More info** → **Run anyway**. Butuh 1 sampai 3 menit, lalu jendelanya terbuka sendiri.",
+"q1": "**Unduh** [ai-lazy-kit-windows.zip]({win}), klik kanan lalu pilih **Extract All**. **Tidak perlu dipasang**: semua yang dibutuhkan sudah ada di dalamnya. Lokasi yang disarankan: `C:\\ai-lazy-kit`. Hindari folder yang disinkronkan OneDrive (sering kali Desktop dan Documents).",
+"q2": "**Buka**: klik dua kali **AI-Lazy-Kit** di folder hasil ekstrak. Jika muncul “Windows protected your PC”, klik **More info** → **Run anyway**.",
 "q3": "**Masuk**: klik **＋ Tambah akun** di jendela itu. Di Chrome yang terbuka, masuk ke Muse (dan ke Google bila ingin memakai Gemini), lalu **tutup Chrome tersebut**.",
 "q_after": "Setelah itu cukup pakai ikon **AI Lazy Kit** di desktop. Anda memerlukan Windows 10 atau 11 dan Google Chrome.",
 "q_ai": "Sudah memakai asisten AI (Claude Code, OpenCode…)? Tempelkan kalimat ini dan ia akan menyiapkan semuanya:",
@@ -37,6 +37,7 @@
 "more_guide": "[Panduan (bahasa Inggris)]({guide}): pemasangan langkah demi langkah, cara memakai tiap fitur, memakai dari proyek lain",
 "more_faq": "[Tanya jawab (bahasa Inggris)]({faq}): pesan aneh, masalah masuk, masalah pemasangan",
 "more_how": "[Cara kerja (bahasa Inggris)]({how}): tugas tiap program, alasan Chrome terpisah, dan risikonya",
+"more_sign": "[Privasi dan penandatanganan kode]({sign}) (bahasa Inggris): terhubung ke mana saja dan bagaimana berkas programnya dibuat",
 "help_h": "Bantu menjadikannya lebih baik",
 "help": "Menemukan masalah, ingin fitur baru, atau ada terjemahan yang janggal? [Buat issue]({issues}). Jika suka, beri ⭐ dan bagikan ke teman.",
 "lic_h": "Lisensi dan catatan",

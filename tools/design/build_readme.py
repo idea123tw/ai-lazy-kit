@@ -42,7 +42,8 @@ def load(code: str) -> dict:
 
 def links(code: str) -> dict:
     zh = code == BASE
-    return {"zip": f"{REPO}/releases/latest/download/ai-lazy-kit.zip", "issues": f"{REPO}/issues", "license": f"{BLOB}LICENSE",
+    return {"zip": f"{REPO}/releases/latest/download/ai-lazy-kit.zip", "win": f"{REPO}/releases/latest/download/ai-lazy-kit-windows.zip",
+            "sign": BLOB + ("docs/隱私和簽章.md" if zh else "docs/code-signing.md"), "issues": f"{REPO}/issues", "license": f"{BLOB}LICENSE",
             "guide": BLOB + ("docs/使用說明.md" if zh else "docs/guide.en.md"),
             "faq": BLOB + ("docs/常見問題.md" if zh else "docs/faq.en.md"),
             "how": BLOB + ("docs/程式說明.md" if zh else "docs/how-it-works.en.md")}
@@ -58,7 +59,7 @@ def build(code: str) -> str:
         return f'<a href="{href}"><img src="{SHIELD}/{path}" alt="{alt}"></a>'
     badges = "\n  ".join([
         badge("github/v/release/idea123tw/ai-lazy-kit?color=C4502C", "Version", f"{REPO}/releases/latest"),
-        badge("github/downloads/idea123tw/ai-lazy-kit/ai-lazy-kit.zip?color=1E7770", "Downloads", f"{REPO}/releases"),
+        badge("github/downloads/idea123tw/ai-lazy-kit/total?color=1E7770", "Downloads", f"{REPO}/releases"),
         badge("badge/license-MIT-2E9A58", "MIT License", url["license"]),
         badge("badge/Windows-10%20%7C%2011-0078D4", "Windows 10 | 11", f"{REPO}/releases/latest"),
         badge("github/stars/idea123tw/ai-lazy-kit?color=D69A00", "Stars", f"{REPO}/stargazers"),
@@ -80,7 +81,7 @@ def build(code: str) -> str:
         out += [f"### {t[key + '_h']}", t[key], pic(key, t[key + "_h"])]
     out += [f"## {t['say_h']}", t["say_intro"], "\n".join(f"- {t[f'say{i}']}" for i in range(1, 7)),
             f"## {t['why_h']}", "\n".join(f"- {t[f'why{i}']}" for i in range(1, 7)),
-            f"## {t['more_h']}", "\n".join(f"- {t[k]}" for k in ("more_guide", "more_faq", "more_how")),
+            f"## {t['more_h']}", "\n".join(f"- {t[k]}" for k in ("more_guide", "more_faq", "more_how", "more_sign")),
             f"## {t['help_h']}", t["help"], f"## {t['lic_h']}", t["lic1"], t["lic2"]]
     return "\n\n".join(out) + "\n"
 

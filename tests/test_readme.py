@@ -23,7 +23,8 @@ class ReadmeTest(unittest.TestCase):
             shapes.add(tuple(line.split(" ")[0] for line in text.splitlines() if line.startswith("#")))
             for other, name in build_readme.LANGS:
                 self.assertIn(f"<b>{name}</b>" if other == code else f">{name}</a>", text)
-            self.assertIn("/releases/latest/download/ai-lazy-kit.zip", text)
+            self.assertIn("/releases/latest/download/ai-lazy-kit.zip", text)          # AI 助手用的
+            self.assertIn("/releases/latest/download/ai-lazy-kit-windows.zip", text)  # 免安裝版（#5）
             self.assertNotRegex(text, r"\{\w+\}")
         self.assertEqual(len(shapes), 1)
 

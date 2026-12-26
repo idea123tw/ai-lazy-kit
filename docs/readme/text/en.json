@@ -1,8 +1,8 @@
 {
 "tagline": "Draw pictures, make videos, transcribe recordings, turn images into text and read text aloud, all with your own web accounts. Free, no API key.",
 "q_h": "Get started in three steps",
-"q1": "**Download** [ai-lazy-kit.zip]({zip}), right-click it and choose **Extract All**. `C:\\ai-lazy-kit` is a good place. Avoid folders that OneDrive syncs (Desktop and Documents often are).",
-"q2": "**Install**: open the extracted folder and double-click **`第一次安裝`** (“First-time setup”). If you see “Windows protected your PC”, click **More info** → **Run anyway**. It takes 1 to 3 minutes, then the window opens by itself.",
+"q1": "**Download** [ai-lazy-kit-windows.zip]({win}), right-click it and choose **Extract All**. **Nothing to install**: everything it needs is inside. `C:\\ai-lazy-kit` is a good place. Avoid folders that OneDrive syncs (Desktop and Documents often are).",
+"q2": "**Open**: double-click **AI-Lazy-Kit** in the extracted folder. If you see “Windows protected your PC”, click **More info** → **Run anyway**.",
 "q3": "**Sign in**: click **＋ Add account** in the window. In the Chrome that opens, sign in to Muse (and to Google if you want Gemini), then **close that Chrome window**.",
 "q_after": "From then on, use the **AI Lazy Kit** icon on your desktop. You need Windows 10 or 11 and Google Chrome.",
 "q_ai": "Already use an AI assistant (Claude Code, OpenCode…)? Paste this and it will set everything up:",
@@ -37,6 +37,7 @@
 "more_guide": "[User guide]({guide}): step-by-step setup, how to use each feature, using it from other projects",
 "more_faq": "[FAQ]({faq}): strange messages, sign-in problems, installation problems",
 "more_how": "[How it works]({how}): what each program does, why there is a separate Chrome, what the risks are",
+"more_sign": "[Privacy and code signing]({sign}): what it connects to and how the program file is built",
 "help_h": "Help make it better",
 "help": "Found a problem, want a feature, or spotted an odd translation? [Open an issue]({issues}). If you like it, give it a ⭐ and share it with a friend.",
 "lic_h": "License and disclaimer",

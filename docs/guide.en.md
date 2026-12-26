@@ -4,6 +4,7 @@
 
 Step-by-step setup, how to use each feature, and using the kit from your other projects.
 If you don’t use an AI assistant, the [three steps in the introduction](../README.en.md#get-started-in-three-steps) are enough. Skip to section 3.
+That download (`ai-lazy-kit-windows.zip`, about 90 MB) needs no installation: extract it and double-click **AI-Lazy-Kit**. It also puts an icon on your desktop. If you move the folder, open AI-Lazy-Kit once and the icon follows. To get rid of the kit, remove your accounts in the window, then delete the folder and the icon (your pictures are in `img`).
 
 - [1. What you need](#1-what-you-need)
 - [2. Let your AI assistant set it up](#2-let-your-ai-assistant-set-it-up)

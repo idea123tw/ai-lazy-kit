@@ -6,7 +6,7 @@
 <p align="center"><a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.md">繁體中文</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.zh-CN.md">简体中文</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.en.md">English</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ja.md">日本語</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ko.md">한국어</a> · <b>Español</b> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.fr.md">Français</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.de.md">Deutsch</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.pt.md">Português</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ru.md">Русский</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.it.md">Italiano</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.vi.md">Tiếng Việt</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.th.md">ไทย</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.id.md">Bahasa Indonesia</a></p>
 <p align="center">
   <a href="https://github.com/idea123tw/ai-lazy-kit/releases/latest"><img src="https://img.shields.io/github/v/release/idea123tw/ai-lazy-kit?color=C4502C" alt="Version"></a>
-  <a href="https://github.com/idea123tw/ai-lazy-kit/releases"><img src="https://img.shields.io/github/downloads/idea123tw/ai-lazy-kit/ai-lazy-kit.zip?color=1E7770" alt="Downloads"></a>
+  <a href="https://github.com/idea123tw/ai-lazy-kit/releases"><img src="https://img.shields.io/github/downloads/idea123tw/ai-lazy-kit/total?color=1E7770" alt="Downloads"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2E9A58" alt="MIT License"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/releases/latest"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/stargazers"><img src="https://img.shields.io/github/stars/idea123tw/ai-lazy-kit?color=D69A00" alt="Stars"></a>
@@ -17,8 +17,8 @@
 
 ## Empieza en tres pasos
 
-1. **Descarga** [ai-lazy-kit.zip](https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zip), haz clic derecho y elige **Extraer todo**. Un buen lugar es `C:\ai-lazy-kit`. Evita las carpetas que sincroniza OneDrive (a menudo el Escritorio y Documentos).
-2. **Instala**: abre la carpeta extraída y haz doble clic en **`第一次安裝`** («Primera instalación»). Si aparece «Windows protegió su PC», pulsa **Más información** → **Ejecutar de todas formas**. Tarda de 1 a 3 minutos y la ventana se abre sola.
+1. **Descarga** [ai-lazy-kit-windows.zip](https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit-windows.zip), haz clic derecho y elige **Extraer todo**. **No hay que instalar nada**: todo lo necesario está dentro. Un buen lugar es `C:\ai-lazy-kit`. Evita las carpetas que sincroniza OneDrive (a menudo el Escritorio y Documentos).
+2. **Abre**: haz doble clic en **AI-Lazy-Kit** en la carpeta extraída. Si aparece «Windows protegió su PC», pulsa **Más información** → **Ejecutar de todas formas**.
 3. **Inicia sesión**: pulsa **＋ Añadir cuenta** en la ventana. En el Chrome que se abre, entra en Muse (y en Google si quieres usar Gemini) y luego **cierra ese Chrome**.
 
 Desde entonces, usa el icono **AI Lazy Kit** del escritorio. Necesitas Windows 10 u 11 y Google Chrome.
@@ -86,6 +86,7 @@ Abre tu asistente de IA en la carpeta del kit y dile lo que quieres con tus pala
 - [Guía de uso (en inglés)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): instalación paso a paso, cómo usar cada función, uso desde otros proyectos
 - [Preguntas frecuentes (en inglés)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): mensajes extraños, problemas de inicio de sesión o de instalación
 - [Cómo funciona (en inglés)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): qué hace cada programa, por qué un Chrome aparte y qué riesgos hay
+- [Privacidad y firma de código](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (en inglés): a qué se conecta y cómo se crea el programa
 
 ## Ayúdanos a mejorarlo
 

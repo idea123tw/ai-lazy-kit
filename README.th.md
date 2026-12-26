@@ -6,7 +6,7 @@
 <p align="center"><a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.md">繁體中文</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.zh-CN.md">简体中文</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.en.md">English</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ja.md">日本語</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ko.md">한국어</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.es.md">Español</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.fr.md">Français</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.de.md">Deutsch</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.pt.md">Português</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.ru.md">Русский</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.it.md">Italiano</a> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.vi.md">Tiếng Việt</a> · <b>ไทย</b> · <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/README.id.md">Bahasa Indonesia</a></p>
 <p align="center">
   <a href="https://github.com/idea123tw/ai-lazy-kit/releases/latest"><img src="https://img.shields.io/github/v/release/idea123tw/ai-lazy-kit?color=C4502C" alt="Version"></a>
-  <a href="https://github.com/idea123tw/ai-lazy-kit/releases"><img src="https://img.shields.io/github/downloads/idea123tw/ai-lazy-kit/ai-lazy-kit.zip?color=1E7770" alt="Downloads"></a>
+  <a href="https://github.com/idea123tw/ai-lazy-kit/releases"><img src="https://img.shields.io/github/downloads/idea123tw/ai-lazy-kit/total?color=1E7770" alt="Downloads"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2E9A58" alt="MIT License"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/releases/latest"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11"></a>
   <a href="https://github.com/idea123tw/ai-lazy-kit/stargazers"><img src="https://img.shields.io/github/stars/idea123tw/ai-lazy-kit?color=D69A00" alt="Stars"></a>
@@ -17,8 +17,8 @@
 
 ## เริ่มใช้ใน 3 ขั้นตอน
 
-1. **ดาวน์โหลด** [ai-lazy-kit.zip](https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zip) คลิกขวาแล้วเลือก **แยกทั้งหมด (Extract All)** แนะนำให้วางไว้ที่ `C:\ai-lazy-kit` และเลี่ยงโฟลเดอร์ที่ OneDrive ซิงค์ (มักเป็นเดสก์ท็อปและเอกสาร)
-2. **ติดตั้ง**: เปิดโฟลเดอร์ที่แยกออกมา แล้วดับเบิลคลิก **`第一次安裝`** (“ติดตั้งครั้งแรก”) ถ้าขึ้นว่า “Windows protected your PC” ให้กด **More info** → **Run anyway** ใช้เวลา 1–3 นาที เสร็จแล้วหน้าต่างจะเปิดขึ้นเอง
+1. **ดาวน์โหลด** [ai-lazy-kit-windows.zip](https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit-windows.zip) คลิกขวาแล้วเลือก **แยกทั้งหมด (Extract All)** **ไม่ต้องติดตั้ง** ทุกอย่างที่ต้องใช้อยู่ข้างในแล้ว แนะนำให้วางไว้ที่ `C:\ai-lazy-kit` และเลี่ยงโฟลเดอร์ที่ OneDrive ซิงค์ (มักเป็นเดสก์ท็อปและเอกสาร)
+2. **เปิด**: ดับเบิลคลิก **AI-Lazy-Kit** ในโฟลเดอร์ที่แยกออกมา ถ้าขึ้นว่า “Windows protected your PC” ให้กด **More info** → **Run anyway**
 3. **เข้าสู่ระบบ**: กด **＋ เพิ่มบัญชี** ในหน้าต่าง แล้วเข้าสู่ระบบ Muse ใน Chrome ที่เปิดขึ้นมา (และ Google ถ้าต้องการใช้ Gemini) จากนั้น**ปิด Chrome หน้าต่างนั้น**
 
 หลังจากนั้นใช้ไอคอน **AI Lazy Kit** บนเดสก์ท็อปได้เลย ต้องมี Windows 10 หรือ 11 และ Google Chrome
@@ -86,6 +86,7 @@
 - [คู่มือการใช้งาน (ภาษาอังกฤษ)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): ติดตั้งทีละขั้น วิธีใช้แต่ละความสามารถ การใช้จากโปรเจกต์อื่น
 - [คำถามที่พบบ่อย (ภาษาอังกฤษ)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): ข้อความแปลก ๆ ปัญหาการเข้าสู่ระบบหรือการติดตั้ง
 - [หลักการทำงาน (ภาษาอังกฤษ)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): แต่ละโปรแกรมทำอะไร ทำไมต้องแยก Chrome และมีความเสี่ยงอะไร
+- [ความเป็นส่วนตัวและการลงลายเซ็นโค้ด](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (ภาษาอังกฤษ): โปรแกรมเชื่อมต่อกับที่ใดบ้าง และไฟล์โปรแกรมสร้างขึ้นอย่างไร
 
 ## ช่วยกันทำให้ดีขึ้น
 

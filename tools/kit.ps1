@@ -56,7 +56,41 @@ if (-not $env:AI_KIT_FROM) { $env:AI_KIT_FROM = (Get-Location -PSProvider FileSy
 Set-Location $Kit
 $env:Path = "$env:USERPROFILE\.local\bin;$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:Path"
 
+# 免安裝版（ai-lazy-kit-windows.zip）：uv、Python、muse-cli 和套件都在 runtime 裡，不用這台電腦上的
+$Runtime = Join-Path $Kit "runtime"
+$Portable = Test-Path -LiteralPath "$Runtime\uv.exe"
+$PortableExe = Join-Path $Kit "AI-Lazy-Kit.exe"
+if ($Portable) {
+  $env:Path = "$Runtime;$env:Path"
+  $env:UV_FIND_LINKS = "$Runtime\wheels"
+  $env:UV_TOOL_DIR = "$Runtime\tools"
+  $env:UV_TOOL_BIN_DIR = "$Runtime\bin"
+  $env:UV_PYTHON = "$Runtime\python\python.exe"
+  # muse-cli 的環境記著 Python 的完整路徑：剛解壓縮、或資料夾搬了位置，改成現在的
+  $cfg = "$Runtime\tools\muse-cli\pyvenv.cfg"
+  if (Test-Path -LiteralPath $cfg) {
+    $old = [IO.File]::ReadAllText($cfg)
+    $new = [regex]::Replace($old, '(?m)^home = [^\r\n]*', { "home = $Runtime\python" })
+    if ($new -ne $old) { try { [IO.File]::WriteAllText($cfg, $new) } catch { Write-Output "（這個資料夾不能寫入，請把懶人包搬到別的位置）" } }
+  }
+}
+
+# 免安裝版第一次在這個位置打開：準備好視窗要用的套件（都附在 runtime\wheels，不用下載）、建立桌面圖示。第一次回 $true
+function Initialize-Portable([string]$Uv) {
+  $mark = Join-Path $Runtime "ready.txt"
+  if ((Test-Path -LiteralPath $mark) -and [IO.File]::ReadAllText($mark) -eq $Kit) { return $false }
+  # 從網路下載的標記拿掉（使用者已經打開 EXE 了）：不然打開視窗時 Windows 會再問一次
+  Get-ChildItem -LiteralPath $Runtime -Filter "uv*.exe" | Unblock-File -ErrorAction SilentlyContinue
+  $script:ReadyProbe = Invoke-Probe $Uv @("run", "-q", "tools\app.py", "--check")
+  if ($script:ReadyProbe.Ok) {
+    New-DesktopShortcut | Out-Null
+    try { [IO.File]::WriteAllText($mark, $Kit) } catch { }
+  }
+  return $true
+}
+
 function Find-Uv {
+  if ($Portable) { return "$Runtime\uv.exe" }
   $c = Get-Command uv -ErrorAction SilentlyContinue
   if ($c) { return $c.Source }
   $w = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Filter uv.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -104,7 +138,10 @@ function New-DesktopShortcut {
   try {
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
     $uvw = Find-Uvw
-    if ($uvw) {
+    if ($Portable -and (Test-Path -LiteralPath $PortableExe)) {
+      $s.TargetPath = $PortableExe
+      $s.Arguments = ""
+    } elseif ($uvw) {
       $s.TargetPath = $uvw
       $s.Arguments = "run -q `"$Kit\tools\app.py`""
     } else {  # 舊版 uv 沒有 uvw：改用 PowerShell（會閃一下黑色視窗）
@@ -213,7 +250,12 @@ switch ($Cmd) {
     $uv = Find-Uv
     if (-not $uv) { Write-Output "找不到 uv：請先執行 setup"; exit 3 }
     $env:AI_KIT_UV = $uv
-    $appArgs = @("run", "-q", "`"$Kit\tools\app.py`"") + @($Rest | Where-Object { $_ -eq "--check-pc" })
+    $more = @($Rest | Where-Object { $_ -eq "--check-pc" })
+    if ($Portable -and (Initialize-Portable $uv)) {
+      if (-not $script:ReadyProbe.Ok) { Write-Output $script:ReadyProbe.Text; exit 1 }
+      $more = @("--check-pc")  # 第一次：順便檢查這台電腦（沒有 Chrome、公司電腦鎖住…），有問題視窗會說怎麼做
+    }
+    $appArgs = @("run", "-q", "`"$Kit\tools\app.py`"") + $more
     $uvw = Find-Uvw
     if ($uvw) {
       Start-Process -FilePath $uvw -ArgumentList $appArgs -WorkingDirectory $Kit

@@ -1,8 +1,8 @@
 {
 "tagline": "Dibuja imágenes, crea vídeos, transcribe grabaciones, convierte imágenes en texto y escucha tus textos con tus propias cuentas web. Gratis y sin clave de API.",
 "q_h": "Empieza en tres pasos",
-"q1": "**Descarga** [ai-lazy-kit.zip]({zip}), haz clic derecho y elige **Extraer todo**. Un buen lugar es `C:\\ai-lazy-kit`. Evita las carpetas que sincroniza OneDrive (a menudo el Escritorio y Documentos).",
-"q2": "**Instala**: abre la carpeta extraída y haz doble clic en **`第一次安裝`** («Primera instalación»). Si aparece «Windows protegió su PC», pulsa **Más información** → **Ejecutar de todas formas**. Tarda de 1 a 3 minutos y la ventana se abre sola.",
+"q1": "**Descarga** [ai-lazy-kit-windows.zip]({win}), haz clic derecho y elige **Extraer todo**. **No hay que instalar nada**: todo lo necesario está dentro. Un buen lugar es `C:\\ai-lazy-kit`. Evita las carpetas que sincroniza OneDrive (a menudo el Escritorio y Documentos).",
+"q2": "**Abre**: haz doble clic en **AI-Lazy-Kit** en la carpeta extraída. Si aparece «Windows protegió su PC», pulsa **Más información** → **Ejecutar de todas formas**.",
 "q3": "**Inicia sesión**: pulsa **＋ Añadir cuenta** en la ventana. En el Chrome que se abre, entra en Muse (y en Google si quieres usar Gemini) y luego **cierra ese Chrome**.",
 "q_after": "Desde entonces, usa el icono **AI Lazy Kit** del escritorio. Necesitas Windows 10 u 11 y Google Chrome.",
 "q_ai": "¿Ya usas un asistente de IA (Claude Code, OpenCode…)? Pégale esto y lo preparará todo:",
@@ -37,6 +37,7 @@
 "more_guide": "[Guía de uso (en inglés)]({guide}): instalación paso a paso, cómo usar cada función, uso desde otros proyectos",
 "more_faq": "[Preguntas frecuentes (en inglés)]({faq}): mensajes extraños, problemas de inicio de sesión o de instalación",
 "more_how": "[Cómo funciona (en inglés)]({how}): qué hace cada programa, por qué un Chrome aparte y qué riesgos hay",
+"more_sign": "[Privacidad y firma de código]({sign}) (en inglés): a qué se conecta y cómo se crea el programa",
 "help_h": "Ayúdanos a mejorarlo",
 "help": "¿Has encontrado un problema, quieres una función o ves una traducción rara? [Abre un issue]({issues}). Si te gusta, dale una ⭐ y compártelo.",
 "lic_h": "Licencia y avisos",

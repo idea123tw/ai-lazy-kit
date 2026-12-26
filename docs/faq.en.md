@@ -12,7 +12,8 @@ Most problems can be solved by telling your AI assistant, in the kit’s folder,
 | Your antivirus blocks `muse-cli.exe` | Just confirm. That small program is created on your PC during setup, and the kit doesn’t need it. If something else is blocked, add the folder named in the message to your antivirus’s exceptions and run setup again. Don’t turn your antivirus off |
 | “Chrome not found” | Install Google Chrome first |
 | A company PC refuses to run it | Ask your IT department. “Check this computer” lists exactly what they need to allow |
-| No desktop icon, or it does nothing | Tell your assistant “create the desktop icon again”, or double-click `第一次安裝` once more. Do this too after moving the kit’s folder |
+| After a while the window says it is no longer in use | Versions up to 1.9.3 did this when the window stayed in the background. Close it, open it again from the desktop icon and let it update |
+| No desktop icon, or it does nothing | Tell your assistant “create the desktop icon again”, or double-click `AI-Lazy-Kit` (`第一次安裝` if you used the smaller zip) in the kit’s folder. Do this too after moving the kit’s folder |
 | The first run is slow | It is downloading what it needs. Later runs are faster |
 
 ## Signing in

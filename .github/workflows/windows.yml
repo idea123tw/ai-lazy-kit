@@ -1,0 +1,40 @@
+# 免安裝版 ai-lazy-kit-windows.zip：打包（tools/windows/build.ps1），再當成全新的電腦打開試一次（check.ps1）。
+# 發版時 release.yml 會叫這支，過了才發布；改到打包的程式時也會自己跑一次。
+name: windows
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/windows/**", "tools/kit.ps1", "tools/doctor.ps1", ".github/workflows/windows.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: 打包
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\src" | Out-Null
+          git archive --format=zip -o "$env:RUNNER_TEMP\src.zip" HEAD
+          Expand-Archive "$env:RUNNER_TEMP\src.zip" "$env:RUNNER_TEMP\src"
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\windows\build.ps1 -Source "$env:RUNNER_TEMP\src" -Out "$env:RUNNER_TEMP\out"
+          exit $LASTEXITCODE
+      - name: 當成全新的電腦打開試一次
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\windows\check.ps1 -Zip "$env:RUNNER_TEMP\out\ai-lazy-kit-windows.zip" -Work "$env:RUNNER_TEMP\try"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-lazy-kit-windows
+          path: ${{ runner.temp }}/out/ai-lazy-kit-windows.zip
+          compression-level: 0
+          retention-days: 7

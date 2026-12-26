@@ -1,8 +1,8 @@
 {
 "tagline": "Vẽ hình, làm video, chép lời bản ghi âm, chuyển hình ảnh thành văn bản và đọc văn bản thành tiếng bằng chính tài khoản web của bạn. Miễn phí, không cần khóa API.",
 "q_h": "Bắt đầu với ba bước",
-"q1": "**Tải** [ai-lazy-kit.zip]({zip}), nhấp chuột phải rồi chọn **Extract All**. Nên đặt ở `C:\\ai-lazy-kit`. Tránh các thư mục được OneDrive đồng bộ (thường là Desktop và Documents).",
-"q2": "**Cài đặt**: mở thư mục vừa giải nén và nhấp đúp vào **`第一次安裝`** (“Cài đặt lần đầu”). Nếu hiện “Windows protected your PC”, bấm **More info** → **Run anyway**. Mất 1 đến 3 phút, sau đó cửa sổ sẽ tự mở.",
+"q1": "**Tải** [ai-lazy-kit-windows.zip]({win}), nhấp chuột phải rồi chọn **Extract All**. **Không cần cài đặt**: mọi thứ cần thiết đã có bên trong. Nên đặt ở `C:\\ai-lazy-kit`. Tránh các thư mục được OneDrive đồng bộ (thường là Desktop và Documents).",
+"q2": "**Mở**: nhấp đúp vào **AI-Lazy-Kit** trong thư mục vừa giải nén. Nếu hiện “Windows protected your PC”, bấm **More info** → **Run anyway**.",
 "q3": "**Đăng nhập**: bấm **＋ Thêm tài khoản** trong cửa sổ. Ở Chrome vừa mở ra, đăng nhập Muse (và Google nếu muốn dùng Gemini), rồi **đóng Chrome đó lại**.",
 "q_after": "Từ đó về sau, chỉ cần dùng biểu tượng **AI Lazy Kit** trên màn hình nền. Cần có Windows 10 hoặc 11 và Google Chrome.",
 "q_ai": "Đã có trợ lý AI (Claude Code, OpenCode…)? Dán câu này cho nó, nó sẽ cài đặt giúp bạn:",
@@ -37,6 +37,7 @@
 "more_guide": "[Hướng dẫn sử dụng (tiếng Anh)]({guide}): cài đặt từng bước, cách dùng từng tính năng, dùng từ dự án khác",
 "more_faq": "[Câu hỏi thường gặp (tiếng Anh)]({faq}): thông báo lạ, lỗi đăng nhập, lỗi cài đặt",
 "more_how": "[Cách hoạt động (tiếng Anh)]({how}): từng chương trình làm gì, vì sao cần Chrome riêng, có rủi ro gì",
+"more_sign": "[Quyền riêng tư và ký mã]({sign}) (tiếng Anh): kết nối tới đâu và tệp chương trình được tạo ra thế nào",
 "help_h": "Cùng làm cho tốt hơn",
 "help": "Gặp lỗi, muốn thêm tính năng hay thấy bản dịch lạ tai? Hãy [mở một issue]({issues}). Nếu thấy hữu ích, hãy tặng ⭐ và chia sẻ cho bạn bè.",
 "lic_h": "Giấy phép và lưu ý",

@@ -1,8 +1,8 @@
 {
 "tagline": "Dessinez des images, créez des vidéos, transcrivez des enregistrements, convertissez des images en texte et faites lire vos textes avec vos propres comptes web. Gratuit, sans clé API.",
 "q_h": "Prêt en trois étapes",
-"q1": "**Téléchargez** [ai-lazy-kit.zip]({zip}), faites un clic droit puis **Extraire tout**. `C:\\ai-lazy-kit` est un bon emplacement. Évitez les dossiers synchronisés par OneDrive (souvent le Bureau et Documents).",
-"q2": "**Installez** : ouvrez le dossier extrait et double-cliquez sur **`第一次安裝`** (« Première installation »). Si « Windows a protégé votre ordinateur » s’affiche, cliquez sur **Informations complémentaires** → **Exécuter quand même**. Au bout de 1 à 3 minutes, la fenêtre s’ouvre toute seule.",
+"q1": "**Téléchargez** [ai-lazy-kit-windows.zip]({win}), faites un clic droit puis **Extraire tout**. **Rien à installer** : tout le nécessaire est dedans. `C:\\ai-lazy-kit` est un bon emplacement. Évitez les dossiers synchronisés par OneDrive (souvent le Bureau et Documents).",
+"q2": "**Ouvrez** : double-cliquez sur **AI-Lazy-Kit** dans le dossier extrait. Si « Windows a protégé votre ordinateur » s’affiche, cliquez sur **Informations complémentaires** → **Exécuter quand même**.",
 "q3": "**Connectez-vous** : cliquez sur **＋ Ajouter un compte** dans la fenêtre. Dans le Chrome qui s’ouvre, connectez-vous à Muse (et à Google pour utiliser Gemini), puis **fermez ce Chrome**.",
 "q_after": "Ensuite, utilisez l’icône **AI Lazy Kit** sur le bureau. Il faut Windows 10 ou 11 et Google Chrome.",
 "q_ai": "Vous utilisez déjà un assistant IA (Claude Code, OpenCode…) ? Collez-lui ceci, il s’occupe de tout :",
@@ -37,6 +37,7 @@
 "more_guide": "[Guide d’utilisation (en anglais)]({guide}) : installation pas à pas, chaque fonction, utilisation depuis d’autres projets",
 "more_faq": "[Questions fréquentes (en anglais)]({faq}) : messages étranges, problèmes de connexion ou d’installation",
 "more_how": "[Fonctionnement (en anglais)]({how}) : le rôle de chaque programme, pourquoi un Chrome à part, les risques",
+"more_sign": "[Confidentialité et signature du code]({sign}) (en anglais) : à quoi il se connecte et comment le programme est créé",
 "help_h": "Aidez à l’améliorer",
 "help": "Un problème, une idée, une traduction bizarre ? [Ouvrez un ticket]({issues}). Si le kit vous plaît, mettez une ⭐ et parlez-en autour de vous.",
 "lic_h": "Licence et avertissement",

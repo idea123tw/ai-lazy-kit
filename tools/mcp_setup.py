@@ -27,6 +27,9 @@ OPENCODE_TIMEOUT = 120000  # OpenCode 1.x 預設 30 秒就放棄一個工具；�
 
 
 def server_command() -> list[str] | None:
+    python = updater.ROOT / "runtime" / "python" / "python.exe"
+    if python.is_file():  # 免安裝版：mcp_server.py 不用別的套件，直接用附的 Python
+        return [str(python), "-X", "utf8", str(SERVER)]
     uv = updater.find_uv()
     return [uv, "run", "-q", "--script", str(SERVER)] if uv else None
 

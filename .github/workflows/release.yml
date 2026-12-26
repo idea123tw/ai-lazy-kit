@@ -4,6 +4,7 @@
 # 發版步驟：
 #   1. 改 VERSION（例如 1.1.1），commit
 #   2. git tag v1.1.1 && git push origin main v1.1.1
+# 給人下載的免安裝版 ai-lazy-kit-windows.zip 由 windows.yml 打包、打開試過，沒過就不發版。
 # VERSION 跟 tag 不一樣時，這裡會失敗、不發版。
 # 發版說明：上一個 tag 到這個 tag 之間、有改到 zip 內容的 commit 標題（直接在 main 上 commit，不靠 PR；「發版」開頭的不列）。
 name: release
@@ -16,7 +17,11 @@ permissions:
   contents: write
 
 jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+
   release:
+    needs: windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,19 +46,24 @@ jobs:
           cat ai-lazy-kit.zip.sha256
           unzip -l ai-lazy-kit.zip
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-lazy-kit-windows
+          path: dist
+
       - name: 這一版改了什麼
         run: |
           prev="$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)"
           changes="$(git log --no-merges --invert-grep --grep='^發版' --format='- %s' "${prev:+$prev..}$GITHUB_REF_NAME" \
             -- . ':!docs' ':!tests' ':!.github' ':!tools/design' ':!tools/design_publish_check.py' \
-            ':!tools/carry' ':!打包帶走.bat' ':!還原帶走的檔案.bat' ':!.gitattributes')"
+            ':!tools/carry' ':!.gitignore' ':!打包帶走.bat' ':!還原帶走的檔案.bat' ':!.gitattributes')"
           [ -n "$changes" ] || changes="- 小修正"
           {
             echo "## 這一版改了什麼"
             echo
             echo "$changes"
             echo
-            echo "已經裝好的懶人包會自己更新（每天看一次），不用另外下載。第一次用：下載 ai-lazy-kit.zip，照 README 做。"
+            echo "已經裝好的懶人包會自己更新（每天看一次），不用另外下載。**第一次用：下載 ai-lazy-kit-windows.zip，全部解壓縮，點兩下裡面的 AI-Lazy-Kit 就能用，不用安裝。**（ai-lazy-kit.zip 是給 AI 助手和自動更新用的）"
             if [ -n "$prev" ]; then echo; echo "完整的變更：https://github.com/$GITHUB_REPOSITORY/compare/$prev...$GITHUB_REF_NAME"; fi
           } > dist/notes.md
           cat dist/notes.md
@@ -62,5 +72,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/ai-lazy-kit.zip dist/ai-lazy-kit.zip.sha256 \
+          gh release create "$GITHUB_REF_NAME" dist/ai-lazy-kit-windows.zip dist/ai-lazy-kit.zip dist/ai-lazy-kit.zip.sha256 \
             --title "$GITHUB_REF_NAME" --notes-file dist/notes.md --verify-tag
