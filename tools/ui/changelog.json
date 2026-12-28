@@ -1,5 +1,53 @@
 [
  {
+  "version": "1.11.2",
+  "date": "2026-12-28",
+  "text": {
+   "zh-TW": [
+    "修好有些電腦明明有網路，「檢查更新」卻一直說「連不上 GitHub」、也不會自動更新的問題。"
+   ],
+   "zh-CN": [
+    "修好有些电脑明明有网络，“检查更新”却一直说“连不上 GitHub”、也不会自动更新的问题。"
+   ],
+   "en": [
+    "Fixed: on some computers, checking for updates kept saying “Can’t reach GitHub” even with a working connection, and automatic updates never ran."
+   ],
+   "ja": [
+    "インターネットにつながっているのに、一部のパソコンで更新の確認が「GitHub に接続できません」となり、自動更新もされない問題を直しました。"
+   ],
+   "ko": [
+    "인터넷이 연결되어 있는데도 일부 컴퓨터에서 업데이트 확인 시 ‘GitHub에 연결할 수 없습니다’라고 나오고 자동 업데이트도 되지 않던 문제를 고쳤습니다."
+   ],
+   "de": [
+    "Behoben: Auf manchen Computern meldete die Update-Suche trotz Internetverbindung immer „GitHub ist nicht erreichbar“, und automatische Updates blieben aus."
+   ],
+   "es": [
+    "Corregido: en algunos ordenadores, al buscar actualizaciones siempre aparecía «No se puede conectar con GitHub» aunque hubiera conexión, y no se actualizaba solo."
+   ],
+   "fr": [
+    "Corrigé : sur certains ordinateurs, la recherche de mises à jour affichait toujours « GitHub est injoignable » malgré une connexion active, et les mises à jour automatiques ne se faisaient pas."
+   ],
+   "it": [
+    "Corretto: su alcuni computer la ricerca di aggiornamenti diceva sempre “GitHub non è raggiungibile” anche con la connessione attiva, e gli aggiornamenti automatici non partivano."
+   ],
+   "pt": [
+    "Corrigido: em alguns computadores, a busca por atualizações sempre dizia “Não foi possível acessar o GitHub” mesmo com internet, e a atualização automática não acontecia."
+   ],
+   "ru": [
+    "Исправлено: на некоторых компьютерах проверка обновлений всегда сообщала, что GitHub недоступен, хотя интернет работал, и автоматические обновления не устанавливались."
+   ],
+   "id": [
+    "Diperbaiki: di beberapa komputer, pemeriksaan pembaruan selalu menampilkan “Tidak bisa terhubung ke GitHub” meski internet tersambung, dan pembaruan otomatis tidak berjalan."
+   ],
+   "th": [
+    "แก้ปัญหาที่คอมพิวเตอร์บางเครื่องต่ออินเทอร์เน็ตได้ แต่ตอนตรวจหาอัปเดตกลับขึ้นว่าเชื่อมต่อ GitHub ไม่ได้ตลอด และไม่อัปเดตอัตโนมัติ"
+   ],
+   "vi": [
+    "Đã sửa lỗi: trên một số máy tính, dù có mạng nhưng khi kiểm tra cập nhật vẫn luôn báo không kết nối được GitHub và không tự động cập nhật."
+   ]
+  }
+ },
+ {
   "version": "1.11.1",
   "date": "2026-12-28",
   "text": {

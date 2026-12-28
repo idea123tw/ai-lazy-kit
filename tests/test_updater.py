@@ -1,4 +1,5 @@
 """「檢查更新」（updater.check_kit，#4）的每一種結果。不連網路、不換檔案。"""
+import ssl
 import unittest
 from unittest import mock
 
@@ -46,6 +47,30 @@ class CheckKitTest(Base):
     def test_daily_check_of_the_other_tools_is_not_pushed_back(self):
         self.check()
         self.assertNotIn("next_check", updater.load())
+
+
+class TlsTest(Base):
+    def test_expired_certificates_in_windows_are_left_out(self):
+        """Windows 裡過期的憑證不拿來用，不然 Python 會說 GitHub 的憑證過期；檢查本身不能關掉"""
+        old = {"notAfter": "Sep 15 16:00:00 2025 GMT"}
+        good = {"notAfter": "Jun  4 11:04:38 2099 GMT"}
+        store = mock.Mock()
+        store.get_ca_certs.side_effect = lambda binary_form=False: [b"old", b"good"] if binary_form else [old, good]
+        with mock.patch.object(ssl, "create_default_context", side_effect=[store, "ctx"]) as made:
+            self.assertEqual(updater.tls_context(), "ctx")
+        self.assertEqual(made.call_args.kwargs, {"cadata": b"good"})
+
+    def test_certificates_are_still_checked(self):
+        ctx = updater.tls_context()
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(ctx.check_hostname)
+
+    def test_log_says_the_real_reason(self):
+        kit = next(t for t in updater.TOOLS if t.key == "kit")
+        error = updater.urllib.error.URLError("certificate has expired")
+        with mock.patch.object(kit, "skip_reason", return_value="git"), mock.patch.object(kit, "latest", side_effect=error):
+            updater.check_kit(say=lambda m: None)
+        self.assertIn("certificate has expired", updater.LOG.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import time
@@ -169,9 +170,34 @@ def newer(latest: str, current: str) -> bool:
     return bool(a and b and a > b)
 
 
+def tls_context() -> ssl.SSLContext:
+    """連 GitHub、PyPI 用：照常檢查憑證，只是不拿 Windows 裡已經過期的憑證來用。
+    Windows 會留著過期的中繼憑證（例如 2025-09 到期的 ISRG Root X2），Python 挑到它就說憑證過期，
+    不會改用網站給的、還有效的同名那張；GitHub 2026-12-26 換憑證後，有這張的電腦就一直「連不上 GitHub」"""
+    ctx = ssl.create_default_context()
+    now = time.time()
+    good = []
+    for info, der in zip(ctx.get_ca_certs(), ctx.get_ca_certs(binary_form=True)):
+        try:
+            if ssl.cert_time_to_seconds(info["notAfter"]) > now:
+                good.append(der)
+        except (KeyError, ValueError):
+            good.append(der)  # 看不懂日期的留著，由 OpenSSL 判斷
+    return ssl.create_default_context(cadata=b"".join(good)) if good else ctx
+
+
+def _open(req, timeout: float):
+    return urllib.request.urlopen(req, timeout=timeout, context=tls_context())
+
+
+def _why(e: Exception) -> str:
+    """連不上的原因，寫進紀錄（URLError 真正的原因在 reason 裡）"""
+    return f"{type(e).__name__}: {getattr(e, 'reason', None) or e}"
+
+
 def pypi_latest(package: str) -> str:
     req = urllib.request.Request(f"https://pypi.org/pypi/{package}/json", headers={"User-Agent": "ai-lazy-kit-updater"})
-    with urllib.request.urlopen(req, timeout=15) as res:
+    with _open(req, 15) as res:
         return json.load(res)["info"]["version"]
 
 
@@ -442,7 +468,7 @@ class Kit(Tool):
             f"https://github.com/{self.REPO}/releases/download/"
         req = urllib.request.Request(api, headers={"User-Agent": "ai-lazy-kit-updater",
                                                    "Accept": "application/vnd.github+json"})
-        with urllib.request.urlopen(req, timeout=15) as res:
+        with _open(req, 15) as res:
             data = json.load(res)
         urls = {a.get("name"): a.get("browser_download_url", "") for a in data.get("assets", [])}
         zip_url, sha_url = urls.get(self.ASSET, ""), urls.get(self.ASSET + ".sha256", "")
@@ -453,7 +479,7 @@ class Kit(Tool):
     @staticmethod
     def _download(url: str, limit: int) -> bytes:
         req = urllib.request.Request(url, headers={"User-Agent": "ai-lazy-kit-updater"})
-        with urllib.request.urlopen(req, timeout=60) as res:
+        with _open(req, 60) as res:
             data = res.read(limit + 1)
         if len(data) > limit:
             raise ValueError("檔案太大")
@@ -611,6 +637,7 @@ def check_tool(tool: Tool, say=print) -> str:
         latest = tool.latest()
     except Exception as e:  # noqa: BLE001  沒網路、PyPI 或 GitHub 掛了
         tell(f"{tool.name}：連不上{tool.source}（可能沒有網路），之後再試（{type(e).__name__}）")
+        log(f"{tool.key}: 連不上的原因：{_why(e)}")
         return "retry"
     if not newer(latest, current):
         tell(f"{tool.name}：{current} 已經是最新版")
@@ -677,6 +704,7 @@ def check_kit(say=print) -> dict:
             latest = kit.latest()
         except Exception as e:  # noqa: BLE001
             say(f"連不上 GitHub（{type(e).__name__}）")
+            log(f"kit: 檢查更新連不上的原因：{_why(e)}")
             return {"state": "offline", "version": current}
         return {"state": "git", "version": latest} if newer(latest, current) else {"state": "latest", "version": current}
     kit.release = {}

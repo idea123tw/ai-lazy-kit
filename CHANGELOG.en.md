@@ -4,6 +4,10 @@
 
 What changed in each version. Installed copies update themselves. [All releases](https://github.com/idea123tw/ai-lazy-kit/releases) · [繁體中文](CHANGELOG.md)
 
+## 1.11.2 (2026-12-28)
+
+- Fixed: on some computers, checking for updates kept saying “Can’t reach GitHub” even with a working connection, and automatic updates never ran.
+
 ## 1.11.1 (2026-12-28)
 
 - A long “What's new” list no longer runs off the screen: it scrolls, and the “Close” button stays visible.
