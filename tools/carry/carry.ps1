@@ -33,9 +33,11 @@ $Prefix = 'ai-image-kit帶走_'
 
 $Items = @(
     @{ Base = '專案'; Path = 'img'; Note = '畫好的圖和影片（img/ 不上版）' }
-    @{ Base = '使用者資料夾'; Path = '.ai-chrome-state.json'; Note = '帳號的名字、停用、用量紀錄（只有編號、數字、時間，沒有登入資料）' }
+    @{ Base = '使用者資料夾'; Path = '.ai-chrome-state.json'; Note = '帳號的名字、停用、用量紀錄、登入的是哪個信箱（沒有密碼、沒有登入資料）' }
     @{ Base = '使用者資料夾'; Path = '.ai-image-kit\settings.json'; Note = '視窗選的語言' }
     @{ Base = '使用者資料夾'; Path = '.ai-image-kit\pins.txt'; Note = '確定能用的 gemini-webapi 版本（自動更新試用過的）' }
+    @{ Base = '使用者資料夾'; Path = '.gitconfig-idea123tw'; Note = '這個專案 commit、push 用的 GitHub 身分（沒有密碼，要用時才跟 gh 拿）' }
+    @{ Base = '使用者資料夾'; Path = '.claude\CLAUDE.md'; Note = 'Claude Code 的全域說明（哪個專案用哪個 GitHub 帳號）' }
     @{ Base = 'Claude記憶'; Path = ''; Note = 'Claude Code 對這個專案的記憶' }
 )
 
@@ -55,6 +57,27 @@ function Get-BaseDir([string]$Base) {
         'Claude記憶' { return Get-ClaudeMemoryDir }
     }
     throw "不認得的資料夾：$Base"
+}
+
+function Set-GitIdentity {
+    # 這個專案要用 .gitconfig-idea123tw 的身分：只在 .gitconfig 最後補上「看 origin 網址換身分」那一段，原本的內容不動。
+    # 沒有這段的話，commit 會用新電腦預設的名字和信箱，推上公開的 repo 就看得到
+    if (-not (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.gitconfig-idea123tw'))) { return }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Write-Host '還沒裝 Git：裝好之後再還原一次，才會設定 commit 用的身分' -ForegroundColor Yellow
+        return
+    }
+    $ErrorActionPreference = 'Continue'  # 5.1 在 Stop 底下，git 寫到 stderr 就會被當成錯誤
+    $want = '~/.gitconfig-idea123tw'
+    $key = 'includeIf.hasconfig:remote.*.url:https://*github.com/idea123tw/**.path'
+    if (@(git config --global --get-all $key 2>$null) -notcontains $want) {
+        git config --global --add $key $want
+        if ($LASTEXITCODE -eq 0) { Write-Host '已經在 .gitconfig 補上：origin 是 idea123tw 的專案，自動用 idea123tw 的身分' }
+    }
+    $mail = git -C $Root config user.email 2>$null
+    $right = git config --file (Join-Path $env:USERPROFILE '.gitconfig-idea123tw') user.email 2>$null
+    if ($mail -and $mail -eq $right) { Write-Host "這個專案 commit 用的信箱：$mail（對了）" -ForegroundColor Green }
+    else { Write-Host "★ 這個專案 commit 用的信箱是「$mail」，不是 idea123tw 的：先不要 commit，請 Claude 看一下（Git 要 2.36 以上）" -ForegroundColor Red }
 }
 
 function Get-Sha256([string]$Path) {
@@ -92,7 +115,7 @@ function Get-AccountLines([string]$StatePath, [int[]]$Numbers) {
         $any = $false
         foreach ($svc in @(@('muse', 'Muse'), @('gemini', 'Gemini'))) {
             $login = Get-Key (Get-Key $state.login $svc[0]) "$n"
-            $mark = if (-not $login) { '？' } elseif ($login.ok) { $any = $true; '✓' } else { '✗' }
+            $mark = if (-not $login) { '沒檢查過' } elseif ($login.ok) { $any = $true; '有登入' } else { '沒登入' }  # 黑色視窗印不出 ✓、✗
             $marks += "$($svc[1]) $mark"
         }
         $note = if (@($state.disabled) -contains $n) { '（停用中）' } elseif (-not $any) { '（用不到可以不登入）' } else { '' }
@@ -178,7 +201,7 @@ function Invoke-Pack {
         '          Claude記憶 → C:\Users\<你>\.claude\projects\<專案路徑把英數以外換成 - 的名稱>\memory'
         '之後的步驟（kit setup、每個帳號重新登入…）見 docs\換電腦.md。'
         ''
-        '★ 裡面有你畫的圖和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。'
+        '★ 裡面有你的圖、帳號的信箱、GitHub 身分和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。'
         ''
     )
     foreach ($g in ($packed | Group-Object Note)) {
@@ -226,7 +249,7 @@ function Invoke-Pack {
         $warn | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
     }
     Write-Host ''
-    Write-Host '★ 裡面有你畫的圖和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。' -ForegroundColor Yellow
+    Write-Host '★ 裡面有你的圖、帳號的信箱、GitHub 身分和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。' -ForegroundColor Yellow
 }
 
 function Find-Zip {
@@ -289,6 +312,7 @@ function Invoke-Restore {
     $label = if ($DryRun) { '預覽（沒有寫入）' } else { '還原完成' }
     Write-Host ("{0}：新增 {1}、覆蓋 {2}、內容一樣略過 {3}" -f $label, $stats['新增'], $stats['覆蓋'], $stats['相同']) -ForegroundColor Green
     if ($stats['覆蓋'] -gt 0 -and -not $DryRun) { Write-Host "被蓋掉的舊檔備份在：$backup" }
+    if (-not $DryRun) { Write-Host ''; Set-GitIdentity }
     Write-Host ''
     Write-Host '還要自己做的（Chrome 的登入狀態綁在舊電腦，搬不過來）：'
     Write-Host '  1. kit setup：裝 uv、muse-cli，建桌面的「AI 懶人包」圖示'
@@ -296,6 +320,7 @@ function Invoke-Restore {
     $acct | ForEach-Object { Write-Host "       $_" }
     Write-Host '  3. kit check：確認每個帳號都登入成功'
     Write-Host '  4. 別的專案也要畫圖的話：kit mcp setup'
+    Write-Host '  5. gh auth login：登入 GitHub 的 idea123tw（推送、發版要用）'
     Write-Host '  （詳細步驟見 docs\換電腦.md）'
 }
 
