@@ -52,7 +52,11 @@ def every_language(codes: list[str]) -> int:
         print(code, "截好了" if r.returncode == 0 else f"沒有截好：{(r.stdout + r.stderr)[-1500:]}", flush=True)
         return r.returncode
     with ThreadPoolExecutor(4) as pool:
-        return max(pool.map(one, enumerate(codes or CODES)))
+        failed = max(pool.map(one, enumerate(codes or CODES)))
+    if not failed and not codes:  # 全部的語言都截了才算跟上（release_check.py）
+        import release_check
+        release_check.record("readme")
+    return failed
 
 
 if sys.argv[1:2] == ["--readme"]:
@@ -77,6 +81,7 @@ import transcript  # noqa: E402
 ART = repo / "docs" / "設計稿" / "素材" / "圖"
 SECRET = [os.environ.get("USERNAME", "") or "x" * 40, os.environ.get("USERPROFILE", "") or "x" * 40, "AppData", "\\Temp", "@"]
 app.IMG = HOME / "img"
+app._version = lambda: ""  # 截圖不寫版本號：不然每次發版圖都舊了；也不會跳出更新歷程（#9）
 app.IMG.mkdir()
 now = time.time()
 go = threading.Event()
@@ -512,3 +517,7 @@ with sync_playwright() as pw:
 server.shutdown()
 shutil.rmtree(HOME, ignore_errors=True)
 print("截好了：", out)
+
+import release_check  # noqa: E402
+
+release_check.record("guide")

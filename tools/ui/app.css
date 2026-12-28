@@ -202,8 +202,15 @@ main { flex: 1; min-height: 0; overflow: hidden auto; }
 .about-head { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
 .about-head img { width: 64px; height: 64px; border-radius: 16px; flex: none; }
 .about-head h3, .about-head p { margin: 0; }
-.about-update { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 15px; }
+.about-update { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 15px; }
 .about-update .btn { flex: none; }
+.news { width: min(600px, calc(100% - 40px)); max-height: calc(100% - 32px); display: flex; flex-direction: column; }
+.news-list { overflow-y: auto; min-height: 0; margin: 0 -12px 0 0; padding-right: 12px; }
+.news-list section + section { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.news-list h4 { margin: 0; font-size: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.news-list ul { margin: 4px 0 0; padding-left: 22px; font-size: 16px; line-height: 1.6; }
+.news-list li + li { margin-top: 4px; }
+.news-now { font-size: 13px; font-weight: 700; color: var(--teal); background: var(--teal-soft); border-radius: 999px; padding: 2px 10px; }
 .about h4 { margin: 0 0 4px; font-size: 18px; }
 .about-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0; }
 .about .row { margin-top: 14px; }

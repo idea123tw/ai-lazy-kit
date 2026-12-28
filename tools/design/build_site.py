@@ -1,7 +1,7 @@
 """產生介紹網站（https://ai-lazy-kit.idea123.com.tw，#8），14 種語言各一頁。
 
 版面在 docs/site/page.html、site.css、site.js；字在 docs/site/text/<語言>.json。
-功能說明、示範內容、截圖跟 README 共用（docs/readme），分頁和按鈕的名字跟視窗共用（tools/ui/i18n），所以那邊改了網站會跟著改。
+功能說明、示範內容、截圖跟 README 共用（docs/readme），「更新了什麼」是更新歷程（tools/ui/changelog.json）最新的三版，分頁和按鈕的名字跟視窗共用（tools/ui/i18n），所以那邊改了網站會跟著改。
 
 用法：
   python tools/design/build_site.py --out <資料夾>     組出整個網站（不用裝別的東西；推到 main 後 Actions 會跑）
@@ -34,7 +34,9 @@ FONTS = {"zh-TW": "huninn.ttf", "zh-CN": "marker.ttf", "ja": "mplus.ttf", "ko": 
 LATIN = "nunito.ttf"
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(ROOT / "tools"))
 import build_readme  # noqa: E402
+import changelog  # noqa: E402
 
 CODES, ZH = build_readme.CODES, build_readme.BASE
 NAMES = dict(build_readme.LANGS)
@@ -92,6 +94,9 @@ def render(code: str) -> str:
           "doc": f"<h3>{html.escape(page[0])}</h3>{notes[0]}<div><table>{rows}</table></div>{''.join(notes[1:])}",
           "shots": "".join(f'<div class="shot" role="tabpanel" id="v{i}" aria-labelledby="w{i}"><p>{bold(rd[k])}</p><img src="{up}asset/{code}/{k}.webp" alt="" width="1100" height="720" loading="lazy"></div>'
                            for i, k in enumerate(SHOTS, 1)),
+          "log": url["log"],
+          "news": "".join(f"<details{' open' if i == 0 else ''}><summary><span>{e['version']} <small>{e['date']}</small></span></summary><ul>"
+                          + "".join(f"<li>{html.escape(x)}</li>" for x in e["items"]) + "</ul></details>" for i, e in enumerate(changelog.entries(code)[:3])),
           "faqs": "".join(f"<details{' open' if i == 1 else ''}><summary>{t[f'f{i}q']}</summary><p>{t[f'f{i}']}</p></details>" for i in range(1, 7))}
     return re.sub(r"\{\{(\w+)\}\}", lambda m: t[m[1]], (SRC / "page.html").read_text(encoding="utf-8"))
 

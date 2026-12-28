@@ -53,6 +53,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import changelog  # noqa: E402
 import i18n  # noqa: E402
 import ocr  # noqa: E402
 import projects  # noqa: E402
@@ -100,6 +101,7 @@ APP_PROFILE = HOME / "app-chrome"        # 視窗自己的 Chrome 身分
 APP_INFO = HOME / "app.json"             # 開著的那一個：port、通行碼（第二次點圖示時用）
 TOKEN_ENV = "AI_KIT_APP_TOKEN"          # 換成新版時，舊的把通行碼交給新的（不寫在指令上）
 LOOK_EVERY = 15                          # 幾秒看一次懶人包有沒有更新
+LOG = changelog.load()                   # 打開的時候讀：之後更新了，檔案裡的是下一版的
 APP_LOCK = HOME / "app.lock"             # 拿得到這個鎖＝現在沒有別的視窗程式在跑
 SPEAK_IN = HOME / "speak-input"          # 唸稿分頁打的長的字：先存成文字檔再交給 kit speak --text（7 天後刪掉）
 PORT = 47820                             # 先試這個 port（被占用就隨便挑一個空的）
@@ -461,6 +463,7 @@ class App:
         self.run = secrets.token_hex(4)          # 這一次執行的代號：畫面看到它變了，就知道換成新的程式了
         self.stale = False                       # 懶人包更新了，正在跑的是舊版（#2）
         self.disk = CODE                         # 上次看到硬碟上的是哪一版
+        self.news = self.unseen_news()          # 更新後還沒看過這一版改了什麼（#9）：上次看到哪一版；看過了是 None
         self.update: dict = {}                   # 「檢查更新」（#4）：{"state": checking／updated／latest…, "version"}
         self.restarting = threading.Lock()
         self.chrome: subprocess.Popen | None = None
@@ -620,6 +623,25 @@ class App:
             return live
         return cached
 
+    # ----- 更新歷程（#9） -----
+
+    def unseen_news(self) -> str | None:
+        """更新後第一次打開：上次看到哪一版（以前沒有記，是空字串）；不用跳出來是 None"""
+        seen = i18n.load_settings().get("news_seen")
+        if not isinstance(seen, str):
+            seen = ""
+        if not seen and not accounts():  # 第一次用懶人包的人：不是更新，不用說改了什麼
+            self.save_seen()
+            return None
+        return seen if changelog.newer(i18n.SOURCE, seen, _version(), LOG) else None
+
+    @staticmethod
+    def save_seen() -> None:
+        try:
+            i18n.save_setting("news_seen", _version())
+        except OSError:
+            pass  # 沒存到：下次打開再說一次
+
     def snapshot(self) -> dict:
         state, now = load_state(), time.time()
         found, off = accounts(), disabled(state)
@@ -660,7 +682,7 @@ class App:
             refreshing = bool(self.queue or self.busy)
             notices = list(self.notices)
         return {"title": T("app.title"), "lang": i18n.current(), "lang_setting": i18n.setting(), "langs": i18n.LANGS,
-                "version": _version(), "windows": windows_version(), "accounts": rows, "run": self.run,
+                "version": _version(), "news": self.news is not None, "windows": windows_version(), "accounts": rows, "run": self.run,
                 "update": self.update, "stale": "" if not self.stale else "busy" if self.occupied() else "ready", "max": MAX_ACCOUNTS,
                 "can_add": next_free() is not None, "refreshing": refreshing,
                 "updated": when_mark(min(fresh), "a") if fresh else "", "flow": flow,
@@ -2083,6 +2105,13 @@ class App:
             if value != "auto" and value not in i18n.CODES:
                 return {"ok": False, "error": T("err.bad_lang")}
             return {"ok": True, "lang": i18n.choose(value)}
+        if path == "/api/news":  # 更新歷程（#9）
+            return {"ok": True, "new": changelog.newer(i18n.current(), self.news or "", _version(), LOG) if self.news is not None else [],
+                    "all": changelog.entries(i18n.current(), LOG)}
+        if path == "/api/news/seen":
+            self.news = None
+            self.save_seen()
+            return {"ok": True}
         if path == "/api/update":
             return self.check_update()
         if path == "/api/restart":

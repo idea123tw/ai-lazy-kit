@@ -17,6 +17,8 @@ on:
       - "docs/site/**"
       - "docs/readme/**"
       - "tools/ui/i18n/**"
+      - "tools/ui/changelog.json"
+      - "tools/changelog.py"
       - "docs/設計稿/**"
       - "docs/art-style.md"
       - "tools/design/**"

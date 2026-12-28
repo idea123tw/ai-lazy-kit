@@ -94,17 +94,21 @@ def setting() -> str:
     return value if value in CODES else "auto"
 
 
+def save_setting(key: str, value) -> None:
+    data = load_settings()
+    data[key] = value
+    HOME.mkdir(parents=True, exist_ok=True)
+    tmp = SETTINGS.with_name(SETTINGS.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, SETTINGS)
+
+
 def choose(value: str) -> str:
     """換語言（"auto" 或代碼），記進 settings.json；回傳實際用的語言"""
     global _current
     if value != "auto" and value not in CODES:
         raise ValueError(value)
-    data = load_settings()
-    data["lang"] = value
-    HOME.mkdir(parents=True, exist_ok=True)
-    tmp = SETTINGS.with_name(SETTINGS.name + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, SETTINGS)
+    save_setting("lang", value)
     _current = system_lang() if value == "auto" else value
     return _current
 

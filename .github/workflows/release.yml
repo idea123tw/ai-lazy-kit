@@ -2,11 +2,12 @@
 # 使用者的懶人包每天會看一次 releases/latest，有新版就下載、比對 SHA-256、試跑過才換（tools/updater.py 的 Kit）。
 #
 # 發版步驟：
-#   1. 改 VERSION（例如 1.1.1），commit
-#   2. git tag v1.1.1 && git push origin main v1.1.1
+#   1. 改 VERSION（例如 1.1.1），在 tools/ui/changelog.json 最上面寫這一版改了什麼（14 種語言），執行 build_changelog.py
+#   2. 畫面有改：重截 README、使用說明的圖（readme_shots.py）、改設計稿；python tools/design/release_check.py 說「可以發版」才 commit
+#   3. git tag v1.1.1 && git push origin main v1.1.1
 # 給人下載的免安裝版 ai-lazy-kit-windows.zip 由 windows.yml 打包、打開試過，沒過就不發版。
 # VERSION 跟 tag 不一樣時，這裡會失敗、不發版。
-# 發版說明：上一個 tag 到這個 tag 之間、有改到 zip 內容的 commit 標題（直接在 main 上 commit，不靠 PR；「發版」開頭的不列）。
+# 發版說明：tools/ui/changelog.json 裡這一版寫的（#9）。沒寫、或截圖和設計稿沒跟上畫面，就不發版。
 name: release
 
 on:
@@ -37,6 +38,9 @@ jobs:
             exit 1
           fi
 
+      - name: 更新歷程寫了、截圖和設計稿跟得上現在的畫面
+        run: python3 tools/design/release_check.py
+
       - name: 打包（解壓縮後直接看到 README.md，跟以前的 zip 一樣）
         run: |
           mkdir -p dist
@@ -54,10 +58,7 @@ jobs:
       - name: 這一版改了什麼
         run: |
           prev="$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)"
-          changes="$(git log --no-merges --invert-grep --grep='^發版' --format='- %s' "${prev:+$prev..}$GITHUB_REF_NAME" \
-            -- . ':!docs' ':!tests' ':!.github' ':!tools/design' ':!tools/design_publish_check.py' \
-            ':!tools/carry' ':!.gitignore' ':!打包帶走.bat' ':!還原帶走的檔案.bat' ':!.gitattributes')"
-          [ -n "$changes" ] || changes="- 小修正"
+          changes="$(python3 tools/design/build_changelog.py --notes "${GITHUB_REF_NAME#v}")"
           {
             echo "## 這一版改了什麼"
             echo

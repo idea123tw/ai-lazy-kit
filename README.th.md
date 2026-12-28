@@ -85,6 +85,7 @@
 
 - [คู่มือการใช้งาน (ภาษาอังกฤษ)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): ติดตั้งทีละขั้น วิธีใช้แต่ละความสามารถ การใช้จากโปรเจกต์อื่น
 - [คำถามที่พบบ่อย (ภาษาอังกฤษ)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): ข้อความแปลก ๆ ปัญหาการเข้าสู่ระบบหรือการติดตั้ง
+- [มีอะไรใหม่](https://github.com/idea123tw/ai-lazy-kit/blob/main/CHANGELOG.en.md): สิ่งที่เปลี่ยนในแต่ละเวอร์ชัน (ภาษาอังกฤษ)
 - [หลักการทำงาน (ภาษาอังกฤษ)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): แต่ละโปรแกรมทำอะไร ทำไมต้องแยก Chrome และมีความเสี่ยงอะไร
 - [ความเป็นส่วนตัวและการลงลายเซ็นโค้ด (Code signing policy)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (ภาษาอังกฤษ): โปรแกรมเชื่อมต่อกับที่ใดบ้าง และไฟล์โปรแกรมสร้างขึ้นอย่างไร
 

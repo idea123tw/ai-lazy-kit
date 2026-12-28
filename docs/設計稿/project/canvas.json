@@ -356,7 +356,7 @@
    "x": 2440,
    "y": -1300,
    "w": 1140,
-   "h": 1007,
+   "h": 1033,
    "title": "#4 關於：檢查更新",
    "page": "ui"
   },
@@ -367,6 +367,22 @@
    "h": 969,
    "title": "#7 Muse 的額外符元",
    "page": "accounts"
+  },
+  "n38_news_popup.dc.html": {
+   "x": 3660,
+   "y": -1300,
+   "w": 1140,
+   "h": 995,
+   "title": "#9 更新後：這次改了這些",
+   "page": "ui"
+  },
+  "n39_news_all.dc.html": {
+   "x": 4880,
+   "y": -1300,
+   "w": 1140,
+   "h": 944,
+   "title": "#9 更新歷程",
+   "page": "ui"
   }
  },
  "order": [
@@ -408,7 +424,9 @@
   "n34_updated.dc.html",
   "n35_real_left.dc.html",
   "n36_check_update.dc.html",
-  "n37_extra_tokens.dc.html"
+  "n37_extra_tokens.dc.html",
+  "n38_news_popup.dc.html",
+  "n39_news_all.dc.html"
  ],
  "notes": {},
  "designSystems": []

@@ -5,6 +5,7 @@
 docs export-ignore
 # 其他語言的 README 在 GitHub 上看就好，不放進使用者的資料夾
 README.*.md export-ignore
+CHANGELOG.en.md export-ignore
 tools/design export-ignore
 tools/design_publish_check.py export-ignore
 tests export-ignore

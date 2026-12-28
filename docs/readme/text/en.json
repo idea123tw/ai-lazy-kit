@@ -36,6 +36,7 @@
 "more_h": "Learn more",
 "more_guide": "[User guide]({guide}): step-by-step setup, how to use each feature, using it from other projects",
 "more_faq": "[FAQ]({faq}): strange messages, sign-in problems, installation problems",
+"more_log": "[What's new]({log}): what changed in each version",
 "more_how": "[How it works]({how}): what each program does, why there is a separate Chrome, what the risks are",
 "more_sign": "[Privacy and Code signing policy]({sign}): what it connects to and how the program file is built",
 "help_h": "Help make it better",

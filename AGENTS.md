@@ -370,7 +370,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 5. ❌ 不要自己跑 `uv tool install`、`pip install` 升級或降級這兩個工具，也不要自己下載 zip 蓋掉懶人包，一律用 `kit update`（它會先試用、壞了會退回）。
    使用者的懶人包很舊、`kit update` 說沒有這個指令：請他重新下載一次 <https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zip>（`img/` 的圖先搬出來），之後就會自動更新。
    `kit update` 之後說「找不到 muse-cli」→ 執行 `kit setup`。
-6. 使用者問「更新了什麼」：讀 `%USERPROFILE%\.ai-image-kit\update.log`（只有版本、時間和結果）。
+6. 使用者問「更新了什麼」：讀懶人包資料夾的 `CHANGELOG.md`（每一版改了什麼），用白話說這次的重點。視窗更新後第一次打開也會自己跳出來，
+   之後在右上角「關於」→「更新歷程」隨時可以看。什麼時候更新的、有沒有成功，看 `%USERPROFILE%\.ai-image-kit\update.log`。
    確定能用的 gemini-webapi 版本記在同一個資料夾的 `pins.txt`，不要改它、也不要刪掉這個資料夾。
 
 ## 其他指令

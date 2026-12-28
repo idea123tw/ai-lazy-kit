@@ -35,6 +35,8 @@ const ui = {
   copied: "",            // 剛複製好的逐字稿路徑（按鈕字改成「複製好了」）
   langs: false,          // 語言選單開著
   about: false,          // 「關於」開著
+  news: "",              // 更新歷程（#9）：new＝更新後跳出來的「這次改了這些」、all＝全部
+  log: null,             // 更新歷程的內容 {new: [...], all: [...]}
   speakers: true,        // 轉好之後標出說話的人（#1）
   pop: null,             // 點了一句前面的名字：{path, line, name, x, y, scope}
   renaming: null,        // 右邊「說話的人」正在改名字：{path, name}
@@ -218,6 +220,40 @@ function aboutDialog() {
         h("button", { class: "btn primary", text: t("common.close"), "data-autofocus": true, onclick: close }))));
 }
 
+// 更新歷程（#9）：更新後第一次打開自己跳出來；「關於」隨時可以看全部
+async function openNews(which) {
+  try { ui.log = await api("/api/news", {}); } catch (e) { return; }
+  const list = ui.log[which] || [];
+  if (!list.length) return;
+  Object.assign(ui, { news: which, about: false });
+  draw(true);
+}
+function closeNews() {
+  ui.news = "";
+  if (S.news) { S.news = false; api("/api/news/seen", {}).catch(() => {}); }
+  draw(true);
+}
+let newsAsked = false;
+function offerNews() {  // 正在做別的（登入、開著別的對話框）就先不要跳出來，等一下再說
+  if (newsAsked || !S || !S.news || S.flow || S.blocked || !S.accounts.length || ui.composing
+      || ui.about || ui.confirm || ui.viewer || ui.tview || ui.stopAsk || ui.fix || ui.pop || ui.langs || ui.editing !== null) return;
+  newsAsked = true;
+  openNews("new");
+}
+function newsDialog() {
+  const fresh = ui.news === "new";
+  const title = fresh ? t("news.updated") : t("news.button");
+  return h("div", { class: "overlay", onclick: (e) => { if (e.target.classList.contains("overlay")) closeNews(); } },
+    h("div", { class: "dialog news", role: "dialog", "aria-modal": "true", "aria-label": title },
+      h("h3", { text: title }),
+      h("div", { class: "news-list", tabindex: "0", "data-scroll": `news-${ui.news}` }, ui.log[ui.news].map((e) => h("section", {},
+        h("h4", {}, e.version, h("span", { class: "ver", text: e.date }),
+          !fresh && e.version === S.version ? h("span", { class: "news-now", text: t("news.now") }) : null),
+        h("ul", {}, e.items.map((x) => h("li", { text: x })))))),
+      h("div", { class: "row" }, fresh ? h("button", { class: "btn", text: t("news.all"), onclick: () => openNews("all") }) : null,
+        h("button", { class: "btn primary", text: t("common.close"), "data-autofocus": true, onclick: closeNews }))));
+}
+
 // 「檢查更新」（#4）：平常每天自己看一次，這裡可以馬上看
 function updateRow() {
   const u = S.update || {};
@@ -233,6 +269,7 @@ function updateRow() {
     : u.state === "held" ? t("update.held", v) : u.state === "offline" ? t("update.offline")
       : u.state === "busy" ? t("update.busy") : u.state === "updated" ? t("stale.title") : u.state ? t("update.later") : "";
   return row(h("button", { class: "btn small", text: t("update.check"), disabled: ui.busy, onclick: () => act("/api/update") }),
+    h("button", { class: "btn small", text: t("news.button"), onclick: () => openNews("all") }),
     said ? h("span", { text: said }) : null);
 }
 
@@ -335,6 +372,7 @@ async function setState(next) {
     ui.labDone = lab.started;
     if (ui.texts[lab.path]) loadText(lab.path, true);
   }
+  offerNews();
 }
 
 async function refreshNow() {
@@ -379,6 +417,7 @@ window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", ""));
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (ui.langs) { ui.langs = false; draw(true); }
+  else if (ui.news) closeNews();
   else if (ui.about) { ui.about = false; draw(true); }
   else if (ui.fix) { ui.fix = null; draw(true); }
   else if (ui.pop) { ui.pop = null; draw(true); }
@@ -423,7 +462,7 @@ function draw(force) {
   if (!force && selectingText()) return;  // 正在選逐字稿的字：不要重畫（選好的字會不見）
   const key = JSON.stringify([S && { ...S, now: 0 }, ui.menu, ui.editing, ui.confirm, ui.banner, ui.busy, ui.gone, ui.swapping, ui.tab,
     ui.shape, ui.service, ui.count, ui.speed, ui.viewer && ui.viewer.name, ui.pick, ui.detail, ui.converting,
-    ui.tview && ui.tview.path, ui.textsVer, ui.stopAsk, ui.copied, ui.langs, ui.about, lang, ui.speakers, ui.pop, ui.renaming,
+    ui.tview && ui.tview.path, ui.textsVer, ui.stopAsk, ui.copied, ui.langs, ui.about, ui.news, lang, ui.speakers, ui.pop, ui.renaming,
     ui.fix && [ui.fix.count, ui.fix.spots, !ui.drafts["fix-to"], ui.drafts["fix-to"] === ui.drafts["fix-find"]]]);  // 「全部換掉」能不能按
   if (!force && key === lastKey) return;
   lastKey = key;
@@ -475,8 +514,10 @@ function draw(force) {
   if (ui.fix) screen += "-fix";
   if (ui.langs) screen += "-langs";
   if (ui.about) screen += "-about";
+  if (ui.news) screen += `-news-${ui.news}`;
   main.replaceChildren(page);
-  if (ui.about) layer.append(aboutDialog());
+  if (ui.news) layer.append(newsDialog());
+  else if (ui.about) layer.append(aboutDialog());
   else if (ui.confirm) layer.append(confirmDialog());
   else if (ui.viewer) layer.append(viewerEl());
   else if (ui.tview) layer.append(transcriptViewer());

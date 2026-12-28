@@ -85,6 +85,7 @@ Text einfügen und eine mp3 erhalten. Lange Texte werden aufgeteilt, von mehrere
 
 - [Anleitung (Englisch)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): Einrichtung Schritt für Schritt, alle Funktionen, Nutzung aus anderen Projekten
 - [Häufige Fragen (Englisch)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): seltsame Meldungen, Probleme bei Anmeldung oder Installation
+- [Neuigkeiten](https://github.com/idea123tw/ai-lazy-kit/blob/main/CHANGELOG.en.md): was sich in jeder Version geändert hat (Englisch)
 - [So funktioniert es (Englisch)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): was jedes Programm tut, warum ein eigenes Chrome, welche Risiken es gibt
 - [Datenschutz und Codesignatur (Code signing policy)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (Englisch): womit es sich verbindet und wie die Programmdatei entsteht
 

@@ -85,6 +85,7 @@
 
 - [Руководство (на английском)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md): пошаговая установка, работа с каждой функцией, использование из других проектов
 - [Частые вопросы (на английском)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md): непонятные сообщения, проблемы со входом и установкой
+- [Что нового](https://github.com/idea123tw/ai-lazy-kit/blob/main/CHANGELOG.en.md): изменения в каждой версии (на английском)
 - [Как это устроено (на английском)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md): что делает каждая программа, зачем отдельный Chrome и какие есть риски
 - [Конфиденциальность и подпись кода (Code signing policy)](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md) (на английском): куда подключается программа и как она собирается
 

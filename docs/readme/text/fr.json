@@ -36,6 +36,7 @@
 "more_h": "En savoir plus",
 "more_guide": "[Guide d’utilisation (en anglais)]({guide}) : installation pas à pas, chaque fonction, utilisation depuis d’autres projets",
 "more_faq": "[Questions fréquentes (en anglais)]({faq}) : messages étranges, problèmes de connexion ou d’installation",
+"more_log": "[Nouveautés]({log}) : les changements de chaque version (en anglais)",
 "more_how": "[Fonctionnement (en anglais)]({how}) : le rôle de chaque programme, pourquoi un Chrome à part, les risques",
 "more_sign": "[Confidentialité et signature du code (Code signing policy)]({sign}) (en anglais) : à quoi il se connecte et comment le programme est créé",
 "help_h": "Aidez à l’améliorer",

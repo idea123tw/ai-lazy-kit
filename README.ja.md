@@ -85,6 +85,7 @@ https://github.com/idea123tw/ai-lazy-kit/releases/latest/download/ai-lazy-kit.zi
 
 - [使い方（英語）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/guide.en.md)：手順ごとのセットアップ、各機能の使い方、ほかのプロジェクトでの利用
 - [よくある質問（英語）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/faq.en.md)：見慣れないメッセージ、ログインやインストールの問題
+- [更新履歴](https://github.com/idea123tw/ai-lazy-kit/blob/main/CHANGELOG.en.md)：各バージョンの変更点（英語）
 - [しくみ（英語）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/how-it-works.en.md)：各プログラムの役割、専用 Chrome の理由、リスク
 - [プライバシーとコード署名（Code signing policy）](https://github.com/idea123tw/ai-lazy-kit/blob/main/docs/code-signing.md)（英語）：どこに接続するか、実行ファイルの作り方
 

@@ -1,0 +1,284 @@
+[
+ {
+  "version": "1.11.0",
+  "date": "2026-12-28",
+  "text": {
+   "zh-TW": [
+    "視窗多了「更新歷程」：更新後第一次打開，會跳出這次改了什麼；之後在右上角的「關於」隨時可以看。",
+    "GitHub 和介紹網站也看得到每一版改了什麼。"
+   ],
+   "zh-CN": [
+    "窗口多了「更新记录」：更新后第一次打开，会弹出这次改了什么；之后在右上角的「关于」随时可以看。",
+    "GitHub 和介绍网站也看得到每一版改了什么。"
+   ],
+   "en": [
+    "New “What's new” window: it opens once after each update to show what changed. You can always find it under “About” in the top right.",
+    "What changed in each version is now on GitHub and the website too."
+   ],
+   "ja": [
+    "「更新履歴」を追加しました。更新後に初めて開いたとき、変更点が表示されます。右上の「このアプリについて」からいつでも見られます。",
+    "各バージョンの変更点は、GitHub と紹介サイトでも見られます。"
+   ],
+   "ko": [
+    "「업데이트 내역」 창이 생겼습니다. 업데이트 후 처음 열면 바뀐 점을 보여 주고, 오른쪽 위 「정보」에서 언제든 볼 수 있습니다.",
+    "버전마다 바뀐 점을 GitHub와 소개 사이트에서도 볼 수 있습니다."
+   ],
+   "de": [
+    "Neu: „Neuigkeiten“ zeigt nach jedem Update einmal, was sich geändert hat. Jederzeit zu finden oben rechts unter „Info“.",
+    "Die Änderungen jeder Version stehen jetzt auch auf GitHub und auf der Website."
+   ],
+   "es": [
+    "Nueva ventana «Novedades»: se abre una vez tras cada actualización para mostrar los cambios. Siempre la tienes en «Acerca de», arriba a la derecha.",
+    "Los cambios de cada versión también están en GitHub y en el sitio web."
+   ],
+   "fr": [
+    "Nouvelle fenêtre « Nouveautés » : elle s'ouvre une fois après chaque mise à jour pour montrer les changements. Elle reste accessible dans « À propos », en haut à droite.",
+    "Les changements de chaque version sont aussi sur GitHub et sur le site."
+   ],
+   "it": [
+    "Nuova finestra «Novità»: si apre una volta dopo ogni aggiornamento per mostrare le modifiche. La trovi sempre in «Informazioni», in alto a destra.",
+    "Le modifiche di ogni versione sono ora anche su GitHub e sul sito."
+   ],
+   "pt": [
+    "Nova janela “Novidades”: abre uma vez após cada atualização para mostrar o que mudou. Você também a encontra em “Sobre”, no canto superior direito.",
+    "As mudanças de cada versão também estão no GitHub e no site."
+   ],
+   "ru": [
+    "Новое окно «Что нового»: один раз открывается после каждого обновления и показывает, что изменилось. Его всегда можно найти в разделе «О программе» справа вверху.",
+    "Изменения каждой версии теперь есть и на GitHub, и на сайте."
+   ],
+   "id": [
+    "Jendela baru “Yang baru”: terbuka sekali setelah setiap pembaruan untuk menunjukkan perubahannya. Selalu bisa dilihat di “Tentang” di kanan atas.",
+    "Perubahan setiap versi kini juga ada di GitHub dan situs web."
+   ],
+   "th": [
+    "เพิ่มหน้าต่าง “มีอะไรใหม่”: จะเปิดขึ้นหนึ่งครั้งหลังอัปเดตเพื่อบอกว่ามีอะไรเปลี่ยน และดูได้ทุกเมื่อที่ “เกี่ยวกับ” มุมขวาบน",
+    "ดูการเปลี่ยนแปลงของแต่ละเวอร์ชันได้บน GitHub และเว็บไซต์ด้วย"
+   ],
+   "vi": [
+    "Có thêm cửa sổ “Có gì mới”: mở một lần sau mỗi bản cập nhật để cho biết có gì thay đổi. Bạn luôn có thể xem lại trong “Giới thiệu” ở góc trên bên phải.",
+    "Thay đổi của từng phiên bản cũng có trên GitHub và trang web."
+   ]
+  }
+ },
+ {
+  "version": "1.10.3",
+  "date": "2026-12-28",
+  "text": {
+   "zh-TW": [
+    "點桌面圖示，視窗會直接跳到最前面，不會只在工作列閃。"
+   ],
+   "zh-CN": [
+    "点桌面图标，窗口会直接跳到最前面，不会只在任务栏闪。"
+   ],
+   "en": [
+    "Clicking the desktop icon now brings the window straight to the front instead of just flashing in the taskbar."
+   ],
+   "ja": [
+    "デスクトップのアイコンをクリックすると、タスクバーで点滅するだけでなく、ウィンドウがすぐ一番前に出ます。"
+   ],
+   "ko": [
+    "바탕 화면 아이콘을 클릭하면 작업 표시줄에서 깜빡이기만 하지 않고 창이 바로 맨 앞에 나옵니다."
+   ],
+   "de": [
+    "Ein Klick auf das Desktop-Symbol holt das Fenster direkt nach vorn, statt nur in der Taskleiste zu blinken."
+   ],
+   "es": [
+    "Al hacer clic en el icono del escritorio, la ventana pasa directamente al frente en lugar de solo parpadear en la barra de tareas."
+   ],
+   "fr": [
+    "Un clic sur l'icône du bureau place directement la fenêtre au premier plan, au lieu de seulement clignoter dans la barre des tâches."
+   ],
+   "it": [
+    "Facendo clic sull'icona del desktop, la finestra passa subito in primo piano invece di lampeggiare soltanto nella barra delle applicazioni."
+   ],
+   "pt": [
+    "Ao clicar no ícone da área de trabalho, a janela vem direto para a frente, em vez de só piscar na barra de tarefas."
+   ],
+   "ru": [
+    "По щелчку на значке рабочего стола окно сразу выходит на передний план, а не только мигает на панели задач."
+   ],
+   "id": [
+    "Mengeklik ikon desktop kini langsung menampilkan jendela di paling depan, tidak hanya berkedip di bilah tugas."
+   ],
+   "th": [
+    "คลิกไอคอนบนเดสก์ท็อปแล้วหน้าต่างจะขึ้นมาอยู่หน้าสุดทันที ไม่ใช่แค่กะพริบที่แถบงาน"
+   ],
+   "vi": [
+    "Nhấp vào biểu tượng trên màn hình, cửa sổ sẽ hiện ngay lên trước thay vì chỉ nhấp nháy trên thanh tác vụ."
+   ]
+  }
+ },
+ {
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "text": {
+   "zh-TW": [
+    "明明沒有登出，卻一直叫人重新登入：修好了。只是暫時不能用的時候，會說等一下再試。",
+    "留在背景、看不到的 Chrome 會自己關掉，不會再說「視窗還開著」。",
+    "Chrome 沒有回應時會換下一個帳號，不會整個停掉。"
+   ],
+   "zh-CN": [
+    "明明没有登出，却一直叫人重新登录：修好了。只是暂时不能用的时候，会说等一下再试。",
+    "留在后台、看不到的 Chrome 会自己关掉，不会再说「窗口还开着」。",
+    "Chrome 没有响应时会换下一个账号，不会整个停掉。"
+   ],
+   "en": [
+    "Fixed being asked to sign in again when you were still signed in. If an account is only unavailable for a moment, it now says to try again shortly.",
+    "Hidden Chrome processes left in the background are closed automatically, so you no longer see “the window is still open”.",
+    "If Chrome doesn't respond, the next account is used instead of stopping."
+   ],
+   "ja": [
+    "ログアウトしていないのに再ログインを求められる問題を直しました。一時的に使えないだけのときは、少し待つよう案内します。",
+    "バックグラウンドに残った見えない Chrome は自動で閉じます。「ウィンドウが開いたまま」とは表示されなくなりました。",
+    "Chrome が応答しないときは、止まらずに次のアカウントを使います。"
+   ],
+   "ko": [
+    "로그아웃하지 않았는데 다시 로그인하라고 하던 문제를 고쳤습니다. 잠시 사용할 수 없을 때는 조금 뒤에 다시 시도하라고 안내합니다.",
+    "백그라운드에 남은 보이지 않는 Chrome을 자동으로 닫아, 더 이상 ‘창이 열려 있다’고 나오지 않습니다.",
+    "Chrome이 응답하지 않으면 멈추지 않고 다음 계정을 사용합니다."
+   ],
+   "de": [
+    "Behoben: Aufforderung zur erneuten Anmeldung, obwohl man noch angemeldet war. Ist ein Konto nur kurz nicht verfügbar, heißt es jetzt, man solle es gleich noch einmal versuchen.",
+    "Unsichtbare Chrome-Prozesse im Hintergrund werden automatisch geschlossen; die Meldung, das Fenster sei noch offen, erscheint dadurch nicht mehr.",
+    "Reagiert Chrome nicht, wird das nächste Konto verwendet, statt abzubrechen."
+   ],
+   "es": [
+    "Corregido: se pedía iniciar sesión de nuevo aunque la sesión seguía activa. Si una cuenta solo no está disponible por un momento, ahora se indica que lo intentes en breve.",
+    "Los procesos ocultos de Chrome que quedaban en segundo plano se cierran solos; ya no aparece que la ventana sigue abierta.",
+    "Si Chrome no responde, se usa la siguiente cuenta en lugar de detenerse."
+   ],
+   "fr": [
+    "Corrigé : on demandait de se reconnecter alors que la connexion était toujours active. Si un compte est seulement indisponible un instant, on propose maintenant de réessayer un peu plus tard.",
+    "Les Chrome invisibles restés en arrière-plan se ferment tout seuls ; le message « la fenêtre est encore ouverte » n'apparaît plus à tort.",
+    "Si Chrome ne répond pas, le compte suivant est utilisé au lieu de tout arrêter."
+   ],
+   "it": [
+    "Risolto: veniva chiesto di accedere di nuovo anche se l'accesso era ancora valido. Se un account è solo momentaneamente non disponibile, ora viene detto di riprovare tra poco.",
+    "I processi Chrome nascosti rimasti in background si chiudono da soli; non compare più che la finestra è ancora aperta.",
+    "Se Chrome non risponde, si usa l'account successivo invece di fermarsi."
+   ],
+   "pt": [
+    "Corrigido: pedia para entrar de novo mesmo com o login ainda ativo. Se uma conta só estiver indisponível por um momento, agora a orientação é tentar de novo em breve.",
+    "Processos ocultos do Chrome que ficavam em segundo plano são fechados sozinhos; não aparece mais que a janela ainda está aberta.",
+    "Se o Chrome não responder, a próxima conta é usada, em vez de parar tudo."
+   ],
+   "ru": [
+    "Исправлено: программа просила войти заново, хотя вход ещё действовал. Если аккаунт недоступен лишь временно, теперь предлагается повторить чуть позже.",
+    "Невидимые процессы Chrome, оставшиеся в фоне, закрываются сами, и сообщение о том, что окно ещё открыто, больше не появляется зря.",
+    "Если Chrome не отвечает, используется следующий аккаунт, а работа не прерывается."
+   ],
+   "id": [
+    "Diperbaiki: diminta login lagi padahal masih login. Jika akun hanya sementara tidak bisa dipakai, kini diminta mencoba lagi sebentar lagi.",
+    "Proses Chrome tersembunyi yang tertinggal di latar belakang ditutup otomatis, sehingga tidak lagi muncul pesan bahwa jendela masih terbuka.",
+    "Jika Chrome tidak merespons, akun berikutnya dipakai, bukan berhenti."
+   ],
+   "th": [
+    "แก้ปัญหาที่ให้เข้าสู่ระบบใหม่ทั้งที่ยังเข้าสู่ระบบอยู่ ถ้าบัญชีแค่ใช้ไม่ได้ชั่วคราว จะบอกให้รอสักครู่แล้วลองใหม่",
+    "Chrome ที่มองไม่เห็นซึ่งค้างอยู่เบื้องหลังจะถูกปิดเอง จึงไม่ขึ้นว่าหน้าต่างยังเปิดอยู่อีก",
+    "ถ้า Chrome ไม่ตอบสนอง จะเปลี่ยนไปใช้บัญชีถัดไปแทนที่จะหยุดทั้งหมด"
+   ],
+   "vi": [
+    "Đã sửa lỗi yêu cầu đăng nhập lại dù vẫn đang đăng nhập. Nếu tài khoản chỉ tạm thời chưa dùng được, giờ sẽ báo thử lại sau ít phút.",
+    "Các Chrome ẩn còn sót lại chạy nền sẽ tự đóng, không còn báo nhầm rằng cửa sổ vẫn đang mở.",
+    "Nếu Chrome không phản hồi, tài khoản tiếp theo sẽ được dùng thay vì dừng hẳn."
+   ]
+  }
+ },
+ {
+  "version": "1.10.1",
+  "date": "2026-12-26",
+  "text": {
+   "zh-TW": [
+    "看得到 Muse 的額外符元；每週的用完、還有額外的帳號會繼續用，不再當成用完。"
+   ],
+   "en": [
+    "Shows Muse's extra tokens. Accounts that have used up the weekly amount but still have extra tokens keep working."
+   ]
+  }
+ },
+ {
+  "version": "1.10.0",
+  "date": "2026-12-26",
+  "text": {
+   "zh-TW": [
+    "免安裝版：下載、解壓縮，點兩下 AI-Lazy-Kit 就能用。",
+    "英文、日文這類不是中文的 Windows 也會有桌面圖示了。",
+    "視窗放一段時間不會再變成「這個視窗已經沒有在用了」；短暫斷線會自己恢復。"
+   ],
+   "en": [
+    "No-install version: download, unzip, and double-click AI-Lazy-Kit.",
+    "The desktop icon is now created on non-Chinese versions of Windows too.",
+    "The window no longer stops working after being left open for a while, and recovers from short disconnections."
+   ]
+  }
+ },
+ {
+  "version": "1.9.3",
+  "date": "2026-12-26",
+  "text": {
+   "zh-TW": [
+    "「關於」多了「檢查更新」按鈕和教學影片：有新版馬上試用、換好。",
+    "帳號的用量、登入紀錄偶爾沒存到：修好了。"
+   ],
+   "en": [
+    "“About” now has a “Check for updates” button and the tutorial video.",
+    "Fixed usage and sign-in records occasionally not being saved."
+   ]
+  }
+ },
+ {
+  "version": "1.9.2",
+  "date": "2026-12-26",
+  "text": {
+   "zh-TW": [
+    "還有額度的帳號不再顯示「用完了」；切回視窗會重新讀還剩多少。"
+   ],
+   "en": [
+    "Accounts with quota left are no longer shown as used up, and the numbers refresh when you return to the window."
+   ]
+  }
+ },
+ {
+  "version": "1.9.1",
+  "date": "2026-12-25",
+  "text": {
+   "zh-TW": [
+    "移除帳號後，編號馬上空出來；跳號的帳號會從 1 開始重新排。",
+    "更新後，視窗按一下就換成新版。"
+   ],
+   "en": [
+    "Account numbers are freed as soon as you remove an account, and gaps are renumbered from 1.",
+    "After an update, one click switches the window to the new version."
+   ]
+  }
+ },
+ {
+  "version": "1.9.0",
+  "date": "2026-12-25",
+  "text": {
+   "zh-TW": [
+    "看得到每個帳號登入的 Muse 信箱。",
+    "同一個帳號登入兩次會擋下來。",
+    "可以單獨登出 Muse 或 Gemini。"
+   ],
+   "en": [
+    "Shows which Muse email each account is signed in with.",
+    "Signing in to the same account twice is now blocked.",
+    "You can sign out of just Muse or just Gemini."
+   ]
+  }
+ },
+ {
+  "version": "1.8.0",
+  "date": "2026-12-23",
+  "text": {
+   "zh-TW": [
+    "第一個公開的版本：畫圖、做影片、錄音轉逐字稿、圖片轉文字、唸稿。"
+   ],
+   "en": [
+    "First public release: images, videos, audio transcripts, text from pictures, and text to speech."
+   ]
+  }
+ }
+]

@@ -46,6 +46,7 @@ def links(code: str) -> dict:
             "sign": BLOB + ("docs/隱私和簽章.md" if zh else "docs/code-signing.md"), "issues": f"{REPO}/issues", "license": f"{BLOB}LICENSE",
             "guide": BLOB + ("docs/使用說明.md" if zh else "docs/guide.en.md"),
             "faq": BLOB + ("docs/常見問題.md" if zh else "docs/faq.en.md"),
+            "log": BLOB + ("CHANGELOG.md" if code.startswith("zh") else "CHANGELOG.en.md"),
             "how": BLOB + ("docs/程式說明.md" if zh else "docs/how-it-works.en.md")}
 
 
@@ -81,7 +82,7 @@ def build(code: str) -> str:
         out += [f"### {t[key + '_h']}", t[key], pic(key, t[key + "_h"])]
     out += [f"## {t['say_h']}", t["say_intro"], "\n".join(f"- {t[f'say{i}']}" for i in range(1, 7)),
             f"## {t['why_h']}", "\n".join(f"- {t[f'why{i}']}" for i in range(1, 7)),
-            f"## {t['more_h']}", "\n".join(f"- {t[k]}" for k in ("more_guide", "more_faq", "more_how", "more_sign")),
+            f"## {t['more_h']}", "\n".join(f"- {t[k]}" for k in ("more_guide", "more_faq", "more_log", "more_how", "more_sign")),
             f"## {t['help_h']}", t["help"], f"## {t['lic_h']}", t["lic1"], t["lic2"]]
     return "\n\n".join(out) + "\n"
 
