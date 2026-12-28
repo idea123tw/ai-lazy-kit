@@ -4,6 +4,10 @@
 
 What changed in each version. Installed copies update themselves. [All releases](https://github.com/idea123tw/ai-lazy-kit/releases) · [繁體中文](CHANGELOG.md)
 
+## 1.11.1 (2026-12-28)
+
+- A long “What's new” list no longer runs off the screen: it scrolls, and the “Close” button stays visible.
+
 ## 1.11.0 (2026-12-28)
 
 - New “What's new” window: it opens once after each update to show what changed. You can always find it under “About” in the top right.

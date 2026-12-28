@@ -1,5 +1,53 @@
 [
  {
+  "version": "1.11.1",
+  "date": "2026-12-28",
+  "text": {
+   "zh-TW": [
+    "「更新歷程」太長時不會再超出畫面：清單可以捲動，「關閉」按鈕一直看得到。"
+   ],
+   "zh-CN": [
+    "「更新记录」太长时不会再超出画面：列表可以滚动，「关闭」按钮一直看得到。"
+   ],
+   "en": [
+    "A long “What's new” list no longer runs off the screen: it scrolls, and the “Close” button stays visible."
+   ],
+   "ja": [
+    "「更新履歴」が長くても画面からはみ出さなくなりました。一覧はスクロールでき、「閉じる」ボタンは常に表示されます。"
+   ],
+   "ko": [
+    "「업데이트 내역」이 길어도 화면을 벗어나지 않습니다. 목록은 스크롤되고 「닫기」 버튼은 항상 보입니다."
+   ],
+   "de": [
+    "Eine lange Liste unter „Neuigkeiten“ ragt nicht mehr aus dem Bildschirm: Sie lässt sich scrollen, und „Schließen“ bleibt sichtbar."
+   ],
+   "es": [
+    "Una lista larga en «Novedades» ya no se sale de la pantalla: se puede desplazar y el botón «Cerrar» siempre queda visible."
+   ],
+   "fr": [
+    "Une longue liste dans « Nouveautés » ne dépasse plus de l'écran : elle défile et le bouton « Fermer » reste visible."
+   ],
+   "it": [
+    "Un elenco lungo in «Novità» non esce più dallo schermo: si può scorrere e il pulsante «Chiudi» resta sempre visibile."
+   ],
+   "pt": [
+    "Uma lista longa em “Novidades” não sai mais da tela: dá para rolar, e o botão “Fechar” fica sempre visível."
+   ],
+   "ru": [
+    "Длинный список в окне «Что нового» больше не выходит за экран: его можно прокручивать, а кнопка «Закрыть» всегда видна."
+   ],
+   "id": [
+    "Daftar “Yang baru” yang panjang tidak lagi keluar dari layar: daftar bisa digulir dan tombol “Tutup” selalu terlihat."
+   ],
+   "th": [
+    "รายการ “มีอะไรใหม่” ที่ยาวจะไม่ล้นหน้าจออีก เลื่อนดูได้ และปุ่ม “ปิด” จะมองเห็นตลอด"
+   ],
+   "vi": [
+    "Danh sách “Có gì mới” dài không còn tràn ra ngoài màn hình: có thể cuộn và nút “Đóng” luôn hiển thị."
+   ]
+  }
+ },
+ {
   "version": "1.11.0",
   "date": "2026-12-28",
   "text": {

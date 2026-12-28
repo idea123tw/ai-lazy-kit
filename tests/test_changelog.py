@@ -47,6 +47,14 @@ class ChangelogTest(unittest.TestCase):
                 self.assertEqual(len(release_check.stale()), 3)
 
 
+class DialogTest(unittest.TestCase):
+    def test_long_dialogs_stay_inside_the_window(self):
+        """對話框的高度要用 vh 限制：用 % 的話，外面那一格會跟著內容變高，「關閉」跑到畫面外（1.11.0）"""
+        css = (ROOT / "tools" / "ui" / "app.css").read_text(encoding="utf-8")
+        for name in ("about", "news"):
+            self.assertRegex(css, rf"(?m)^\.{name} \{{[^}}]*max-height: calc\(100vh - ")
+
+
 class PopupTest(Base):
     def setUp(self):
         super().setUp()
