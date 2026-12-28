@@ -417,6 +417,8 @@
  "job.transcribe.fail_text": "Tous les comptes ont été essayés, aucun n’a produit de transcription. La limite a peut-être été atteinte, ou le format de l’enregistrement n’est pas pris en charge.",
  "job.none": "Aucun compte disponible",
  "job.none_text": "Aucun compte n’est connecté (ou une fenêtre de connexion est encore ouverte). Cliquez sur « Se reconnecter » sur un compte à droite.",
+ "job.busy": "Comptes momentanément indisponibles",
+ "job.busy_text": "La connexion n'a pas expiré : inutile de se reconnecter. Si une fenêtre de connexion est encore ouverte, fermez-la ; sinon, attendez une ou deux minutes et réessayez.",
  "job.disabled": "Tous les comptes sont désactivés",
  "job.disabled_text": "Sur un compte à droite, cliquez sur ⋯ → « Réactiver ».",
  "job.crash": "Une erreur s’est produite",

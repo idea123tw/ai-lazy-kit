@@ -417,6 +417,8 @@
  "job.transcribe.fail_text": "Se probaron todas las cuentas y ninguna hizo una transcripción. Puede que se haya alcanzado el límite o que el formato de la grabación no sea compatible.",
  "job.none": "No hay ninguna cuenta disponible",
  "job.none_text": "Ninguna cuenta tiene la sesión iniciada (o hay una ventana de inicio de sesión abierta). Haz clic en “Volver a iniciar sesión” en una cuenta de la derecha.",
+ "job.busy": "Las cuentas no están disponibles por el momento",
+ "job.busy_text": "La sesión no ha caducado: no hace falta volver a iniciarla. Si queda abierta una ventana de inicio de sesión, ciérrala; si no, espera uno o dos minutos e inténtalo de nuevo.",
  "job.disabled": "Todas las cuentas están desactivadas",
  "job.disabled_text": "En una cuenta de la derecha, haz clic en ⋯ → “Volver a activar”.",
  "job.crash": "Algo salió mal",

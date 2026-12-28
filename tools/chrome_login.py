@@ -20,13 +20,14 @@ import os
 import re
 import subprocess
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import websocket  # websocket-client
 
-from accounts import claim, folder_in_use, profile
+from accounts import claim, folder_in_use, note_login, profile
 from locks import file_lock
 import login_pending
 
@@ -39,6 +40,7 @@ CHROME_PATHS = [
 
 START_WAIT = 90   # 等背景的 Chrome 開好最多幾秒：電腦很忙時要很久（2026-12 實測：以前只等 30 秒，一天失敗好幾次）
 STARTS = 2        # 開不起來最多試幾次
+LEFTOVER_WAIT = 10  # 等留下來的背景 Chrome 自己關好最多幾秒，等不到就強制關掉
 CLOSE_WAIT = 30   # 等背景的 Chrome 關好最多幾秒：還沒關好就再開，會被當成「視窗還開著」
 
 
@@ -158,7 +160,75 @@ def _debug_chrome(account: int, url: str, folder: Path | None = None):
     with file_lock(folder.with_name(folder.name + ".lock"), wait=240) as mine:
         if not mine:  # 照樣開的話只會開不起來，還會誤說「視窗還開著」
             raise LoginError(f"第 {account} 個帳號正在忙（別的指令正在用它的 Chrome），等一下再試一次")
-        yield from _run_debug_chrome(chrome, folder, account, url)
+        try:
+            yield from _run_debug_chrome(chrome, folder, account, url)
+        except (websocket.WebSocketException, urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            # Chrome 開好了但沒回應：不是沒登入，也不要讓整個指令停下來（換下一個帳號、等一下再試）
+            raise LoginError(f"Chrome 沒有回應（電腦可能太忙），等一下再試一次（{e or type(e).__name__}）") from e
+
+
+def _browsers_using(folder: Path) -> list[dict] | None:
+    """正在用這個身分資料夾的 Chrome：[{"pid", "headless", "ports"}]（headless＝背景開的，看不到視窗）。查不到是 None"""
+    script = (
+        "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+        "$all = @(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" -ErrorAction Stop | "
+        "Where-Object { $_.CommandLine -match '--user-data-dir' -and $_.CommandLine -notmatch '--type=' }); "
+        "ConvertTo-Json -Compress -Depth 3 @($all | ForEach-Object { $p = $_.ProcessId; @{ pid = $p; cmd = $_.CommandLine; "
+        "ports = @(Get-NetTCPConnection -State Listen -OwningProcess $p -ErrorAction SilentlyContinue | "
+        "ForEach-Object { [int]$_.LocalPort }) } })")
+    try:
+        done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                              stdin=subprocess.DEVNULL, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        rows = json.loads(done.stdout.decode("utf-8", "replace").strip().lstrip("\ufeff") or "[]")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode:
+        return None
+    want, found = os.path.normcase(os.path.normpath(folder)), []
+    for row in rows if isinstance(rows, list) else [rows]:
+        # "--user-data-dir=C:\\a b"、--user-data-dir="C:\\a b"、--user-data-dir=C:\\ab 三種寫法
+        m = re.search(r'"--user-data-dir=([^"]+)"|--user-data-dir="([^"]+)"|--user-data-dir=(\S+)', row.get("cmd") or "")
+        # 完整比對：.ai-chrome 和 .ai-chrome-4 是不同的帳號
+        if m and os.path.normcase(os.path.normpath(next(g for g in m.groups() if g))) == want:
+            found.append({"pid": int(row["pid"]), "headless": bool(re.search(r"--headless\b", row["cmd"])),
+                          "ports": [str(p) for p in row.get("ports") or []]})
+    return found
+
+
+def close_leftover(folder: Path) -> bool:
+    """關掉留下來的背景 Chrome。回傳這個身分資料夾現在能不能用（False＝使用者的登入視窗開著，或查不到是誰在用）。
+    懶人包讀完登入就會關掉背景的 Chrome，但是電腦重新開機時 Windows 會把它又打開（2026-12-28 實測，命令列多了 --restart），
+    指令讀到一半被停掉時也會留著。使用者看不到它，叫他「關掉視窗」他也找不到。
+    呼叫前要先拿到這個資料夾的鎖（.lock）：沒有別的指令在用，還開著的背景 Chrome 才一定是留下來的。看得到的視窗絕對不關。"""
+    if not folder_in_use(folder):
+        return True
+    browsers = _browsers_using(folder)
+    if browsers is None or any(not b["headless"] for b in browsers):
+        return False
+    for b in browsers:
+        for port in b["ports"]:
+            _close_browser(port)
+    # 沒辦法請它關的（沒有 DevTools 的 port）不用等那麼久
+    can_ask = not browsers or any(b["ports"] for b in browsers)
+    deadline = time.time() + (LEFTOVER_WAIT if can_ask else min(LEFTOVER_WAIT, 1))
+    while folder_in_use(folder):  # 沒有找到 Chrome＝正在關，也等一下
+        if time.time() >= deadline:
+            break
+        time.sleep(0.2)
+    else:
+        if browsers:
+            note_login("chrome", folder.name, "關掉了留在背景、看不到的 Chrome")
+        return True
+    # 請它關、它不關：再查一次才強制關（這段時間裡 pid 可能換人用了）
+    pids = {b["pid"] for b in browsers}
+    for b in _browsers_using(folder) or []:
+        if b["headless"] and b["pid"] in pids:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(b["pid"])], capture_output=True, stdin=subprocess.DEVNULL,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    time.sleep(1)
+    free = not folder_in_use(folder)
+    note_login("chrome", folder.name, "強制關掉了留在背景、看不到的 Chrome" if free else "留在背景的 Chrome 關不掉")
+    return free
 
 
 def _read_port(port_file: Path) -> str:
@@ -174,6 +244,7 @@ def _start_chrome(chrome: str, folder: Path, account: int, url: str) -> tuple[su
     """開背景的 Chrome、等它開好：(程式, DevTools 的 port)。開不起來就關掉再試（STARTS 次）"""
     port_file = folder / "DevToolsActivePort"
     ident = browser_identity()
+    close_leftover(folder)
     for _ in range(STARTS):
         port_file.unlink(missing_ok=True)
         proc = subprocess.Popen(
@@ -190,7 +261,7 @@ def _start_chrome(chrome: str, folder: Path, account: int, url: str) -> tuple[su
                 break
             time.sleep(0.2)
         # 同一個身分的視窗還開著時，Chrome 會把工作交給那個視窗、自己馬上結束
-        if proc.poll() is not None and folder_in_use(folder):
+        if proc.poll() is not None and not close_leftover(folder):
             which = "" if account == 1 else f"第 {account} 個帳號的"
             raise WindowOpen(f"{which}專用的 Chrome 視窗還開著：請先關掉那個視窗（登入好就要關掉），再試一次")
         _stop(proc, wait=0)
@@ -569,6 +640,11 @@ def open_window(account: int, urls: list[str]) -> subprocess.Popen:
     """打開第 account 個帳號的專用 Chrome「看得到的視窗」（讓使用者登入）。不等它關掉；程式結束後視窗也會留著。"""
     chrome = find_chrome()
     claim(account)
+    folder = profile(account)
+    if folder_in_use(folder):  # 背景的 Chrome 還在用這個身分的話，視窗不會跳出來：等它用完，留下來的就關掉
+        with file_lock(folder.with_name(folder.name + ".lock"), wait=15) as mine:
+            if mine:
+                close_leftover(folder)
     login_pending.drop(account)  # 要重新登入了：之前沒存成功的舊登入不要再蓋上去
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     return subprocess.Popen(

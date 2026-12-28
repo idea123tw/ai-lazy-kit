@@ -248,8 +248,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/kit.ps1 <指令> [參�
 - ❌ **不要叫使用者複製、貼上 cookie**，也不要打開、印出 cookie。
 - ❌ 不要跑 `muse-cli auth export`，不要叫使用者裝 Firefox、agent-browser，或在 Chrome 打開「遠端偵錯」。
 - ❌ 不要直接跑 `muse-cli`：一定透過 `kit draw`、`kit muse …`，它才會帶登入狀態。
-- 程式說讀不到登入狀態時，**照錯誤訊息**跟使用者說要做什麼。常見的三種：
-  - 「專用的 Chrome 視窗還開著」→ 請他把那個 Chrome 視窗關掉，再試一次。
+- 程式說讀不到登入狀態時，**照錯誤訊息**跟使用者說要做什麼。常見的幾種：
+  - 「專用的 Chrome 視窗還開著」→ 請他把那個 Chrome 視窗關掉，再試一次。**不是登入過期，不要叫他重新登入。**
+    （看不到的、留在背景的 Chrome，懶人包會自己關掉，不會說這句。）
+  - 「帳號現在暫時不能用」「正在忙」「Chrome 沒有回應」→ 也不是登入過期：等一兩分鐘再執行一次同一個指令。
   - 「還沒登入（或登入過期了）」→ 執行 `kit login`，請他在跳出來的**新 Chrome 視窗**裡登入（不是他平常的 Chrome），登入好把視窗關掉，再 `kit check`。
   - 「找不到 uv」「找不到 muse-cli」→ 執行 `kit setup`。
 - 使用者說「常常被登出」「又要我重新登入」：先讀 `%USERPROFILE%\.ai-image-kit\login.log`（只有時間和發生什麼事，沒有登入資料），

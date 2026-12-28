@@ -411,6 +411,8 @@
  "job.transcribe.fail_text": "Semua akun sudah dicoba, tetapi tidak ada yang membuat transkrip. Batasnya mungkin sudah tercapai, atau format rekamannya tidak didukung.",
  "job.none": "Tidak ada akun tersedia",
  "job.none_text": "Tidak ada akun yang sudah masuk (atau jendela masuk masih terbuka). Klik “Masuk lagi” pada salah satu akun di kanan.",
+ "job.busy": "Akun sedang tidak bisa dipakai untuk sementara",
+ "job.busy_text": "Login belum kedaluwarsa, jadi tidak perlu login lagi. Jika jendela login masih terbuka, tutup dulu; jika tidak, tunggu satu atau dua menit lalu coba lagi.",
  "job.disabled": "Semua akun dinonaktifkan",
  "job.disabled_text": "Pada salah satu akun di kanan, klik ⋯ → “Aktifkan lagi”.",
  "job.crash": "Terjadi kesalahan",

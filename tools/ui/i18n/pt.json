@@ -418,6 +418,8 @@
  "job.transcribe.fail_text": "Todas as contas foram tentadas e nenhuma fez a transcrição. O limite pode ter acabado, ou o formato da gravação não é aceito.",
  "job.none": "Nenhuma conta disponível",
  "job.none_text": "Nenhuma conta está conectada (ou uma janela de login ainda está aberta). Clique em “Entrar de novo” numa conta à direita.",
+ "job.busy": "Contas temporariamente indisponíveis",
+ "job.busy_text": "O login não expirou: não é preciso entrar de novo. Se uma janela de login ainda estiver aberta, feche-a; caso contrário, espere um ou dois minutos e tente novamente.",
  "job.disabled": "Todas as contas estão desligadas",
  "job.disabled_text": "Numa conta à direita, clique em ⋯ → “Ligar de novo”.",
  "job.crash": "Algo deu errado",

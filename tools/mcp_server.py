@@ -260,7 +260,7 @@ def _event(job: Job, event: dict) -> None:
                 _add_files(job, event.get("files") or [])
         elif kind == "gave_up" and isinstance(event.get("item"), int):
             job.missing[event["item"]] = str(event.get("why") or "")
-        elif kind in ("failed", "none", "disabled", "unsupported"):
+        elif kind in ("failed", "none", "busy", "disabled", "unsupported"):
             job.final = kind
     elif "notice" in event:
         job.notices.append(str(event["notice"]))
@@ -574,7 +574,9 @@ def job_result(job: Job, preview: bool) -> dict:
                     content.append({"type": "image", "data": base64.b64encode(p.read_bytes()).decode("ascii"), "mimeType": mime})
         return {"content": content, "structuredContent": data, "isError": False}
     reason = {
-        "none": "沒有可以用的帳號：每個帳號都沒有登入（或專用的 Chrome 視窗還開著）。",
+        "none": "沒有可以用的帳號：每個帳號都沒有登入。",
+        "busy": "帳號現在暫時不能用（原因看下面），不是登入過期，不要叫使用者重新登入："
+                "說視窗還開著的，請使用者把那個 Chrome 視窗關掉；其他的等一兩分鐘再試一次。",
         "disabled": "每個帳號都停用了。",
         "unsupported": "這個服務不能做這件事。",
         "crash": "程式沒有跑完。",

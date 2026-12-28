@@ -417,6 +417,8 @@
  "job.transcribe.fail_text": "Alle Konten wurden versucht, keines hat ein Transkript erstellt. Vielleicht ist das Limit erreicht oder das Format der Aufnahme wird nicht unterstützt.",
  "job.none": "Kein Konto verfügbar",
  "job.none_text": "Kein Konto ist angemeldet (oder ein Anmeldefenster ist noch geöffnet). Klicken Sie rechts bei einem Konto auf „Erneut anmelden“.",
+ "job.busy": "Konten sind vorübergehend nicht verfügbar",
+ "job.busy_text": "Die Anmeldung ist nicht abgelaufen, eine neue Anmeldung ist nicht nötig. Falls noch ein Anmeldefenster offen ist, schließen Sie es; sonst warten Sie ein bis zwei Minuten und versuchen Sie es erneut.",
  "job.disabled": "Alle Konten sind deaktiviert",
  "job.disabled_text": "Klicken Sie rechts bei einem Konto auf ⋯ → „Wieder aktivieren“.",
  "job.crash": "Etwas ist schiefgelaufen",

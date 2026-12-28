@@ -494,7 +494,7 @@ def _transcribe_parts(audio: Path, duration: float | None, parts: list, note: st
                 _say(f"改用 {svc.name} 再轉這一段…")
 
             def step(kind: str, n: int | None = None, item: int | None = None, svc=svc, **extra) -> None:
-                if EVENTS is not None and kind not in ("failed", "none"):  # 一段沒轉出來不算整個失敗
+                if EVENTS is not None and kind not in ("failed", "none", "busy"):  # 一段沒轉出來不算整個失敗
                     emit(step=kind, account=n, via=svc.key, item=i, **extra)
 
             code, made = runner.make(svc, ask, say=_say, out_dir=part.path.parent, job="transcribe", step=step,

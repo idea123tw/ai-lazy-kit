@@ -411,6 +411,8 @@
  "job.transcribe.fail_text": "Đã thử mọi tài khoản nhưng không tài khoản nào chép lời được. Có thể đã hết hạn mức, hoặc định dạng bản ghi âm không được hỗ trợ.",
  "job.none": "Không có tài khoản dùng được",
  "job.none_text": "Chưa tài khoản nào đăng nhập (hoặc cửa sổ đăng nhập vẫn đang mở). Bấm “Đăng nhập lại” trên một tài khoản ở bên phải.",
+ "job.busy": "Tài khoản tạm thời chưa dùng được",
+ "job.busy_text": "Đăng nhập chưa hết hạn, không cần đăng nhập lại. Nếu cửa sổ đăng nhập còn mở, hãy đóng lại; nếu không, chờ một hai phút rồi thử lại.",
  "job.disabled": "Mọi tài khoản đều đã tắt",
  "job.disabled_text": "Trên một tài khoản ở bên phải, bấm ⋯ → “Bật lại”.",
  "job.crash": "Đã xảy ra lỗi",

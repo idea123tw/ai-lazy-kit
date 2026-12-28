@@ -785,7 +785,7 @@ class App:
             title, text = self.fail_words(job)
             alt = next((svc for svc in self.makers(job.kind) if svc.key not in job.tried and self.may_use(svc, state)), None)
             view.update(title=title, text=text, detail="\n".join(job.tail),
-                        alt={"key": alt.key, "name": alt.name} if alt and job.final in ("failed", "none") else None)
+                        alt={"key": alt.key, "name": alt.name} if alt and job.final in ("failed", "none", "busy") else None)
         return view
 
     @staticmethod
@@ -802,6 +802,8 @@ class App:
         """沒做出來的標題、說明"""
         if job.final == "none":
             return T("job.none"), T("job.none_text")
+        if job.final == "busy":
+            return T("job.busy"), T("job.busy_text")
         if job.final == "disabled":
             return T("job.disabled"), T("job.disabled_text")
         if job.final not in ("failed", "unsupported"):
@@ -951,7 +953,7 @@ class App:
             elif kind == "gave_up":
                 if piece is not None:
                     piece.update(state="failed", account=None, why=str(event.get("why") or ""))
-            elif kind in ("failed", "none", "disabled", "unsupported"):
+            elif kind in ("failed", "none", "busy", "disabled", "unsupported"):
                 job.final, job.quiet, job.account = kind, True, None
                 job.active.clear()
         elif "notice" in event:
@@ -1188,7 +1190,7 @@ class App:
                 job.account = None
                 if event.get("incomplete"):
                     job.incomplete = True
-            elif kind in ("failed", "none", "disabled", "unsupported"):
+            elif kind in ("failed", "none", "busy", "disabled", "unsupported"):
                 job.final, job.account = kind, None
                 job.active.clear()
         elif "notice" in event:
@@ -1243,7 +1245,7 @@ class App:
             alt = next((svc for svc in self.makers("transcribe") if svc.key not in job.tried and self.may_use(svc, state)
                         and (svc.transcribe_whole or svc.transcribe_long or short)), None) if job.service != "auto" else None
             view.update(title=title, text=text, detail="\n".join(job.tail),
-                        alt={"key": alt.key, "name": alt.name} if alt and job.final in ("failed", "none") else None)
+                        alt={"key": alt.key, "name": alt.name} if alt and job.final in ("failed", "none", "busy") else None)
         return view
 
     # ----- 轉文字（OCR） -----
@@ -1402,7 +1404,7 @@ class App:
         elif kind == "gave_up":
             if piece is not None:
                 piece.update(state="failed", account=None)
-        elif kind in ("failed", "none", "disabled", "unsupported"):
+        elif kind in ("failed", "none", "busy", "disabled", "unsupported"):
             job.final, job.account = kind, None
             job.active.clear()
 

@@ -373,9 +373,16 @@ class RemoveTest(Base):
         clear.assert_called_once_with(accounts.folder_path(3))
 
     def test_window_open_changes_nothing(self):
-        with mock.patch.object(accounts, "in_use", return_value=True):
+        with mock.patch.object(accounts, "in_use", return_value=True), \
+                mock.patch("chrome_login.close_leftover", return_value=False):  # 使用者看得到的視窗：不能關
             self.assertEqual(accounts.remove_account(3), "open")
         self.assertEqual(accounts.accounts(), [1, 2, 3])
+
+    def test_hidden_leftover_does_not_block_removing(self):
+        with mock.patch.object(accounts, "in_use", return_value=True), \
+                mock.patch("chrome_login.close_leftover", return_value=True):
+            self.assertNotEqual(self.remove(deletes=True), "open")
+        self.assertEqual(accounts.accounts(), [1, 2])
 
 
 class SettleTest(Base):

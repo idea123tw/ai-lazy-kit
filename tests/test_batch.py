@@ -12,7 +12,7 @@ import accounts
 import kit
 import runner
 from locks import file_lock
-from services import NotLoggedIn, Result
+from services import NotLoggedIn, NotReady, Result
 
 
 class FakeService:
@@ -56,6 +56,8 @@ class FakeService:
                 what = what(prompt)
             if what == "nologin":
                 raise NotLoggedIn("還沒登入")
+            if what == "held":
+                raise NotReady("正在忙")
             if what in ("limit", "fail"):
                 return Result(what, message=f"{self.label(n)}：{what}")
             name = "same.webp" if self.same_name else f"{prompt}-{n}-{time.monotonic_ns()}.webp"
@@ -178,6 +180,18 @@ class BatchTest(Base):
         code, files = self.run_many(FakeService(), ["貓"] * 2)
         self.assertEqual((code, files), (1, []))
         self.assertIn(("none", None, None), self.steps)
+
+    def test_busy_accounts_do_not_ask_to_log_in_again(self):
+        """暫時不能用（不是沒登入）：不叫使用者重新登入；全部真的沒登入才叫"""
+        self.fresh(1, 2)
+        for prompts in (["貓"], ["貓"] * 2):
+            for plan, kind in (({1: "held", 2: "nologin"}, "busy"), ({1: "nologin", 2: "nologin"}, "none")):
+                with self.subTest(n=len(prompts), kind=kind):
+                    self.steps.clear()
+                    self.lines.clear()
+                    self.assertEqual(self.run_many(FakeService(plan), prompts)[0], 1)
+                    self.assertIn((kind, None, None), self.steps)
+                    self.assertEqual(any("不用重新登入" in line for line in self.lines), kind == "busy")
 
     def test_one_prompt_is_the_same_as_make(self):
         self.fresh(1)

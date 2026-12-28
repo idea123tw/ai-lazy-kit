@@ -418,6 +418,8 @@
  "job.transcribe.fail_text": "Abbiamo provato tutti gli account e nessuno ha creato la trascrizione. Forse il limite è esaurito, oppure il formato della registrazione non è supportato.",
  "job.none": "Nessun account disponibile",
  "job.none_text": "In nessun account è stato fatto l'accesso (o una finestra di accesso è ancora aperta). Fai clic su «Accedi di nuovo» su un account a destra.",
+ "job.busy": "Account temporaneamente non disponibili",
+ "job.busy_text": "L'accesso non è scaduto: non serve accedere di nuovo. Se una finestra di accesso è ancora aperta, chiudila; altrimenti attendi uno o due minuti e riprova.",
  "job.disabled": "Tutti gli account sono disattivati",
  "job.disabled_text": "Su un account a destra, fai clic su ⋯ → «Riattiva».",
  "job.crash": "Qualcosa è andato storto",

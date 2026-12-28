@@ -416,6 +416,8 @@
  "job.transcribe.fail_text": "Every account was tried and none made a transcript. The limit may have been reached, or the recording format isn't supported.",
  "job.none": "No account available",
  "job.none_text": "No account is signed in (or a sign-in window is still open). Click “Sign in again” on an account on the right.",
+ "job.busy": "Accounts are temporarily unavailable",
+ "job.busy_text": "You're still signed in, so there's no need to sign in again. If a sign-in window is still open, close it; otherwise wait a minute or two and try again.",
  "job.disabled": "Every account is turned off",
  "job.disabled_text": "On an account on the right, click ⋯ → “Turn back on”.",
  "job.crash": "Something went wrong",

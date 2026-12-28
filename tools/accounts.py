@@ -397,7 +397,7 @@ def record_login(service: str, account: int, ok: bool) -> None:
         note_login(service, account, "檢查：有登入了" if ok else f"檢查：沒有登入（上次檢查 {since} 還有登入）")
 
 
-def note_login(service: str, account: int, text: str) -> None:
+def note_login(service: str, account: int | str, text: str) -> None:
     """登入的事記進 login.log（一行：時間、服務、帳號、發生什麼事）"""
     _note(LOGIN_LOG, service, account, text)
 
@@ -409,7 +409,7 @@ def note_limit(service: str, account: int, said: str) -> None:
     _note(LIMIT_LOG, service, account, f"被說額度用完（用量{seen}）：{said or '（服務直接回報用完，沒有文字）'}")
 
 
-def _note(log: Path, service: str, account: int, text: str) -> None:
+def _note(log: Path, service: str, account: int | str, text: str) -> None:
     """紀錄檔加一行。檔案太大就留後面一半"""
     try:
         log.parent.mkdir(parents=True, exist_ok=True)
@@ -596,7 +596,9 @@ def remove_account(account: int) -> str | None:
     lock = folder.with_name(folder.name + ".lock")  # chrome_login.py 排隊用的鎖：背景正在讀這個帳號就等它讀完
     with file_lock(lock, wait=120):
         if in_use(account):
-            return "open"
+            from chrome_login import close_leftover  # 它要用這支：用到時才載入
+            if not close_leftover(folder):  # 看不到的背景 Chrome 會關掉；使用者的視窗開著才回 "open"
+                return "open"
         import login_pending  # 它要用這支的 LOGIN_LOG：用到時才載入
         gone, now = to_recycle_bin(folder), time.time()
 

@@ -4,6 +4,7 @@ say 是印訊息的函式：指令列用 print，視窗程式可以換成自己�
 step 是給程式看的進度（視窗程式用來標出正在用哪個帳號、最後是哪一種失敗）：
   step("start", n)、step("ok"／"limit"／"fail"／"skip", n)：用第 n 個帳號開始做、做的結果
   step("failed")：每個帳號都試過了；step("none")：沒有可以用的帳號；step("disabled")：每個帳號都停用了；
+  step("busy")：帳號只是暫時不能用（正在忙、Chrome 沒回應、登入視窗還開著），不是沒登入；
   step("unsupported")：這個服務不能做這件事
 job 是要做的事：draw（畫圖）、video（做影片）、speak（唸稿，speech.py：prompt 是包好的一批稿子）、transcribe（逐字稿，#23：files 是錄音、prompt 是另外的要求）、
 speakers（標出逐字稿裡是誰說的：files 是逐字稿、prompt 是另外的說明）、ocr（圖片、PDF 轉成文字，ocr.py：prompt 是包好的一段）。
@@ -109,11 +110,19 @@ def _free_first(svc: Service, numbers: list[int]) -> list[int]:
     return [n for n in numbers if n not in busy] + busy
 
 
-def _give_up(svc: Service, job: str, tried: bool, say, step) -> None:
-    """一個帳號都沒做出來：說清楚是沒有帳號、都停用了、還是每個帳號都試過了"""
+BUSY_TEXT = ("{name} 的帳號現在暫時不能用（原因看上面），不是登入過期，不用重新登入："
+             "上面說視窗還開著的，把那個 Chrome 視窗關掉；其他的等一兩分鐘再試一次就好。")
+
+
+def _give_up(svc: Service, job: str, tried: bool, say, step, held: bool = False) -> None:
+    """一個帳號都沒做出來：說清楚是沒有帳號、都停用了、暫時不能用、還是每個帳號都試過了。
+    held：有帳號被跳過，但不是因為沒登入（這時不能叫使用者重新登入）"""
     if not tried and accounts() and not enabled_accounts():
         step("disabled")
         say("\n每個帳號都停用了：要恢復的話執行 kit accounts enable <編號>")
+    elif not tried and held:
+        step("busy")
+        say("\n" + BUSY_TEXT.format(name=svc.name))
     elif not tried:
         step("none")
         say("\n" + svc.no_account_text())
@@ -194,7 +203,7 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
     spent_key = f"{svc.key}:video" if video else svc.key
     out_dir.mkdir(parents=True, exist_ok=True)
     refresh_stale(svc, say)
-    tried = failed = False
+    tried = failed = held = False
     first, last = account_groups(svc.key, spent_key, login_key(svc))
     for n in _free_first(svc, first) + _free_first(svc, last):
         step("start", n)
@@ -204,6 +213,8 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
         except NotReady as e:
             if isinstance(e, NotLoggedIn):  # 記下來：下次排到最後，不再先試它
                 record_login(login_key(svc), n, False)
+            else:
+                held = True
             say(f"{svc.label(n)}：跳過，{e}")
             step("skip", n)
             continue
@@ -248,7 +259,7 @@ def make(svc: Service, prompt: str, say=print, out_dir: Path = IMG, retry: bool 
                 before = set(out_dir.iterdir())
                 code = updater.rerun(_again_args(svc, job, [prompt], files, out_dir))
                 return code, sorted(set(out_dir.iterdir()) - before)
-    _give_up(svc, job, tried, say, step)
+    _give_up(svc, job, tried, say, step, held)
     return 1, []
 
 
@@ -259,6 +270,7 @@ class Piece:
     prompt: str
     files: list[Path] = field(default_factory=list)
     tried: set[int] = field(default_factory=set)  # 這張試過、沒給圖的帳號（這張不再給它畫，別張照樣可以）
+    held: bool = False                            # 有帳號只是暫時不能用（不是沒登入）
     why: str = ""                                 # 沒畫出來的原因（最後一個帳號的訊息）
     tool_trouble: bool = False                    # 有帳號不是因為額度用完而失敗（可能是網站改版、工具要更新）
 
@@ -339,7 +351,7 @@ def make_many(svc: Service, prompts: list[str], say=print, out_dir: Path = IMG, 
     for p in failed:
         say(f"第 {p.index} {unit}{missed}：{p.why or '沒有帳號可以用'}")
     if not made_files:
-        _give_up(svc, job, tried_any, say, step)
+        _give_up(svc, job, tried_any, say, step, any(p.held for p in pieces))
         return 1, []
     return (2 if failed else 0), made_files
 
@@ -384,6 +396,8 @@ def _schedule(svc: Service, pieces: list[Piece], out_dir: Path, job: str, spent_
             except NotReady as e:
                 if isinstance(e, NotLoggedIn):
                     record_login(svc.key, n, False)
+                else:
+                    piece.held = True
                 outcome, why = "skip", f"{label}：{e}"
                 say(f"{tag}{label}：跳過，{e}")
                 step("skip", n, piece.index)

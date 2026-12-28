@@ -378,9 +378,66 @@ class StartChromeTest(unittest.TestCase):
         self.assertEqual(len(procs), 2)
 
     def test_window_open_only_when_profile_is_locked(self):
-        error, procs = self.start("exit", in_use=True)
+        with mock.patch.object(chrome_login, "_browsers_using", return_value=[{"pid": 1, "headless": False, "ports": []}]):
+            error, procs = self.start("exit", in_use=True)
         self.assertIsInstance(error, chrome_login.WindowOpen)
         self.assertEqual(len(procs), 1)
+
+    def test_leftover_is_closed_then_started(self):
+        """看不到的背景 Chrome 留著：關掉再開，不說視窗還開著"""
+        with mock.patch.object(chrome_login, "close_leftover", return_value=True) as close:
+            port, _ = self.start("exit", "ok", in_use=True)
+        self.assertEqual(port, "4567")
+        close.assert_called_with(self.folder)
+
+    def leftover(self, browsers, frees_after):
+        """browsers：查到誰在用；frees_after：第幾次看的時候已經放開了"""
+        looks, closed, killed = [], [], []
+
+        def in_use(_):
+            looks.append(1)
+            return not killed and len(looks) <= frees_after
+        with mock.patch.object(chrome_login, "folder_in_use", in_use), \
+                mock.patch.object(chrome_login, "_browsers_using", return_value=browsers), \
+                mock.patch.object(chrome_login, "_close_browser", closed.append), \
+                mock.patch.object(chrome_login, "LEFTOVER_WAIT", 0.3), \
+                mock.patch.object(chrome_login, "note_login"), \
+                mock.patch.object(chrome_login.subprocess, "run", lambda cmd, **kw: killed.append(cmd[-1])):
+            return chrome_login.close_leftover(self.folder), closed, killed
+
+    def test_leftover_closes_itself_when_asked(self):
+        self.assertEqual(self.leftover([{"pid": 5, "headless": True, "ports": ["99"]}], 2), (True, ["99"], []))
+
+    def test_leftover_is_killed_when_it_does_not_close(self):
+        self.assertEqual(self.leftover([{"pid": 5, "headless": True, "ports": []}], 999), (True, [], ["5"]))
+
+    def test_visible_window_is_never_closed(self):
+        both = [{"pid": 5, "headless": True, "ports": ["99"]}, {"pid": 6, "headless": False, "ports": []}]
+        self.assertEqual(self.leftover(both, 999), (False, [], []))
+        self.assertEqual(self.leftover(None, 999), (False, [], []))  # 查不到是誰：不要亂關
+
+    def test_only_this_folder_matches(self):
+        """.ai-chrome 和 .ai-chrome-4 不能搞混；路徑有空格也認得"""
+        base = self.folder.parent / "a b"
+        rows = [{"pid": 1, "cmd": f'"chrome.exe" --headless=new "--user-data-dir={base}"', "ports": [7]},
+                {"pid": 2, "cmd": f'"chrome.exe" --headless=new --user-data-dir="{base}-4" --restart', "ports": []},
+                {"pid": 3, "cmd": f'"chrome.exe" --user-data-dir="{base}"', "ports": []}]
+        done = mock.Mock(stdout=json.dumps(rows).encode(), returncode=0)
+        with mock.patch.object(chrome_login.subprocess, "run", return_value=done):
+            self.assertEqual(chrome_login._browsers_using(base), [{"pid": 1, "headless": True, "ports": ["7"]},
+                                                                  {"pid": 3, "headless": False, "ports": []}])
+
+    def test_chrome_not_answering_is_not_a_crash(self):
+        """Chrome 開好了但沒回應：LoginError（換下一個帳號），不是整個停掉"""
+        for error in (chrome_login.websocket.WebSocketTimeoutException("Connection timed out"), ConnectionResetError()):
+            with mock.patch.object(chrome_login, "find_chrome", return_value="chrome.exe"), \
+                    mock.patch.object(chrome_login, "chrome_policy_block", return_value=None), \
+                    mock.patch.object(chrome_login, "_start_chrome", return_value=(FakeProc(True), "1")), \
+                    mock.patch.object(chrome_login, "_close_browser"):
+                with self.assertRaises(chrome_login.LoginError) as got:
+                    with chrome_login._debug_chrome(7, "about:blank"):
+                        raise error
+            self.assertNotIsInstance(got.exception, chrome_login.WindowOpen)
 
     def test_half_written_port_is_not_read(self):
         f = self.folder / "DevToolsActivePort"
