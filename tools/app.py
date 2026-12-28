@@ -2446,12 +2446,25 @@ def bring_to_front(hwnd: int) -> bool:
     user32 = ctypes.windll.user32
     if user32.IsIconic(hwnd):
         user32.ShowWindow(hwnd, 9)  # SW_RESTORE：縮到工作列的話先還原
-    if user32.SetForegroundWindow(hwnd):
+    # 回傳成功也不一定真的到前面（可能只在工作列閃），要自己看
+    if user32.SetForegroundWindow(hwnd) and user32.GetForegroundWindow() == hwnd:
         return True
     # Windows 只讓「使用者剛操作的程式」把別的視窗拉到前面：先送一個放開的 Alt 鍵就可以（常見的做法）
     user32.keybd_event(0x12, 0, 0, 0)
     user32.keybd_event(0x12, 0, 2, 0)
     return bool(user32.SetForegroundWindow(hwnd))
+
+
+def front_app_window(wait: float = 20) -> bool:
+    """剛打開「AI 懶人包」：等視窗出來（最多 wait 秒），帶到最前面。
+    點圖示到視窗出來要幾秒，Windows 已經不讓它自己跳到前面，只會在工作列一直閃"""
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        hwnd = find_app_window()
+        if hwnd:
+            return bring_to_front(hwnd)
+        time.sleep(0.1)
+    return False
 
 
 def top_windows() -> dict[int, tuple[str, str]]:
@@ -2665,8 +2678,8 @@ def show_running(no_window: bool) -> int:
     hwnd = find_app_window()
     if hwnd:
         bring_to_front(hwnd)
-    elif url:
-        open_app_window(url)
+    elif url and open_app_window(url):
+        front_app_window()
     return 0
 
 
@@ -2710,6 +2723,8 @@ def serve(port: int | None, args: list[str], token: str = "", wait: float = 0) -
                 print(url, flush=True)
             elif not token:
                 app.chrome = open_app_window(url)
+                if app.chrome:
+                    threading.Thread(target=front_app_window, daemon=True).start()
             try:
                 find_chrome()
                 if "--check-pc" in args or chrome_policy_block():

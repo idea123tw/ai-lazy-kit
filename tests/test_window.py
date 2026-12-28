@@ -15,6 +15,21 @@ from services import SERVICES, NotLoggedIn, NotReady
 MUSE = SERVICES[0]
 
 
+class FrontTest(unittest.TestCase):
+    def test_new_window_is_brought_to_front_when_it_appears(self):
+        """點圖示：視窗過一下才出來，出來就帶到前面（不然只在工作列閃）"""
+        with mock.patch.object(app, "find_app_window", side_effect=[None, None, 7]), \
+                mock.patch.object(app, "bring_to_front", return_value=True) as front:
+            self.assertTrue(app.front_app_window(5))
+        front.assert_called_once_with(7)
+
+    def test_gives_up_when_no_window(self):
+        with mock.patch.object(app, "find_app_window", return_value=None), \
+                mock.patch.object(app, "bring_to_front") as front:
+            self.assertFalse(app.front_app_window(0.2))
+        front.assert_not_called()
+
+
 class UsageTest(Base):
     def setUp(self):
         super().setUp()
