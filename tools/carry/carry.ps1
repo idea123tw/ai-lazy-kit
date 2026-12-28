@@ -3,10 +3,10 @@
 不進版控、git clone 拿不到，但換電腦會不見的檔案，清單在下面的 $Items。
 這是開發用的工具：.gitattributes 設了 export-ignore，不會放進發給使用者的 zip。
 
-- 打包（-Mode pack）：照原本的資料夾結構收進桌面的 ai-image-kit帶走_<電腦名稱>_<時間>.zip（附清單.txt）
+- 打包（-Mode pack）：照原本的資料夾結構收進桌面的 ai-lazy-kit帶走_<電腦名稱>_<時間>.zip（附清單.txt）
   打包前順便看 git：還沒 commit、還沒推上 GitHub 的改動，以及不上版、清單又沒列到的檔案，都會提醒
 - 還原（-Mode restore）：新電腦 clone 好之後執行，找到那個 zip、蓋回原位；
-  新電腦上原本就有、內容又不一樣的檔案，先備份到 %TEMP%\ai-image-kit-restore-backup-<時間>
+  新電腦上原本就有、內容又不一樣的檔案，先備份到 %TEMP%\ai-lazy-kit-restore-backup-<時間>
   -DryRun 只列出會做什麼，不寫入；-Zip 指定 zip；-OutDir 指定打包放哪（預設桌面）
 
 zip 裡的資料夾各對到一個地方（還原時照這台電腦重算，路徑不同也放得對）：
@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Root = (Get-Item (Join-Path $PSScriptRoot '..\..')).FullName.TrimEnd('\')
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmm'
-$Prefix = 'ai-image-kit帶走_'
+$Prefix = 'ai-lazy-kit帶走_'
 
 $Items = @(
     @{ Base = '專案'; Path = 'img'; Note = '畫好的圖和影片（img/ 不上版）' }
@@ -45,7 +45,7 @@ $Items = @(
 $Skip = @('.pytest_cache', '.ruff_cache', '__pycache__', 'temp', 'docs/設計稿/_截圖檢查')
 
 function Get-ClaudeMemoryDir {
-    # Claude Code 用專案路徑當資料夾名稱：英數以外的字都換成 -（D:\Source\ai-image-kit → D--Source-ai-image-kit；Windows 不分大小寫）
+    # Claude Code 用專案路徑當資料夾名稱：英數以外的字都換成 -（D:\Source\ai-lazy-kit → D--Source-ai-lazy-kit；Windows 不分大小寫）
     $name = $Root -replace '[^A-Za-z0-9]', '-'
     Join-Path $env:USERPROFILE ".claude\projects\$name\memory"
 }
@@ -158,7 +158,7 @@ function Get-GitWarnings {
 }
 
 function Invoke-Pack {
-    $stage = Join-Path $env:TEMP "ai-image-kit-carry-$Stamp"
+    $stage = Join-Path $env:TEMP "ai-lazy-kit-carry-$Stamp"
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     New-Item -ItemType Directory $stage | Out-Null
 
@@ -193,7 +193,7 @@ function Invoke-Pack {
 
     # zip 裡附一份清單：每個檔案原本在哪、要蓋回哪
     $lines = @(
-        'ai-image-kit 換電腦要帶走的檔案'
+        'ai-lazy-kit 換電腦要帶走的檔案'
         "打包時間：$(Get-Date -Format 'yyyy-MM-dd HH:mm')　電腦：$env:COMPUTERNAME　專案位置：$Root"
         ''
         '還原：新電腦 clone 好之後，雙擊專案根目錄的「還原帶走的檔案.bat」（或把這個 zip 拖到它上面）。'
@@ -270,10 +270,10 @@ function Find-Zip {
 function Invoke-Restore {
     $zipPath = Find-Zip
     Write-Host "要還原的 zip：$zipPath"
-    $stage = Join-Path $env:TEMP "ai-image-kit-restore-$Stamp"
+    $stage = Join-Path $env:TEMP "ai-lazy-kit-restore-$Stamp"
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     [IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $stage)
-    $backup = Join-Path $env:TEMP "ai-image-kit-restore-backup-$Stamp"
+    $backup = Join-Path $env:TEMP "ai-lazy-kit-restore-backup-$Stamp"
 
     $stats = @{ 新增 = 0; 覆蓋 = 0; 相同 = 0 }
     foreach ($baseFolder in (Get-ChildItem -LiteralPath $stage -Directory)) {
