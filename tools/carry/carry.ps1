@@ -12,7 +12,7 @@
 zip 裡的資料夾各對到一個地方（還原時照這台電腦重算，路徑不同也放得對）：
 
 | zip 裡的資料夾 | 對到 |
-| 專案           | repo 根目錄 |
+| 專案           | repo 根目錄（現在清單裡沒有；舊的 zip 有 img） |
 | 使用者資料夾   | %USERPROFILE%（C:\Users\<你>） |
 | Claude記憶     | Claude Code 這個專案的記憶資料夾（名稱由 repo 的路徑算出來） |
 
@@ -32,7 +32,6 @@ $Stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 $Prefix = 'ai-lazy-kit帶走_'
 
 $Items = @(
-    @{ Base = '專案'; Path = 'img'; Note = '畫好的圖和影片（img/ 不上版）' }
     @{ Base = '使用者資料夾'; Path = '.ai-chrome-state.json'; Note = '帳號的名字、停用、用量紀錄、登入的是哪個信箱（沒有密碼、沒有登入資料）' }
     @{ Base = '使用者資料夾'; Path = '.ai-image-kit\settings.json'; Note = '視窗選的語言' }
     @{ Base = '使用者資料夾'; Path = '.ai-image-kit\pins.txt'; Note = '確定能用的 gemini-webapi 版本（自動更新試用過的）' }
@@ -41,8 +40,8 @@ $Items = @(
     @{ Base = 'Claude記憶'; Path = ''; Note = 'Claude Code 對這個專案的記憶' }
 )
 
-# 不上版、也不用帶的（打包時不提醒）：重新產生就有，或是測試用的暫存
-$Skip = @('.pytest_cache', '.ruff_cache', '__pycache__', 'temp', 'docs/設計稿/_截圖檢查')
+# 不上版、也不用帶的（打包時不提醒）：重新產生就有、測試用的暫存，或是畫好的圖（img，要留的自己複製）
+$Skip = @('img', '.pytest_cache', '.ruff_cache', '__pycache__', 'temp', 'docs/設計稿/_截圖檢查')
 
 function Get-ClaudeMemoryDir {
     # Claude Code 用專案路徑當資料夾名稱：英數以外的字都換成 -（D:\Source\ai-lazy-kit → D--Source-ai-lazy-kit；Windows 不分大小寫）
@@ -197,11 +196,11 @@ function Invoke-Pack {
         "打包時間：$(Get-Date -Format 'yyyy-MM-dd HH:mm')　電腦：$env:COMPUTERNAME　專案位置：$Root"
         ''
         '還原：新電腦 clone 好之後，雙擊專案根目錄的「還原帶走的檔案.bat」（或把這個 zip 拖到它上面）。'
-        '手動還原：專案 → 蓋到專案資料夾；使用者資料夾 → C:\Users\<你>；'
+        '手動還原：使用者資料夾 → C:\Users\<你>；'
         '          Claude記憶 → C:\Users\<你>\.claude\projects\<專案路徑把英數以外換成 - 的名稱>\memory'
         '之後的步驟（kit setup、每個帳號重新登入…）見 docs\換電腦.md。'
         ''
-        '★ 裡面有你的圖、帳號的信箱、GitHub 身分和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。'
+        '★ 裡面有帳號的信箱、GitHub 身分和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。'
         ''
     )
     foreach ($g in ($packed | Group-Object Note)) {
@@ -249,7 +248,7 @@ function Invoke-Pack {
         $warn | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
     }
     Write-Host ''
-    Write-Host '★ 裡面有你的圖、帳號的信箱、GitHub 身分和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。' -ForegroundColor Yellow
+    Write-Host '★ 裡面有帳號的信箱、GitHub 身分和 Claude 的記憶（沒有密碼、沒有登入資料）：不要公開分享，用完刪掉。' -ForegroundColor Yellow
 }
 
 function Find-Zip {
@@ -292,7 +291,7 @@ function Invoke-Restore {
                 $action = '覆蓋'
             } else { $action = '新增' }
             $stats[$action]++
-            # 圖很多：新增的只列前 20 個，覆蓋的每個都列（舊檔有備份）
+            # 檔案可能很多：新增的只列前 20 個，覆蓋的每個都列（舊檔有備份）
             if ($action -eq '覆蓋' -or $shown -lt 20) { Write-Host "  $action  $rel"; $shown++ }
             elseif ($shown -eq 20) { Write-Host '  …（其他新增的不一一列出）'; $shown++ }
             if ($DryRun) { continue }
